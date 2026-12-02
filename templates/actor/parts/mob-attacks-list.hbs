@@ -8,6 +8,9 @@
 <div class="carl-mob-attacks">
   <header class="carl-mob-attacks-head">
     <span class="carl-mob-attacks-title">{{localize "CARLRPG.MobAttack.Section"}}</span>
+    {{!-- Table 51 (p.271-272): the main Attack's typical damage dice for
+          this Level, a Boss one row on - a hint, never enforced. --}}
+    <span class="carl-mob-attacks-dice" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.TypicalDiceHint'}}">{{mobTypicalDice}}</span>
     <span class="carl-mob-attacks-count">{{mobAttackSummary}}</span>
   </header>
   <ol class="carl-mob-attack-list">

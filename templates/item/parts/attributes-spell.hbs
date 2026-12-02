@@ -29,6 +29,26 @@
           <label class="resource-label" data-tooltip="{{localize 'CARLRPG.Spell.ShieldSlotsHint'}}">{{localize "CARLRPG.Spell.ShieldSlots"}}</label>
           <input type="text" class="carl-w-tiny" name="system.shieldSlots" value="{{system.shieldSlots}}" data-dtype="Number" />
         </div>
+        {{!-- Switched on and off (Torch, a Shield): casting it turns it on or
+              off rather than rolling (documents/item.mjs). Shown on every
+              Spell so a copy made before the compendium's was marked can be
+              fixed by hand. --}}
+        <label class="carl-check-field" data-tooltip="{{localize 'CARLRPG.Spell.IsToggledHint'}}">
+          <input type="checkbox" name="system.isToggled" {{checked system.isToggled}} />
+          {{localize "CARLRPG.Spell.IsToggled"}}
+        </label>
+        {{!-- A light-giving toggled Spell (Torch, p.212): while it's on, its
+              caster's tokens are lit (module/helpers/held-light.mjs). On
+              every Spell, for the same reason. --}}
+        <div class="carl-light-field">
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.Light.SpellHint'}}">{{localize "CARLRPG.Light.Label"}}</label>
+          <span class="carl-inline-fields">
+            <input type="text" class="carl-w-tiny" name="system.light.bright" value="{{system.light.bright}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Bright'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Bright"}}</span>
+            <input type="text" class="carl-w-tiny" name="system.light.dim" value="{{system.light.dim}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Dim'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Dim"}}</span>
+          </span>
+        </div>
       </div>
       <div>
         <label class="resource-label">{{localize "CARLRPG.Spell.CastingKeywords"}}</label>

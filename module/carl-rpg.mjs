@@ -41,6 +41,7 @@ import { registerChatListener } from "./chat/chat-listener.mjs";
 import { registerChatSocket } from "./helpers/chat-socket.mjs";
 import { registerLootBoxSocket } from "./helpers/loot-box.mjs";
 import { registerVehicleHooks, registerVehicleSocket } from "./helpers/vehicles.mjs";
+import { registerHeldLight } from "./helpers/held-light.mjs";
 import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
@@ -516,11 +517,14 @@ Hooks.once("ready", function () {
   // mid-opening by a reload.
   OpeningSessionApp.sync();
   resumeSession();
-  // Players taking items out of a Loot Box they only observe (see
-  // module/helpers/loot-box.mjs).
+  // Players opening a Treasure Chest, and taking items and gold out of one
+  // they only observe (see module/helpers/loot-box.mjs).
   registerLootBoxSocket();
   registerVehicleSocket();
   registerVehicleHooks();
+  // Held Torches and Lanterns (and a Torch Spell that's on) light their
+  // holder's tokens - written by the active GM (helpers/held-light.mjs).
+  registerHeldLight();
   // Mob Action Declaration (docs/combat-phases.md): the GM's Declare HUD and
   // the check marks on Mob tokens that have declared.
   registerDeclareHud();

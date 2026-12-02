@@ -123,9 +123,11 @@ export default class CarlRPGMob extends CarlRPGActorBase {
     // Shape shared with Characters and Pets (data/shared/derive-creature.mjs).
     // initial 1 (not a Character's 3) matches "Mobs have a base of 1 in each
     // stat" (p.270) - a freshly-created Mob starts at the plain (non-Boss)
-    // base; switching mobTier to a Boss tier doesn't retroactively bump
-    // existing values, only the stat-point budget the Spend Stat Points
-    // dialog computes against.
+    // base. Switching mobTier from blank to a Boss tier raises the Stats to
+    // the Boss base of 5 only while all five are still untouched at 1
+    // (ruled 2026-11-27 - _preUpdate below); once any Stat was set,
+    // they're left alone and only the stat-point budget the Spend Stat
+    // Points dialog computes against changes.
     schema.stats = defineStatsField(1);
 
     // Active Debuffs/Buffs (Table 11) - same shape as character.mjs. Needed
@@ -217,6 +219,39 @@ export default class CarlRPGMob extends CarlRPGActorBase {
   }
 
   /**
+   * Made a Boss: a Mob whose mobTier goes from blank to a Boss tier while
+   * all five Stats still sit at the plain base of 1 gets them raised to the
+   * Boss base of 5 ("Bosses have a base of 5 in each stat", p.272; ruled
+   * 2026-11-27) in the same update. Any Stat already set - or set to
+   * something else by this same update - leaves them all alone: the GM's
+   * numbers win.
+   * @override
+   */
+  async _preUpdate(changes, options, user) {
+    const allowed = await super._preUpdate(changes, options, user);
+    if (allowed === false) return false;
+    if (options.carlMigration) return;
+    const tier = foundry.utils.getProperty(changes, "system.mobTier");
+    const severity = tier ? CONFIG.CARLRPG.bossSeverity[tier] : null;
+    if (!severity || this.parent._source.system.mobTier) return;
+    // A sheet submit sends every Stat along, unchanged: what counts is the
+    // value each Stat ends up with.
+    const stats = this.parent._source.system.stats ?? {};
+    const base = CONFIG.CARLRPG.mobBaseStat;
+    const after = (key) =>
+      Number(foundry.utils.getProperty(changes, `system.stats.${key}.value`) ?? stats[key]?.value);
+    if (!Object.keys(stats).every((key) => after(key) === base)) return;
+    for (const key of Object.keys(stats))
+      foundry.utils.setProperty(changes, `system.stats.${key}.value`, severity.statBase);
+  }
+
+  /**
+   * A new blank Mob starts with DR equal to the current Floor ("A Mob's base
+   * DR is equal to the Floor Number", p.272; ruled 2026-11-27) - a starting
+   * value the GM edits, not a live formula. Only when the creation data
+   * gives no DR: an imported, duplicated or compendium Mob keeps its own.
+   * Read off the raw creation data, not this.dr, which already holds the
+   * field's initial 0 either way.
    * A Mob created with the old Attacks list (the PDF importer, a macro, an
    * old compendium's Mob) gets them as `mobAttack` items instead.
    * @override
@@ -224,6 +259,8 @@ export default class CarlRPGMob extends CarlRPGActorBase {
   async _preCreate(data, options, user) {
     const allowed = await super._preCreate(data, options, user);
     if (allowed === false) return false;
+    if (!foundry.utils.hasProperty(data, "system.dr"))
+      this.parent.updateSource({ "system.dr": currentFloor() });
     const attacks = data.system?.attacks;
     if (!Array.isArray(attacks) || !attacks.length) return;
     const startSort = Math.max(0, ...(data.items ?? []).map((i) => i.sort ?? 0));

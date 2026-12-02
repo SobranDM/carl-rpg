@@ -1,11 +1,13 @@
-{{!-- Loot Box sheet (module/sheets/loot-box-sheet.mjs). The GM picks a tier
-      and rolls loot; anyone who can see the box takes items out, by the Take
-      link or by dragging a card onto a sheet they own. --}}
+{{!-- Treasure Chest sheet (module/sheets/loot-box-sheet.mjs). Closed, the GM
+      prepares its contents (hidden from players) and anyone can open it.
+      Opened, anyone who can see it takes items - by the Take link or by
+      dragging a card onto a sheet they own - and gold. --}}
 <div class="carl-loot-box">
   <header class="sheet-header">
     <img class="profile-img" src="{{actor.img}}" data-edit="img" data-action="editImage" data-tooltip-text="{{actor.name}}" height="64" width="64" />
     <div class="header-fields">
       <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'Name'}}" /></h1>
+      {{#if isGM}}
       <div class="carl-loot-controls flexrow">
         <label class="resource flex-group-center">
           <span class="resource-label">{{localize "CARLRPG.LootBox.Tier"}}</span>
@@ -13,18 +15,43 @@
             {{selectOptions tierChoices selected=system.tier localize=true}}
           </select>
         </label>
-        {{#if isGM}}
         <label class="resource flex-group-center">
+          <span class="resource-label">{{localize "CARLRPG.LootBox.Theme"}}</span>
+          <input type="text" name="system.theme" value="{{system.theme}}" placeholder="{{localize 'CARLRPG.LootBox.ThemePlaceholder'}}"
+            data-tooltip-text="{{localize 'CARLRPG.LootBox.ThemeHint'}}" />
+        </label>
+        <label class="resource flex-group-center" data-tooltip-text="{{localize 'CARLRPG.LootBox.CrawlersHint'}}">
           <span class="resource-label">{{localize "CARLRPG.LootBox.Crawlers"}}</span>
           <input type="number" class="carl-w-tiny" name="system.crawlers" value="{{system.crawlers}}" min="1" max="20" />
         </label>
-        <button type="button" class="carl-loot-generate" data-action="generateLoot">
-          <i class="fas fa-dice-d20"></i> {{localize "CARLRPG.LootBox.Generate"}}
-        </button>
-        {{/if}}
       </div>
+      {{/if}}
     </div>
   </header>
+
+  {{#if system.opened}}
+  {{!-- The gold pile: the GM can change it; anyone can take or split it. --}}
+  {{#if (or isGM system.gold)}}
+  <div class="carl-loot-gold flexrow">
+    <i class="fas fa-coins"></i>
+    {{#if isGM}}
+    <label class="carl-loot-gold-amount flexrow" data-tooltip-text="{{localize 'CARLRPG.LootBox.GoldHint'}}">
+      <input type="number" class="carl-w-short" name="system.gold" value="{{system.gold}}" min="0" step="1" />
+      <span>{{localize "CARLRPG.LootBox.GoldLabel"}}</span>
+    </label>
+    {{else}}
+    <span class="carl-loot-gold-amount">{{localize "CARLRPG.Loot.Gold" gold=system.gold}}</span>
+    {{/if}}
+    {{#if system.gold}}
+    <button type="button" class="carl-loot-anyone" data-action="takeGold" data-tooltip-text="{{localize 'CARLRPG.LootBox.TakeGoldHint'}}">
+      <i class="fas fa-hand-holding"></i> {{localize "CARLRPG.LootBox.TakeGold"}}
+    </button>
+    <button type="button" class="carl-loot-anyone" data-action="splitGold" data-tooltip-text="{{localize 'CARLRPG.LootBox.SplitGoldHint'}}">
+      <i class="fas fa-scale-balanced"></i> {{localize "CARLRPG.LootBox.SplitGold"}}
+    </button>
+    {{/if}}
+  </div>
+  {{/if}}
 
   <ol class="carl-loot-list">
     {{#each items as |item|}}
@@ -41,7 +68,6 @@
           {{#if @root.isGM}}
           {{#if item.isMagic}}
           <a class="item-control" data-action="reforgeItem" data-tooltip-text="{{localize 'CARLRPG.Loot.Forge.Reforge'}}"><i class="fas fa-hammer"></i></a>
-          <a class="item-control" data-action="rerollItem" data-tooltip-text="{{localize 'CARLRPG.LootBox.Reroll'}}"><i class="fas fa-rotate"></i></a>
           {{/if}}
           <a class="item-control" data-action="deleteItem" data-tooltip-text="{{localize 'DOCUMENT.Delete' type='Item'}}"><i class="fas fa-trash"></i></a>
           {{/if}}
@@ -54,6 +80,37 @@
     <li class="carl-loot-empty">{{localize (ifThen isGM "CARLRPG.LootBox.EmptyGM" "CARLRPG.LootBox.Empty")}}</li>
     {{/each}}
   </ol>
+  {{#if canClose}}
+  <div class="carl-loot-closed-actions flexrow">
+    <button type="button" data-action="closeChest" data-tooltip-text="{{localize 'CARLRPG.LootBox.CloseHint'}}">
+      <i class="fas fa-box"></i> {{localize "CARLRPG.LootBox.Close"}}
+    </button>
+  </div>
+  {{/if}}
+  {{else}}
+  <div class="carl-loot-closed">
+    <p class="carl-loot-closed-note">{{localize (ifThen isGM "CARLRPG.LootBox.ClosedGM" "CARLRPG.LootBox.Closed")}}</p>
+    {{#if isGM}}
+    <div class="carl-loot-contents">
+      {{#if hasContents}}
+      {{{contentsHTML}}}
+      {{else}}
+      <p class="carl-loot-empty">{{localize "CARLRPG.LootBox.EmptyClosedGM"}}</p>
+      {{/if}}
+    </div>
+    {{/if}}
+    <div class="carl-loot-closed-actions flexrow">
+      {{#if isGM}}
+      <button type="button" data-action="prepareContents">
+        <i class="fas fa-hammer"></i> {{localize "CARLRPG.LootBox.Prepare"}}
+      </button>
+      {{/if}}
+      <button type="button" class="carl-loot-open carl-loot-anyone" data-action="openChest" data-tooltip-text="{{localize 'CARLRPG.LootBox.OpenHint'}}">
+        <i class="fas fa-box-open"></i> {{localize "CARLRPG.LootBox.Open"}}
+      </button>
+    </div>
+  </div>
+  {{/if}}
 
   {{#if isGM}}
   <prose-mirror name="system.description" toggled value="{{system.description}}" data-document-uuid="{{actor.uuid}}">

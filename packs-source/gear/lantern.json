@@ -12,7 +12,11 @@
     "equipped": false,
     "slots": [
       "held"
-    ]
+    ],
+    "light": {
+      "bright": 20,
+      "dim": 20
+    }
   },
   "effects": [],
   "_stats": {

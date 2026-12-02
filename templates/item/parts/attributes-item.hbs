@@ -33,6 +33,20 @@
             {{#each weaponSkillNames as |name|}}<option value="{{name}}"></option>{{/each}}
           </datalist>
         </div>
+        {{#unless gear.isConsumable}}
+        {{!-- A light source (p.69): feet of bright light, then dim past it.
+              Held in a hand, it lights its holder's tokens (module/helpers/
+              held-light.mjs). --}}
+        <div class="carl-light-field">
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.Light.GearHint'}}">{{localize "CARLRPG.Light.Label"}}</label>
+          <span class="carl-inline-fields">
+            <input type="text" class="carl-w-tiny" name="system.light.bright" value="{{system.light.bright}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Bright'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Bright"}}</span>
+            <input type="text" class="carl-w-tiny" name="system.light.dim" value="{{system.light.dim}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Dim'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Dim"}}</span>
+          </span>
+        </div>
+        {{/unless}}
         {{#if (or gear.isWeapon system.armorPiercing)}}
         <label class="carl-check-field" data-tooltip="{{localize 'CARLRPG.ArmorPiercing.WeaponHint'}}">
           <input type="checkbox" name="system.armorPiercing" {{checked system.armorPiercing}} />

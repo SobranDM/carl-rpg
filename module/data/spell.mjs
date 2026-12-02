@@ -1,4 +1,5 @@
 import CarlRPGRankedItemBase from "./ranked-item-base.mjs";
+import { defineLightField } from "./shared/light.mjs";
 
 export default class CarlRPGSpell extends CarlRPGRankedItemBase {
   static defineSchema() {
@@ -55,6 +56,9 @@ export default class CarlRPGSpell extends CarlRPGRankedItemBase {
     // (see CarlDice.rollToggleSpell).
     schema.isToggled = new fields.BooleanField({ required: true, initial: false });
     schema.active = new fields.BooleanField({ required: true, initial: false });
+    // A light-giving toggled Spell (Torch, p.212): while it's on, its caster's
+    // tokens are lit as by a held Torch (module/helpers/held-light.mjs).
+    schema.light = defineLightField();
 
     // Persisted sheet UI state: is this Spell's read-only description/
     // upgrades detail drawer open (toggled by clicking the Spell's name)?

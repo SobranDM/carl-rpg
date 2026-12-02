@@ -305,7 +305,7 @@ export async function eachDocument(documents, fn, onFail) {
 function migrationTally(fail) {
   const tally = { changed: 0, errors: 0 };
   tally.failed = (label, err, message = `couldn't update ${label}`) => {
-    console.error(`carl-rpg | 0.7.0 migration: ${message}`, err);
+    console.error(`carl-rpg | migration: ${message}`, err);
     tally.errors += 1;
     fail(label, err);
   };

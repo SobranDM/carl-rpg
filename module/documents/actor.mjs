@@ -14,10 +14,10 @@ import {
 /**
  * Token defaults for a new actor, by type (ruled 2026-11-18): Characters and
  * Pets linked with vision; Mobs unlinked without (a Boss or Elite is linked
- * by the PDF importer); Vehicles and Loot Boxes linked without. Names show
- * on hover to anyone; bars on hover to the owner (a Mob's is the GM's);
- * Loot Boxes have none. Characters and Pets are Friendly, Mobs Hostile,
- * Vehicles and Loot Boxes Neutral. Applied only to what the creation data
+ * by the PDF importer); Vehicles and Treasure Chests linked without. Names
+ * show on hover to anyone; bars on hover to the owner (a Mob's is the GM's);
+ * Treasure Chests have none. Characters and Pets are Friendly, Mobs Hostile,
+ * Vehicles and Treasure Chests Neutral. Applied only to what the creation data
  * leaves out (a copy, a compendium entry or an import keeps its own), and
  * only to new actors. Core's Prototype Token Overrides setting still
  * applies on top.

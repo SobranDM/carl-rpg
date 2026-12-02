@@ -146,6 +146,9 @@ export function offStatNote(statKey, governing = "") {
  * @param {object[]} [options.debuffRows]  Decorated DebuffRows (module/helpers/
  *   debuff-effects.mjs's decorateRows) - one pre-ticked checkbox each, so the
  *   roller can untick a debuff the fiction says doesn't apply.
+ * @param {string} [options.sizeNote]  An Attack's note that its targets'
+ *   sizes disagree, so no size Advantage/Disadvantage row (p.85;
+ *   helpers/size-advantage.mjs).
  * @param {boolean} [options.showRollMode]  false hides the Advantage/
  *   Disadvantage dropdown - a Mob Attack (CarlDice.rollMobAttack) has no d20.
  * @param {string|null} [options.difficultyLabel]  Overrides the Difficulty
@@ -207,6 +210,8 @@ export async function promptRollOptions(options = {}) {
     damageEffectChoices: args.damageEffectChoices,
     manaCostChoices: args.manaCostChoices,
     debuffRows: args.debuffRows,
+    // Why an Attack has no size row (helpers/size-advantage.mjs), or "".
+    sizeNote: args.sizeNote,
     showRollMode: args.showRollMode,
     difficultyLabel: args.difficultyLabel,
     // Where the pre-filled Difficulty came from ("Unopposed: 16"), or nothing.
@@ -341,6 +346,7 @@ function withDefaults({
   damageEffectChoices = [],
   manaCostChoices = [],
   debuffRows = [],
+  sizeNote = "",
   showRollMode = true,
   difficultyLabel = null,
   difficultyPresets = [],
@@ -362,6 +368,7 @@ function withDefaults({
     damageEffectChoices,
     manaCostChoices,
     debuffRows,
+    sizeNote,
     showRollMode,
     difficultyLabel,
     difficultyPresets,

@@ -22,7 +22,12 @@ import {
   unwearItem,
 } from "../helpers/equip-slots.mjs";
 import CarlDice, { evaluateMobConstant } from "../dice/dice.mjs";
-import { MOB_ATTACK_TYPE, attackKind, mobAttacksOf } from "../helpers/mob-attacks.mjs";
+import {
+  MOB_ATTACK_TYPE,
+  attackKind,
+  mobAttacksOf,
+  typicalAttackDice,
+} from "../helpers/mob-attacks.mjs";
 import { isLootBoxItem, takeLootItem } from "../helpers/loot-box.mjs";
 import { useConsumable } from "../helpers/consumables.mjs";
 import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
@@ -687,6 +692,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
           area: areas,
         })
       : String((context.mobAttacks ?? []).length);
+    // Table 51's typical main-Attack dice for its Level (a Boss one row on).
+    context.mobTypicalDice = game.i18n.format("CARLRPG.MobAttack.TypicalDice", {
+      dice: typicalAttackDice(sys.level, { boss: !!sys.mobTier }),
+    });
   }
 
   /**
@@ -1847,8 +1856,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       await assignItemToSlot(this.actor, slot, item);
       return item;
     }
-    // Out of a Loot Box: move it (the box loses it), not copy. A player
-    // only observes the box, so this may go through the GM - see
+    // Out of a Treasure Chest: move it (the chest loses it), not copy. A
+    // player only observes the chest, so this may go through the GM - see
     // helpers/loot-box.mjs. A slot drop is skipped; the item lands in the
     // inventory list.
     if (isLootBoxItem(item)) return takeLootItem(item, this.actor);

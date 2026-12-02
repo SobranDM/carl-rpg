@@ -88,6 +88,36 @@ export function rowInjury(row) {
 }
 
 /**
+ * Whether a row's Injury is the fight's to add, not the row's button: its
+ * deciding Evade was rolled in a fight, and it isn't added yet. True even
+ * after that combat is deleted - its end is adding it (or has: the row is
+ * then marked), so a button click then would add it twice.
+ * @param {object} row
+ * @returns {boolean}
+ */
+export function rowInjuryFromFight(row) {
+  return !!(rowInjury(row) && !row.injuryAdded && decidingRowCheck(row)?.fight?.combatId);
+}
+
+/**
+ * The fight a row's Injury waits for: the started combat its deciding Evade
+ * was rolled in, while it lasts - its end adds the Injury
+ * (module/helpers/combat-injuries.mjs), so the row's button is hidden till
+ * then. Null with no Injury, one already added, or an Evade made outside a
+ * fight - the button is the only way then. Not round-bound like an
+ * Intervene (check-revision.mjs cardFight): the whole fight. (Ruled
+ * 2026-11-27.)
+ * @param {object} row
+ * @returns {Combat|null}
+ */
+export function rowInjuryFight(row) {
+  if (!rowInjury(row) || row.injuryAdded) return null;
+  const id = decidingRowCheck(row)?.fight?.combatId;
+  const combat = id ? game.combats.get(id) : null;
+  return combat?.started ? combat : null;
+}
+
+/**
  * A row's summary fields from its Checks.
  * @param {object} row
  * @param {{free?: object|null, evade?: object|null}} checks
@@ -339,8 +369,10 @@ export async function clearRowEvade(attack, rowId, checkId, which = "evade") {
 }
 
 /**
- * Add the injury a row's Evade called for (its band-aid icon) - never
- * automatic. The row is marked, so its Evade can't change after.
+ * Add the injury a row's Evade called for (its band-aid icon) - for an
+ * Evade made outside a fight; one made in a fight is added when it ends
+ * (rowInjuryFight). The row is marked, so its Evade can't change after,
+ * and the fight's end doesn't add it again.
  * @param {ChatMessage} attack
  * @param {string} rowId
  * @returns {Promise<boolean>}
@@ -349,6 +381,8 @@ export async function addRowInjury(attack, rowId) {
   const row = rowAt(attack, rowId);
   const key = rowInjury(row);
   if (!key || row.injuryAdded) return false;
+  // A fight's Evade: its end adds the Injury (rowInjuryFromFight).
+  if (rowInjuryFromFight(row)) return false;
   const target = await resolveRowTarget(row);
   if (!target) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Evade.NoActor"));

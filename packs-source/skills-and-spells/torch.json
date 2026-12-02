@@ -42,7 +42,12 @@
       "passive"
     ],
     "favoredClasses": [],
-    "manaCostVariants": []
+    "manaCostVariants": [],
+    "isToggled": true,
+    "light": {
+      "bright": 20,
+      "dim": 20
+    }
   },
   "effects": [],
   "_stats": {

@@ -95,6 +95,7 @@ import { currentFloor } from "../helpers/floor.mjs";
 import { esc } from "../helpers/html.mjs";
 import { applyFavoredClassSurcharge, effectiveManaCost } from "../helpers/mana-cost.mjs";
 import { dayNightAdvantage } from "../helpers/day-night.mjs";
+import { sizeAttackRows, sizeDamageBonus, sizeNote } from "../helpers/size-advantage.mjs";
 import { buildOpposedChoice, hardestTarget, opposedNote } from "./opposed.mjs";
 
 /**
@@ -278,6 +279,7 @@ function buildDamageRollParts({
   rollData,
   conditionalModifiers,
   checked,
+  sizeBonus = 0,
 }) {
   /** @type {Map<string, RollParts>} */
   const groups = new Map();
@@ -360,6 +362,16 @@ function buildDamageRollParts({
   }
 
   addDamageTerms(damageEffectEntry?.damage, effectDefaultType);
+
+  // A big attacker's Melee hit on a much smaller target adds their size
+  // value (Size, p.85 - helpers/size-advantage.mjs). A flat addition, so a
+  // "total damage" multiplier below scales it with the rest. Only onto an
+  // Attack that deals damage - checked once the Damage Effect's dice are in,
+  // so an Attack whose damage is all its Damage Effect's gets it too - and
+  // it doesn't make a damage-less Spell hurt.
+  if (sizeBonus && [...groups.values()].some((parts) => !parts.isEmpty)) {
+    getGroup(skillDefaultType).add(sizeBonus, game.i18n.localize("CARLRPG.SizeAttack.DamageLabel"));
+  }
 
   // A ticked term can carry its own damageType override the same way an
   // unconditional change can - routed into its own resolved group, falling
@@ -1545,12 +1557,18 @@ export default class CarlDice {
     // Woozy's "no DEX Mod" row is collected whatever the Stat, marked
     // `dexOnly`: the dialog's Stat (Off-Stat, p.58) decides whether it counts.
     const governingDex = skillSys.governingStat === "dex";
+    // Size (p.85; helpers/size-advantage.mjs): a crawler's or Pet's Attack at
+    // targets 4+ size classes larger (Advantage) or smaller (Disadvantage),
+    // only when every target agrees (ruled 2026-11-27). A roller row, so
+    // every target's own d20 (rowFormulas below) carries it too.
+    const size = sizeAttackRows(actor, targets, skillItem);
     const allRollerRows = decorateRows(
       [
         ...collectDebuffRows(sys, "attack", { usesDex: true }).map((r) =>
           r.kind === "noDex" ? { ...r, dexOnly: true, defaultOn: r.defaultOn && governingDex } : r,
         ),
         ...collectVehicleRows(actor, "attack", { skillItem, builtIn: !!castAs?.builtIn }),
+        ...size.rows,
       ],
       "roll",
     );
@@ -1595,6 +1613,8 @@ export default class CarlDice {
         damageEffectChoices,
         manaCostChoices,
         debuffRows: [...allRollerRows, ...advantageRows, ...targetRows],
+        // Why there's no size row when the targets' sizes disagree.
+        sizeNote: size.note,
         areaTargets: targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
         isArea: detectedArea,
         // Off-Stat (p.58): rolled with another Stat than its own.
@@ -1627,6 +1647,9 @@ export default class CarlDice {
       options.checkedDebuffs,
     );
     const difficulty = targetEffect.difficulty;
+    // The size Disadvantage left ticked on a Melee Attack: the attacker's
+    // size value onto the damage (p.85). Unticked, neither applies.
+    const sizeBonus = sizeDamageBonus(actor, skillItem, rollerEffect.applied);
 
     // Defensive re-check: the choices list above already keeps a Rank-0
     // Damage Effect out of the dropdown, but a non-dialog caller could still
@@ -1843,6 +1866,7 @@ export default class CarlDice {
         conditionalModifiers: activeConditionalModifiers,
         checked: options.checked,
         skillEntry: cast.scroll ? skillEntry : null,
+        sizeBonus,
       });
       rolls.push(...damage.rolls);
       rollMeta.push(...damage.rollMeta);
@@ -1943,10 +1967,12 @@ export default class CarlDice {
     if (targetUuids.length && !isArea && !rollsLikeCrawler(actor))
       footerParts.push(await buildTauntLinkFooter());
     const footer = footerParts.length ? footerParts.join("") : undefined;
+    // Size isn't a Debuff: its own line (helpers/size-advantage.mjs).
     const body =
       (cooldownEarly ? earlyUseNote() : "") +
       offStatNote(statKey, skillSys.governingStat) +
-      buildDebuffNote([...rollerEffect.applied, ...targetEffect.applied]);
+      buildDebuffNote([...rollerEffect.applied.filter((r) => !r.size), ...targetEffect.applied]) +
+      sizeNote(rollerEffect.applied);
 
     // AI Favor reroll and Intervene (module/chat/check-revision.mjs): enough
     // to re-resolve this Attack from a new d20 or total - CarlDice.reviseAttack.
@@ -1965,6 +1991,8 @@ export default class CarlDice {
         skillItemId: skillItem.id,
         damageEffectItemId: damageEffectItem?.id ?? null,
         checked: [...(options.checked ?? [])],
+        // The size damage (p.85), for a reroll's fresh damage roll.
+        sizeDamage: sizeBonus,
         rowFormulas: Object.fromEntries(targetRowList.map((row, i) => [row.id, rowFormulas[i]])),
         // A Scroll's Spell isn't owned - the reroll rebuilds it from this.
         castAs: castAs ? { spellData: castAs.spellData, rank: castAs.rank } : null,
@@ -2000,8 +2028,9 @@ export default class CarlDice {
    * target is hit - module/chat/attack-targets-card.mjs).
    * @param {Actor} actor
    * @param {Item} skillItem
-   * @param {{damageEffectItem?: Item|null, isCrit?: boolean, isAmazingSuccess?: boolean, conditionalModifiers?: object[], checked?: Set<string>, skillEntry?: object|null}} [options]
+   * @param {{damageEffectItem?: Item|null, isCrit?: boolean, isAmazingSuccess?: boolean, conditionalModifiers?: object[], checked?: Set<string>, skillEntry?: object|null, sizeBonus?: number}} [options]
    *   skillEntry: use this instead of the actor's own (a Scroll's cast).
+   *   sizeBonus: a big attacker's size value on a Melee hit (p.85; helpers/size-advantage.mjs).
    * @returns {Promise<{rolls: Roll[], rollMeta: object[], damageByType: Record<string, number>, totalFactor: number, targetEffects: object[]}>}
    *   totalFactor: the untyped "total damage" multiplier already in damageByType (1 = none).
    */
@@ -2015,6 +2044,7 @@ export default class CarlDice {
       conditionalModifiers = [],
       checked = new Set(),
       skillEntry: givenEntry = null,
+      sizeBonus = 0,
     } = {},
   ) {
     const sys = actor.system;
@@ -2031,6 +2061,7 @@ export default class CarlDice {
       rollData: actor.getRollData(),
       conditionalModifiers,
       checked,
+      sizeBonus,
     });
     const evaluated = await evaluateDamageGroups(built);
     return {
@@ -2173,6 +2204,7 @@ export default class CarlDice {
           conditionalModifiers,
           checked: new Set(spec.checked ?? []),
           skillEntry: scroll?.castAs.skillEntry ?? null,
+          sizeBonus: spec.sizeDamage ?? 0,
         });
         damageRolls = damage.rolls;
         damageRollMeta = damage.rollMeta;

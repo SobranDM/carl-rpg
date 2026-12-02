@@ -71,4 +71,14 @@
       flex: 3;
     }
   }
+
+  // Table 51's typical main-Attack dice in the Attacks header
+  // (mob-attacks-list.hbs), before the count: a quiet hint.
+  .carl-mob-attacks-head .carl-mob-attacks-dice {
+    margin-left: 8px;
+    font-size: 11px;
+    font-style: italic;
+    opacity: 0.85;
+    cursor: help;
+  }
 }

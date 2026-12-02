@@ -27,6 +27,28 @@ export const MOB_ATTACK_TYPE = "mobAttack";
 export const LEGACY_FLAG = "legacyAttack";
 
 /**
+ * The damage dice a Mob's main Attack typically gets (Table 51, p.271-272):
+ * the row for its Level, and for a Boss one row further down ("use the next
+ * row down", p.271) - a Level 12 Boss reads the 30-59 row's 5d. A Boss
+ * already on the last row (250+) stays there: the table has nothing past
+ * 15d. Area Attacks and ones with extra effects usually lose 1d (p.272);
+ * that's for the GM - this is only the sheet's hint.
+ * @param {number} level
+ * @param {{boss?: boolean}} [options]
+ * @returns {number}  How many dice ("3" for 3d).
+ */
+export function typicalAttackDice(level, { boss = false } = {}) {
+  const table = CONFIG.CARLRPG.mobDamageDice;
+  const lvl = Math.max(1, Number(level) || 1);
+  let row = 0;
+  table.forEach((entry, i) => {
+    if (lvl >= entry.minLevel) row = i;
+  });
+  if (boss) row = Math.min(row + 1, table.length - 1);
+  return table[row].dice;
+}
+
+/**
  * A Mob's Attacks, in their sheet order.
  * @param {Actor} actor
  * @returns {Item[]}

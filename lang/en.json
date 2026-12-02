@@ -539,18 +539,33 @@
       }
     },
     "Stat": {
-      "Str": { "long": "Strength", "abbr": "STR" },
-      "Dex": { "long": "Dexterity", "abbr": "DEX" },
-      "Con": { "long": "Constitution", "abbr": "CON" },
-      "Int": { "long": "Intelligence", "abbr": "INT" },
-      "Cha": { "long": "Charisma", "abbr": "CHA" }
+      "Str": {
+        "long": "Strength",
+        "abbr": "STR"
+      },
+      "Dex": {
+        "long": "Dexterity",
+        "abbr": "DEX"
+      },
+      "Con": {
+        "long": "Constitution",
+        "abbr": "CON"
+      },
+      "Int": {
+        "long": "Intelligence",
+        "abbr": "INT"
+      },
+      "Cha": {
+        "long": "Charisma",
+        "abbr": "CHA"
+      }
     },
     "SheetLabels": {
       "Box": "CarlRPG Box Sheet",
       "Achievement": "CarlRPG Achievement Sheet",
       "Actor": "CarlRPG Actor Sheet",
       "Item": "CarlRPG Item Sheet",
-      "LootBox": "CarlRPG Loot Box Sheet"
+      "LootBox": "CarlRPG Treasure Chest Sheet"
     },
     "AiText": {
       "Label": "AI Text",
@@ -810,7 +825,34 @@
       "LootItemType": "Item Type: {name}",
       "LootMundane": "Mundane item - no enchantment rolls.",
       "LootSomethingUnique": "Something Unique ({multiplier}× power): {result}",
-      "LootXValues": "X Values: {values}"
+      "LootXValues": "X Values: {values}",
+      "CrawlerKill": {
+        "Button": "Crawler Killed",
+        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170), and maybe a Savage Box (p.88).",
+        "Title": "Crawler Killed",
+        "Subtitle": "{killer} killed {victim}",
+        "Rule": "The killer rolls 1d6 for Levels. If they're a lower Level than the victim, add the difference (15 Levels at most). If they're the same Level or higher, subtract it (1 Level at least). (p.170)",
+        "Killer": "Killer",
+        "Victim": "Victim",
+        "ActorOption": "{name} (Level {level})",
+        "SameCrawler": "The killer and the victim have to be different crawlers.",
+        "GiveSavageBox": "Also give a Savage Box",
+        "SavageTier": "Savage Box tier",
+        "SavageHint": "The book gives a Savage Box for a crawler's first kill, and for maiming another crawler: Silver, or Gold if the victim was in the top ten. (p.88)",
+        "SavageBoxName": "{tier} Savage Box",
+        "Confirm": "Roll 1d6",
+        "Rolled": "Rolled 1d6: {roll}.",
+        "SameLevel": "Same Level as the victim: the roll stands.",
+        "LowerKiller": "Level {killer} killed Level {victim}: +{difference} for being lower.",
+        "HigherKiller": "Level {killer} killed Level {victim}: -{difference} for being higher.",
+        "Capped": "Capped at 15 Levels for one kill.",
+        "Floored": "Raised to the minimum of 1 Level.",
+        "OtherVictim": "Someone else (enter their Level)",
+        "VictimName": "Victim's Name",
+        "VictimNamePlaceholder": "Optional",
+        "VictimLevel": "Victim's Level",
+        "UnnamedVictim": "a Level {level} crawler"
+      }
     },
     "Actor": {
       "HealthBar": "Health Bar",
@@ -972,6 +1014,8 @@
       "EditDetails": "Edit Spell / Add Ranks",
       "ShieldSlots": "Shield slots",
       "ShieldSlotsHint": "The extra Health Bar slots this Spell grants while it's switched on (a Shield-type Spell). 0: none.",
+      "IsToggled": "Switched On and Off",
+      "IsToggledHint": "Casting this Spell switches it on or off, rather than rolling for it (Torch, a Shield). Its Light and Shield slots only count while it's on.",
       "ShieldSlotsTierHint": "From this Rank on (0: unchanged)."
     },
     "DamageEffect": {
@@ -1259,7 +1303,11 @@
       "feet": "Feet",
       "accessory": "Accessory"
     },
-    "AccessoryKind": { "other": "Other", "belt": "Belt", "cape": "Cape" },
+    "AccessoryKind": {
+      "other": "Other",
+      "belt": "Belt",
+      "cape": "Cape"
+    },
     "Gear": {
       "WornOn": "Worn on",
       "AnySlot": "Any slot",
@@ -1887,26 +1935,74 @@
       "Floor": "Floor Boss"
     },
     "LootBox": {
-      "Tier": "Loot Box Tier",
-      "Crawlers": "Crawlers",
-      "Generate": "Generate Loot",
-      "Reroll": "Reroll",
+      "Tier": "Tier",
+      "Theme": "Theme",
+      "ThemePlaceholder": "None",
+      "ThemeHint": "A box theme, as in a box's title (Weapon, Goblin, Crafter's): its loot tables, and a Weapon theme's enchanted weapon.",
+      "Crawlers": "Size",
+      "CrawlersHint": "How many boxes' worth Prepare Contents rolls.",
+      "Party": "the party",
+      "Prepare": "Prepare Contents",
+      "PrepareTitle": "Prepare {name}",
+      "Open": "Open",
+      "OpenHint": "Open the chest: everyone sees what's inside, and the party can take it.",
+      "Closed": "This chest is closed.",
+      "ClosedGM": "Closed. Players can't see what's inside until it's opened.",
+      "EmptyClosedGM": "Empty. Click Prepare Contents to roll it for the party, or drop items here.",
+      "OpenedTitle": "{name} opened {chest}",
+      "MissingContents": "Something in {name} can't be found any more, so it stayed closed. Check its contents with Prepare Contents.",
+      "NotOpen": "Open the chest first.",
+      "TakeGold": "Take Gold",
+      "TakeGoldHint": "Put some of this gold on your Character.",
+      "TakeGoldPrompt": "How much gold does {name} take? ({gold} in the chest)",
+      "SplitGold": "Split Evenly",
+      "SplitGoldHint": "Share this gold evenly between the crawlers you pick. What doesn't divide stays in the chest.",
+      "SplitPrompt": "Split {gold} gold evenly between:",
+      "SplitConfirm": "Split",
+      "GoldTaken": "{actor} took {gold} gold from {box}.",
+      "GoldSplit": "{gold} gold from {box} was split between {names}: {share} each.",
+      "GoldLeft": "{gold} gold is left in the chest.",
+      "NoCharacterGold": "You have no assigned Character to take the gold.",
       "Take": "Take",
       "TakeHint": "Give this item to {name}. You can also drag it onto any sheet you own.",
       "View": "View item",
-      "Empty": "This box is empty.",
-      "EmptyGM": "Empty. Pick a tier and click Generate Loot, or drop items here.",
+      "Empty": "This chest is empty.",
+      "EmptyGM": "Empty. Drop items here to add them.",
       "Taken": "{actor} took {item} from {box}.",
-      "TakeFailed": "{item} couldn't be given out, so it stayed in the box.",
+      "TakeFailed": "{item} couldn't be given out, so it stayed in the chest.",
       "NoCharacter": "You have no assigned Character. Drag the item onto your sheet instead.",
       "NotYourActor": "You don't own {name}.",
       "NoGMOnline": "A GM needs to be online to hand out loot.",
-      "Bronze": { "Label": "Bronze" },
-      "Silver": { "Label": "Silver", "XValues": "+1 Skill Rank or +2 Stat" },
-      "Gold": { "Label": "Gold", "XValues": "+1–3 Skill Rank or +3–5 Stat" },
-      "Platinum": { "Label": "Platinum", "XValues": "+2–4 Skill Rank or +5% Stat" },
-      "Legendary": { "Label": "Legendary", "XValues": "+5 Skill Rank or +10% Stat" },
-      "Celestial": { "Label": "Celestial", "XValues": "+6 Skill Rank or +20% Stat" }
+      "GoldLabel": "gold",
+      "GoldHint": "The gold left in the chest. Only the GM can change it.",
+      "Close": "Close Chest",
+      "CloseHint": "Close this empty chest again, to prepare new contents and hide them. Any gold stays in it.",
+      "CloseNotEmpty": "Take everything out of the chest before closing it.",
+      "AlreadyOpened": "{name} has been opened since, so these contents weren't saved.",
+      "NoBoxes": "A loot box can't go in a Treasure Chest: boxes belong to a crawler. Use Give Box in the GM Toolbox instead.",
+      "Bronze": {
+        "Label": "Bronze"
+      },
+      "Silver": {
+        "Label": "Silver",
+        "XValues": "+1 Skill Rank or +2 Stat"
+      },
+      "Gold": {
+        "Label": "Gold",
+        "XValues": "+1–3 Skill Rank or +3–5 Stat"
+      },
+      "Platinum": {
+        "Label": "Platinum",
+        "XValues": "+2–4 Skill Rank or +5% Stat"
+      },
+      "Legendary": {
+        "Label": "Legendary",
+        "XValues": "+5 Skill Rank or +10% Stat"
+      },
+      "Celestial": {
+        "Label": "Celestial",
+        "XValues": "+6 Skill Rank or +20% Stat"
+      }
     },
     "Loot": {
       "Enchantment": {
@@ -2191,7 +2287,29 @@
       "ActorGone": "The grinding character no longer exists.",
       "LevelTitle": "Level from Grinding",
       "LevelBody": "{name}'s grinding hours have reached their Level: they gain a Level (now Level {level}).",
-      "LevelBodyLowest": "{name}'s grinding hours have reached their Level. As the lowest Level grinding, they roll 1d2 and get {roll}: they gain {gained} Level(s) (now Level {level}, p.171)."
+      "LevelBodyLowest": "{name}'s grinding hours have reached their Level. As the lowest Level grinding, they roll 1d2 and get {roll}: they gain {gained} Level(s) (now Level {level}, p.171).",
+      "SkillsAndMapsTitle": "Grinding: Skills and Maps",
+      "LevelOnly": "No Skill to grind: these hours count toward their Level.",
+      "MapLabel": "Map",
+      "MapOption": {
+        "none": "No map",
+        "map": "Neighborhood Map (+1 hour)",
+        "guide": "Borough Field Guide (+2 hours)"
+      },
+      "MapName": {
+        "map": "Neighborhood Map",
+        "guide": "Borough Field Guide"
+      },
+      "MapHint": "Grinding 5 hours or more, a Neighborhood Map adds 1 hour and a Borough Field Guide adds 2, toward both the Skill and the Level. (p.170)",
+      "EnduranceRule": "Each hour past 5 needs an Unopposed Endurance Check (Difficulty {difficulty}). On a Fail, that hour doesn't count and the crawler gains Fatigued. (p.170)",
+      "FatiguedSource": "Grinding",
+      "SummaryCountedSkill": "{name}: {hours} hour(s) count toward {skill} and their next Level.",
+      "SummaryCountedLevel": "{name}: {hours} hour(s) count toward their next Level.",
+      "SummaryEndurance": "Endurance Checks (Difficulty {difficulty}): {successes} of {checks} passed ({totals}).",
+      "SummaryFatigued": "Gained Fatigued {count} time(s); those hours don't count.",
+      "SummaryNotRolled": "{count} Endurance Check(s) couldn't be rolled; those hours don't count.",
+      "SummaryMap": "{item}: +{bonus} hour(s).",
+      "SummarySubtitle": "{hours} hour(s)"
     },
     "DebuffRow": {
       "Difficulty": "Difficulty {value}",
@@ -2250,7 +2368,9 @@
       "NoToHit": "No to-hit value",
       "RollHint": "Attack the targeted token(s)",
       "BadDamage": "Couldn't roll the damage formula \"{formula}\".",
-      "FreeEvadeNote": "Disadvantaged Attack: the target gets a free Evade Check. If it fails, they may still spend an Action to Evade again."
+      "FreeEvadeNote": "Disadvantaged Attack: the target gets a free Evade Check. If it fails, they may still spend an Action to Evade again.",
+      "TypicalDice": "Typical main Attack: {dice}d (Table 51)",
+      "TypicalDiceHint": "The damage dice a Mob's main Attack usually gets at this Level (a Boss uses the next row down the table). Area Attacks and Attacks with extra effects usually lose 1d."
     },
     "Phase": {
       "Setting": {
@@ -2500,7 +2620,10 @@
         "Label": "Dying",
         "Effect": "Can't act. CON Mod = rounds until death; further damage just ticks the countdown."
       },
-      "Enraged": { "Label": "Enraged", "Effect": "May only perform Attack and Move Actions." },
+      "Enraged": {
+        "Label": "Enraged",
+        "Effect": "May only perform Attack and Move Actions."
+      },
       "Fatigued": {
         "Label": "Fatigued",
         "Effect": "-1 penalty to all Checks; Move halved. Stackable.",
@@ -2530,13 +2653,19 @@
         "Effect": "-2 penalty to all Checks. A 2nd Minor Injury upgrades to Long-Term Minor Injury.",
         "MobEffect": "-2 to this Mob's Difficulties (Evade, Attacks, Stat Difficulties). A 2nd Minor Injury upgrades to Long-Term Minor Injury."
       },
-      "Muted": { "Label": "Muted", "Effect": "Can't speak or cast Spells." },
+      "Muted": {
+        "Label": "Muted",
+        "Effect": "Can't speak or cast Spells."
+      },
       "Poisoned": {
         "Label": "Poisoned",
         "Effect": "1d8+Floor Poison damage/round. Stackable.",
         "MobEffect": "1d8+Floor Poison damage, applied at end of round. Stackable."
       },
-      "Paralyzed": { "Label": "Paralyzed", "Effect": "Can't take any Actions." },
+      "Paralyzed": {
+        "Label": "Paralyzed",
+        "Effect": "Can't take any Actions."
+      },
       "Queasy": {
         "Label": "Queasy",
         "Effect": "Next Action requiring a roll is made with Disadvantage.",
@@ -2552,7 +2681,10 @@
         "Effect": "All Checks made with Disadvantage.",
         "MobEffect": "All of this Mob's Difficulties (Evade, Attacks, Stat Difficulties) drop by 5."
       },
-      "Shocked": { "Label": "Shocked", "Effect": "Lose your next Action." },
+      "Shocked": {
+        "Label": "Shocked",
+        "Effect": "Lose your next Action."
+      },
       "SoreAsShit": {
         "Label": "Sore as Shit",
         "Effect": "-1 penalty to all rolls.",
@@ -2563,7 +2695,10 @@
         "Effect": "Next Action can't be a Move; if it's an Attack, made with Disadvantage; can't take a 10ft Step.",
         "MobEffect": "Next Action can't be a Move; if it's an Attack, its Difficulty drops by 5 (target gets a free Evade Check); can't take a 10ft Step."
       },
-      "StiffLegs": { "Label": "Stiff Legs", "Effect": "Can't take 10ft Steps." },
+      "StiffLegs": {
+        "Label": "Stiff Legs",
+        "Effect": "Can't take 10ft Steps."
+      },
       "Stunned": {
         "Label": "Stunned",
         "Effect": "Next Check made with Disadvantage.",
@@ -2578,20 +2713,55 @@
         "Effect": "Can't take Move Actions or 10ft Steps; Attacks made with Disadvantage.",
         "MobEffect": "Can't take Move Actions or 10ft Steps; this Mob's Attack Difficulties drop by 5 (target gets a free Evade Check)."
       },
-      "TheTaint": { "Label": "The Taint", "Effect": "Can't be healed." },
+      "TheTaint": {
+        "Label": "The Taint",
+        "Effect": "Can't be healed."
+      },
       "Woozy": {
         "Label": "Woozy",
         "Effect": "Can't add DEX Mod to Attack or Evade Checks.",
         "MobEffect": "This Mob's Evade (and any DEX-based Attack) Difficulty doesn't include its DEX Mod."
       }
+    },
+    "SizeAttack": {
+      "Larger": "Target 4+ sizes larger",
+      "Smaller": "Target 4+ sizes smaller",
+      "SmallerMelee": "Target 4+ sizes smaller (a Melee hit adds your size, +{size}, to damage)",
+      "MixedNote": "No size Advantage or Disadvantage: your targets' sizes don't all give the same one.",
+      "NoteTitle": "Size",
+      "DamageLabel": "Size"
+    },
+    "Light": {
+      "Label": "Light (ft)",
+      "Bright": "bright",
+      "Dim": "dim past that",
+      "GearHint": "Feet of bright light, then feet of dim light past that (a torch: 20 and 20). Held in a hand, it lights the holder's token. 0 and 0 for none.",
+      "SpellHint": "Feet of bright light, then feet of dim light past that (Torch: 20 and 20). While the Spell is on, it lights the caster's token. 0 and 0 for none."
+    },
+    "Injury": {
+      "Title": "Injuries",
+      "Gained": "Gains a {injury}: {effect}",
+      "LongTerm": "A second {from} makes it a {injury}: {effect}",
+      "Heals": "Heals after {rest}, or sooner with {cures}.",
+      "AfterCombat": "{injury} after combat",
+      "Rest": {
+        "short": "a short rest",
+        "long": "a long rest",
+        "fullDay": "a full day's rest (30 hours)"
+      },
+      "Cures": {
+        "minorInjury": "First Aid (Rank 5), Heal Self or Heal Critter (Rank 5), or a Gold Standard, Supreme or Heal Severe Injury Potion",
+        "majorInjury": "First Aid (Rank 15), Heal Self or Heal Critter (Rank 10), or a Supreme or Heal Severe Injury Potion",
+        "longTermMinorInjury": "First Aid (Rank 10) or a Heal Severe Injury Potion",
+        "longTermMajorInjury": "a Heal Severe Injury Potion"
+      }
     }
   },
-
   "TYPES": {
     "Actor": {
       "character": "Character",
       "mob": "Mob",
-      "lootBox": "Loot Box (Map)",
+      "lootBox": "Treasure Chest",
       "pet": "Pet",
       "vehicle": "Vehicle"
     },

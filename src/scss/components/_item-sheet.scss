@@ -459,6 +459,18 @@
     gap: 4px;
   }
 
+  // A light source's two radii (attributes-item.hbs, attributes-spell.hbs):
+  // each number with its word after it.
+  .carl-light-field .carl-inline-fields {
+    align-items: center;
+  }
+
+  .carl-light-unit {
+    margin-right: 4px;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
   .carl-consumable .carl-hint {
     margin: 0;
   }

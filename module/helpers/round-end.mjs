@@ -39,7 +39,9 @@
  * per-round restore still owes, all at once (as it would have outside a
  * fight), and if it carries bonuses it carries on, on the clock, for its
  * remaining rounds (10 seconds each). A toggled Spell lasting "until the
- * end of the combat" (module/helpers/spell-timers.mjs) switches off.
+ * end of the combat" (module/helpers/spell-timers.mjs) switches off. And
+ * the Injuries the fight's failed Evades call for are added
+ * (module/helpers/combat-injuries.mjs), listed on the same card.
  */
 import { CARLRPG } from "./config.mjs";
 import { computeDamageApplication } from "./damage-pipeline.mjs";
@@ -59,6 +61,7 @@ import { statDifficulty } from "./rules.mjs";
 import { changeConditions, conditionOps, dyingRounds } from "./conditions.mjs";
 import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
+import { addCombatInjuries, injuriesSection } from "./combat-injuries.mjs";
 
 /** An entry's own duration type (Potion Sickness's Poisoned) wins over its preset's. */
 function durationTypeOf(condition) {
@@ -497,9 +500,21 @@ export async function processCombatEnd(combat) {
       console.error(`CarlRPG | Ending Spells with the combat failed for ${actor.name}`, err);
     }
   }
-  if (!lines.length) return null;
+  // Injuries from this fight's failed Evades land now, "after combat"
+  // (p.80; combat-injuries.mjs) - on this same card. (Ruled 2026-11-27.)
+  let injured = [];
+  try {
+    injured = await addCombatInjuries(combat);
+  } catch (err) {
+    console.error("CarlRPG | Adding Injuries at the end of combat failed", err);
+  }
+  if (!lines.length && !injured.length) return null;
+  const list = lines.length
+    ? `<ul class="carl-round-end-list">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`
+    : "";
   return createCardMessage({
     title: game.i18n.localize("CARLRPG.RoundEnd.CombatEndTitle"),
-    body: `<ul class="carl-round-end-list">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`,
+    body: `${list}${injuriesSection(injured)}`,
+    flags: { combatEnd: combat.id, ...(injured.length ? { injuries: injured } : {}) },
   });
 }

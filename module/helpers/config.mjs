@@ -389,6 +389,24 @@ CARLRPG.mobBaseStat = 1;
 CARLRPG.mobStatPointsPerLevel = 3;
 
 /**
+ * Table 51: Mob Level, Floor & Damage Dice (p.271-272) - the damage dice a
+ * Mob's main Attack typically gets at its Level, lowest Level of each row
+ * first. A Boss reads one row further down (p.271). Shown as a hint by the
+ * Mob sheet's Attacks (helpers/mob-attacks.mjs typicalAttackDice) - never
+ * enforced.
+ */
+CARLRPG.mobDamageDice = [
+  { minLevel: 1, dice: 1 },
+  { minLevel: 5, dice: 2 },
+  { minLevel: 10, dice: 3 },
+  { minLevel: 30, dice: 5 },
+  { minLevel: 60, dice: 7 },
+  { minLevel: 100, dice: 9 },
+  { minLevel: 160, dice: 12 },
+  { minLevel: 250, dice: 15 },
+];
+
+/**
  * Pets (p.228-232) - see module/data/pet.mjs and docs/companions-and-vehicles.md.
  *  - petBaseStats: "Pet, Level 1" (p.231); every Mod is +1.
  *  - petAttitudes: the taming ladder (p.230).

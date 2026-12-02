@@ -1,6 +1,7 @@
 import CarlRPGItemBase from "./item-base.mjs";
 import { defineChangesField } from "./shared/change-entry.mjs";
 import { defineGearTargetEffectsField } from "./shared/upgrade-tier.mjs";
+import { defineLightField } from "./shared/light.mjs";
 
 export default class CarlRPGItem extends CarlRPGItemBase {
   static defineSchema() {
@@ -63,6 +64,11 @@ export default class CarlRPGItem extends CarlRPGItemBase {
       initial: 0,
       min: 0,
     });
+    // A light source (a Torch, a Lantern - p.69): the light it gives in
+    // feet, bright then dim past that. Held in a hand, it lights its
+    // holder's tokens - held means lit, no switch (ruled 2026-11-27;
+    // module/helpers/held-light.mjs). 0/0 for anything else.
+    schema.light = defineLightField();
 
     // A usable, single-use item (Item Rules, p.99): Potions, Scrolls,
     // Spellbooks and other consumables like Bandages. Blank kind = ordinary
