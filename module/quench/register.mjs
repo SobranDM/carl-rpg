@@ -72,6 +72,12 @@ import registerAchievements from "./batches/achievements.mjs";
 import registerOpeningSession from "./batches/opening-session.mjs";
 import registerFloorClock from "./batches/floor-clock.mjs";
 import registerAiText from "./batches/ai-text.mjs";
+import registerSizeAdvantage from "./batches/size-advantage.mjs";
+import registerMobBuilder from "./batches/mob-builder.mjs";
+import registerGearLight from "./batches/gear-light.mjs";
+import registerCrawlerKills from "./batches/crawler-kills.mjs";
+import registerGrindingExtras from "./batches/grinding-extras.mjs";
+import registerCombatInjuries from "./batches/combat-injuries.mjs";
 import registerOpposed from "./batches/opposed.mjs";
 import { withMessageCleanup } from "./helpers.mjs";
 
@@ -137,6 +143,12 @@ const BATCH_REGISTRARS = [
   registerFloorClock,
   registerOpposed,
   registerAiText,
+  registerSizeAdvantage,
+  registerMobBuilder,
+  registerGearLight,
+  registerCrawlerKills,
+  registerGrindingExtras,
+  registerCombatInjuries,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

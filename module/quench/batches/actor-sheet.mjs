@@ -736,7 +736,7 @@ export default function register(quench) {
             `section.tab[data-tab="items"] li.item[data-item-id="${itemId}"]`,
           );
 
-        it("Characters, Mobs and Loot Boxes use core ActorSheetV2, and the header offers Prototype Token", async function () {
+        it("Characters, Mobs and Treasure Chests use core ActorSheetV2, and the header offers Prototype Token", async function () {
           const crawler = await createTestCharacter("header");
           const mob = await createTestMob("header");
           const box = await createTestLootBox();
@@ -894,9 +894,9 @@ export default function register(quench) {
           }
         });
 
-        it("dropping a Loot Box item moves it out of the box", async function () {
+        it("dropping a Treasure Chest item moves it out of the chest", async function () {
           const actor = await createTestCharacter("looter");
-          const box = await createTestLootBox();
+          const box = await createTestLootBox({ opened: true });
           try {
             const loot = await createTestItem(box, "item", "loot");
             const sheet = await openSheet(actor);
@@ -913,8 +913,8 @@ export default function register(quench) {
           }
         });
 
-        it("the Loot Box sheet drags its cards and takes one copy of a dropped Item", async function () {
-          const box = await createTestLootBox();
+        it("an opened Treasure Chest's sheet drags its cards and takes one copy of a dropped Item", async function () {
+          const box = await createTestLootBox({ opened: true });
           const source = await worldItem("stock");
           try {
             const loot = await createTestItem(box, "item", "card");
