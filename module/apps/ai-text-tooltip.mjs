@@ -2,6 +2,8 @@ import { enrichDescription } from "../helpers/rich-text.mjs";
 
 const SCOPE = "carl-rpg";
 const SETTING = "aiTextTooltips";
+/** A map pin (Note) that's an AI Tooltip: flags.carl-rpg.aiTooltip. */
+export const AI_TOOLTIP_FLAG = "aiTooltip";
 const ANCHOR_ID = "carl-ai-text-anchor";
 // A little under the tooltip's max-width (CSS), plus its margin: whether it
 // fits to the token's right.
@@ -16,6 +18,9 @@ const ROOM_PX = 380;
  * hidden. Gone when the pointer leaves the token, a button is pressed
  * (a drag), or the canvas pans. A GM's world setting turns it off.
  *
+ * An AI Tooltip map pin (#22, ruled 2026-12-02) shows its linked journal
+ * page's text the same way (canvas/ai-tooltip-note.mjs).
+ *
  * The tooltip is anchored to an invisible element laid over the token on
  * screen: Foundry's tooltips anchor to page elements, not canvas objects.
  */
@@ -29,45 +34,104 @@ export function registerAiTextTooltipSetting() {
     default: true,
     onChange: (on) => {
       if (!on) hideAiText();
+      // AI Tooltip pins show to everyone only while it's on.
+      for (const note of canvas?.ready ? (canvas.notes?.placeables ?? []) : []) {
+        note.renderFlags.set({ refreshVisibility: true, refreshState: true });
+      }
     },
   });
 }
 
-/** The token hover hooks: once, at `ready`. */
+/** Whether the GM's AI Text setting is on. */
+export function aiTextOn() {
+  return !!game.settings.get(SCOPE, SETTING);
+}
+
+/** The token and map pin hover hooks: once, at `ready`. */
 export function registerAiTextTooltipHooks() {
   // By document: a token redrawn while hovered (a new image) is a new
   // Token object for the same token.
   const ours = (doc) => !!doc && [shownFor, pendingFor].some((t) => t?.document === doc);
-  Hooks.on("hoverToken", (token, hovered) => {
-    if (hovered) scheduleAiText(token);
-    else if (ours(token.document)) hideAiText();
-  });
+  for (const kind of ["Token", "Note"]) {
+    Hooks.on(`hover${kind}`, (placeable, hovered) => {
+      if (hovered) scheduleAiText(placeable);
+      else if (ours(placeable.document)) hideAiText();
+    });
+    // Only its own token's or pin's deletion, not any.
+    Hooks.on(`delete${kind}`, (doc) => {
+      if (ours(doc)) hideAiText();
+    });
+  }
   for (const hook of ["canvasPan", "canvasTearDown"]) Hooks.on(hook, hideAiText);
-  // Only its own token's deletion, not any token's.
-  Hooks.on("deleteToken", (doc) => {
-    if (ours(doc)) hideAiText();
-  });
   // A token that moves while hovered (arrow keys, another user) leaves it.
   Hooks.on("updateToken", (doc, changes) => {
     const moved = "x" in changes || "y" in changes || "width" in changes || "height" in changes;
     if (moved && ours(doc)) hideAiText();
+  });
+  // A pin that moves, resizes or changes what it shows.
+  Hooks.on("updateNote", (doc, changes) => {
+    const keys = ["x", "y", "iconSize", "entryId", "pageId", "flags"];
+    if (keys.some((k) => k in changes) && ours(doc)) hideAiText();
   });
   // A press on the board (a drag starting, a click) clears it.
   document.addEventListener("pointerdown", () => hideAiText(), { capture: true, passive: true });
 }
 
 /**
- * The AI Text a token shows on hover, or "" for none: a Mob's, while the
- * setting is on.
- * @param {Token|null} token
+ * The AI Text a token or map pin shows on hover, or "" for none: a Mob's,
+ * or an AI Tooltip pin's page, while the setting is on.
+ * @param {Token|Note|null} placeable
  * @returns {string}
  */
-export function aiTextOf(token) {
-  if (!game.settings.get(SCOPE, SETTING)) return "";
-  const actor = token?.actor;
-  if (actor?.type !== "mob") return "";
+export function aiTextOf(placeable) {
+  return aiTextSource(placeable)?.html ?? "";
+}
+
+/**
+ * What a token or pin shows, and the document its links and secrets are
+ * read against: the Mob, or the pin's page.
+ * @param {Token|Note|null} placeable
+ * @returns {{html: string, doc: foundry.abstract.Document}|null}
+ */
+function aiTextSource(placeable) {
+  if (!aiTextOn()) return null;
+  const doc = placeable?.document;
+  if (doc?.documentName === "Note") {
+    const page = isAiPin(doc) ? aiTooltipPage(doc) : null;
+    const html = String(page?.text?.content ?? "");
+    return page && hasText(html) ? { html, doc: page } : null;
+  }
+  const actor = placeable?.actor;
+  if (actor?.type !== "mob") return null;
   const html = String(actor.system.aiText ?? "");
-  return hasText(html) ? html : "";
+  return hasText(html) ? { html, doc: actor } : null;
+}
+
+/**
+ * Whether a map pin is an AI Tooltip.
+ * @param {foundry.documents.NoteDocument|null} note
+ * @returns {boolean}
+ */
+export function isAiPin(note) {
+  return note?.getFlag?.(SCOPE, AI_TOOLTIP_FLAG) === true;
+}
+
+/**
+ * The journal page whose text an AI Tooltip pin shows: its linked page if
+ * that's a text page, or - linked to a whole entry - the entry's first text
+ * page. Null for none.
+ * @param {foundry.documents.NoteDocument} note
+ * @returns {foundry.documents.JournalEntryPage|null}
+ */
+export function aiTooltipPage(note) {
+  const entry = note?.entry;
+  if (!entry) return null;
+  if (note.pageId) {
+    const page = entry.pages.get(note.pageId);
+    return page?.type === "text" ? page : null;
+  }
+  const pages = entry.pages.contents.sort((a, b) => a.sort - b.sort);
+  return pages.find((p) => p.type === "text") ?? null;
 }
 
 /** Whether HTML holds any text: "<p> </p>" doesn't. */
@@ -111,8 +175,9 @@ let pendingFor = null;
 let timer = null;
 
 /**
- * Show a token's AI Text after the tooltip delay, if it's still hovered then.
- * @param {Token} token
+ * Show a token's (or pin's) AI Text after the tooltip delay, if it's still
+ * hovered then.
+ * @param {Token|Note} token
  */
 function scheduleAiText(token) {
   hideAiText();
@@ -124,22 +189,22 @@ function scheduleAiText(token) {
     if (pendingFor === token && token.hover) {
       showAiText(token).catch((err) => {
         if (pendingFor === token) pendingFor = null;
-        console.warn("carl-rpg | couldn't show a Mob's AI Text", err);
+        console.warn("carl-rpg | couldn't show AI Text", err);
       });
     }
   }, delay);
 }
 
 /**
- * Show a token's AI Text now.
- * @param {Token} token
+ * Show a token's (or pin's) AI Text now.
+ * @param {Token|Note} token
  * @returns {Promise<boolean>}  Whether it's showing.
  */
 export async function showAiText(token) {
-  const html = aiTextOf(token);
-  if (!html || !canvas?.ready) return false;
+  const source = aiTextSource(token);
+  if (!source || !canvas?.ready) return false;
   pendingFor = token;
-  const enriched = await enrichDescription(html, token.actor);
+  const enriched = await enrichDescription(source.html, source.doc);
   if (pendingFor !== token) return false; // moved on while enriching
   // All of it a GM secret this user can't see: nothing to show.
   if (!hasText(enriched)) {
@@ -168,8 +233,8 @@ export function hideAiText() {
 }
 
 /**
- * The invisible anchor, laid over the token as it is on screen.
- * @param {Token} token
+ * The invisible anchor, laid over the token (or pin) as it is on screen.
+ * @param {Token|Note} token
  * @returns {HTMLElement}
  */
 function placeAnchor(token) {

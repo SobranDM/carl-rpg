@@ -71,7 +71,18 @@
     font-weight: bold;
   }
 
+  // Move, Difficulty and DR line up along the top: their labels on one
+  // line, their values on the next (Move's is bigger), and any note under
+  // the value ("head-on 10", the round's Move) hangs below.
   .carl-vehicle-statblock {
+    align-items: flex-start;
+
+    .carl-stat-value {
+      display: flex;
+      align-items: center;
+      min-height: 1.6rem;
+    }
+
     .carl-vehicle-move {
       font-size: 1.4em;
       font-weight: bold;

@@ -1,8 +1,8 @@
 {{!-- Inventory tab: every gear item. A Character also gets the Equipment
       Doll beside the list: drop a row onto a slot to wear it there, (x) to
-      take it off, the pencil to edit it (helpers/equip-slots.mjs). The
-      checkbox wears gear in its first free slot, and the star pins it to the
-      Hotlist (helpers/hotlist.mjs). On a Character an item is in exactly one
+      take it off, the pencil to edit it (helpers/equip-slots.mjs) - so its
+      rows have no Equipped box (ruled 2026-12-02); a Mob's or Pet's, with no
+      doll, do. The star pins it to the Hotlist (helpers/hotlist.mjs). On a Character an item is in exactly one
       place: the list, the doll or the Hotlist - worn and Hotlisted items
       aren't listed here (actor-sheet.mjs _prepareItems). Gold sits above
       the doll, so it doesn't push the list down. Folders follow the loose
@@ -160,9 +160,11 @@
     </a>
     {{/if}}
     {{/if}}
+    {{#unless @root.isCharacter}}
     <a class="item-control carl-equip-toggle" data-action="toggleEquipped" data-tooltip-text="{{localize 'CARLRPG.Item.Equipped'}}">
       <i class="{{#if item.system.equipped}}fas fa-check-square{{else}}far fa-square{{/if}}"></i>
     </a>
+    {{/unless}}
     <a class="item-control item-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}">
       <i class="fas fa-edit"></i>
     </a>

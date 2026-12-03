@@ -11,7 +11,7 @@
     {{!-- Table 51 (p.271-272): the main Attack's typical damage dice for
           this Level, a Boss one row on - a hint, never enforced. --}}
     <span class="carl-mob-attacks-dice" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.TypicalDiceHint'}}">{{mobTypicalDice}}</span>
-    <span class="carl-mob-attacks-count">{{mobAttackSummary}}</span>
+    <span class="carl-mob-attacks-count" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.CountHint'}}">{{mobAttackSummary}}</span>
   </header>
   <ol class="carl-mob-attack-list">
     {{#each mobAttacks as |attack|}}

@@ -95,6 +95,9 @@
       {{/each}}
     </ol>
 
+    {{!-- The editor shows no chrome until hovered: the label is the only
+          sign it's there while it's empty. --}}
+    <span class="resource-label carl-deity-notes-label">{{localize "CARLRPG.Deity.Notes"}}</span>
     <prose-mirror name="system.deity.notes" toggled value="{{system.deity.notes}}" data-document-uuid="{{actor.uuid}}" {{#unless editable}}disabled{{/unless}}>
       {{{deity.notesHTML}}}
     </prose-mirror>

@@ -31,7 +31,7 @@ import { actorFromUuid, resolveCombatantFor } from "../helpers/token-resolution.
 import { updateCardMessage } from "../helpers/chat-socket.mjs";
 import { vehicleSeatOf } from "../helpers/vehicle-state.mjs";
 import { cardFight, fightHelpers } from "./check-revision.mjs";
-import { fightStamp } from "../helpers/fights.mjs";
+import { fightStamp, fightStillOn } from "../helpers/fights.mjs";
 
 const SCOPE = "carl-rpg";
 const GREAT_EVADE = ["criticalHit", "amazingSuccess"];
@@ -89,14 +89,19 @@ export function rowInjury(row) {
 
 /**
  * Whether a row's Injury is the fight's to add, not the row's button: its
- * deciding Evade was rolled in a fight, and it isn't added yet. True even
- * after that combat is deleted - its end is adding it (or has: the row is
- * then marked), so a button click then would add it twice.
+ * deciding Evade was rolled in a fight that is still on or still being
+ * ended (fights.mjs fightStillOn), and it isn't added yet. Once the fight's
+ * end is done it has marked the rows it added; a row it didn't (a fight
+ * ended before 0.8.6, or an Injury it couldn't add) gets its button back.
  * @param {object} row
  * @returns {boolean}
  */
 export function rowInjuryFromFight(row) {
-  return !!(rowInjury(row) && !row.injuryAdded && decidingRowCheck(row)?.fight?.combatId);
+  return !!(
+    rowInjury(row) &&
+    !row.injuryAdded &&
+    fightStillOn(decidingRowCheck(row)?.fight?.combatId)
+  );
 }
 
 /**

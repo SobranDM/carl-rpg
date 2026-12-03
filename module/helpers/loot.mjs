@@ -20,7 +20,8 @@ const WEAPON_EFFECTS_TABLE_NAME = "Enchanted Mundane Item or Weapon";
  * Roll Loot, a Box item's contents, opening a box, a Treasure Chest:
  *
  * LootDraft = {tierKey, gold, entries: LootEntry[]}, where a LootEntry is
- *  - {kind: "item", uuid, name, img, quantity}: a compendium or world item;
+ *  - {kind: "item", uuid, name, img, quantity, data?}: a compendium or world
+ *    item (`data`: a copy of it, kept by a chest - loot-box.mjs addChestEntry);
  *  - {kind: "spellScroll"|"spellbook", spellUuid, spellName, rank, img}: of a
  *    random Spell (Table 27);
  *  - {kind: "text", name, img, quantity, description}: a table row naming
@@ -787,10 +788,17 @@ export async function entryItemData(entry) {
     case "magic":
       return buildMagicItemData(entry);
     case "item": {
-      const doc = await fromUuid(entry.uuid);
-      if (!doc) return null;
-      const data = copyData(doc);
-      if (entry.quantity > 1) foundry.utils.setProperty(data, "system.quantity", entry.quantity);
+      // A copy kept when it was put in (loot-box.mjs addChestEntry), else
+      // the Item it links to.
+      let data = entry.data ? foundry.utils.deepClone(entry.data) : null;
+      if (!data) {
+        const doc = await fromUuid(entry.uuid);
+        if (!doc) return null;
+        data = copyData(doc);
+      }
+      // The entry's quantity wins (the Loot Forge edits it), not the copy's.
+      const quantity = Math.floor(Number(entry.quantity));
+      if (quantity >= 1) foundry.utils.setProperty(data, "system.quantity", quantity);
       return data;
     }
     case "spellScroll":

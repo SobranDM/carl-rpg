@@ -34,6 +34,8 @@ import {
   isPendingCopy,
 } from "./inherent-copy.mjs";
 import { buildScrollCast } from "./scroll-cast.mjs";
+import { enrichDescription } from "./rich-text.mjs";
+import { esc } from "./html.mjs";
 import { findSkillLikeItem } from "./race-class-grants.mjs";
 import { givesBonuses } from "./gear.mjs";
 import { parseTimerText, resolveTimerSeconds } from "./timer-text.mjs";
@@ -78,6 +80,22 @@ export function inherentSpellOf(item) {
  */
 export function inherentCooldownText(spec) {
   return spec.cooldown?.trim() || `${HOURS_PER_RANK * spec.rank} hours`;
+}
+
+/**
+ * A gear item's Inherent Spell as a line under its tooltip (Inventory and
+ * Equipment Doll), so a worn item says what it casts.
+ * @param {Item} item
+ * @returns {string}  HTML, or "" when it has none.
+ */
+export function inherentTooltipHtml(item) {
+  const spec = inherentSpellOf(item);
+  if (!spec) return "";
+  const text = game.i18n.format("CARLRPG.InherentSpell.TooltipLine", {
+    spell: spec.name,
+    rank: spec.rank,
+  });
+  return `<p class="carl-tooltip-inherent"><i class="fas fa-wand-sparkles"></i> ${foundry.utils.escapeHTML(text)}</p>`;
 }
 
 /**
@@ -160,6 +178,31 @@ export function inherentSpellRows(actor) {
     });
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Give the From Items rows the Spell itself (ruled 2026-12-02): its image,
+ * and a tooltip of the item it comes from, the Spell's name as a heading
+ * and its full text. A Spell that can't be found keeps the item's image,
+ * and its tooltip has no text.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof inherentSpellRows>} rows  Changed in place.
+ * @returns {Promise<void>}
+ */
+export async function addInherentSpellDetails(actor, rows) {
+  await Promise.all(
+    rows.map(async (row) => {
+      const spec = inherentSpellOf(actor.items.get(row.gearId));
+      const spell = spec ? await sourceSpell(spec).catch(() => null) : null;
+      if (spell?.img) row.img = spell.img;
+      const from = game.i18n.format("CARLRPG.InherentSpell.FromItem", { item: row.gearName });
+      const text = String(spell?.system?.description ?? "").trim();
+      row.tooltip =
+        `<p class="carl-tooltip-from">${esc(from)}</p>` +
+        `<h3 class="carl-tooltip-spell">${esc(row.name)}</h3>` +
+        (text ? await enrichDescription(text, spell) : "");
+    }),
+  );
 }
 
 /**

@@ -19,6 +19,7 @@
   fieldset.carl-base-heal,
   fieldset.carl-changes,
   fieldset.carl-string-list,
+  fieldset.carl-skill-choice-editor,
   fieldset.carl-defenses {
     border: 1px solid var(--carl-border-soft);
     border-radius: 4px;
@@ -101,10 +102,6 @@
 
   // "+X Skill of your choice" grants editor (class.mjs/race.mjs's
   // skillChoiceGrants) - see skill-choice-grants-editor.hbs.
-  .carl-skill-choice-editor {
-    margin-bottom: 8px;
-  }
-
   .carl-skill-choice-row {
     align-items: center;
     gap: 6px;

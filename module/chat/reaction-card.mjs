@@ -919,8 +919,9 @@ async function payFor(state, uuid, labelKey, { tag = null } = {}) {
 
 /**
  * The undo records a roller's client sent with its op (rollForOp) that an
- * undo of its Action may run: Debuffs used up and fields put back
- * ("conditions", "set"), on the actor who acts or its own items only.
+ * undo of its Action may run: Debuffs used up, fields put back and a
+ * cooldown it started ("conditions", "set", "cooldown"), on the actor who
+ * acts or its own items only.
  * @param {object[]|undefined} records
  * @param {Actor} actor
  * @returns {object[]}
@@ -930,7 +931,7 @@ function rollRecords(records, actor) {
   const own = (uuid) =>
     typeof uuid === "string" && (uuid === actor.uuid || uuid.startsWith(`${actor.uuid}.Item.`));
   return records
-    .filter((r) => ["conditions", "set"].includes(r?.t) && own(r.uuid))
+    .filter((r) => ["conditions", "set", "cooldown"].includes(r?.t) && own(r.uuid))
     .map((r) => foundry.utils.deepClone(r));
 }
 
