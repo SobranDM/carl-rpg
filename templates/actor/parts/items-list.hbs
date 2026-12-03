@@ -48,9 +48,9 @@
     {{#each gear as |item|}}
     {{> gearRow item=item}}
     {{else}}
-    {{#unless inventoryFolders.length}}
+    {{#if inventoryEmpty}}
     <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Inventory.Empty"}}</li>
-    {{/unless}}
+    {{/if}}
     {{/each}}
     {{#each inventoryFolders as |folder|}}
     <li class="carl-inventory-folder{{#if folder.collapsed}} is-collapsed{{/if}}" data-folder-id="{{folder.id}}">
