@@ -243,6 +243,25 @@ export default function register(quench) {
             await source.delete();
           }
         });
+
+        it("a chest keeps a copy of what was dropped, so it opens after the original is gone", async function () {
+          const box = await createTestLootBox();
+          const owner = await createTestCharacter("chest stocker");
+          try {
+            const [potion] = await owner.createEmbeddedDocuments("Item", [
+              { name: "Quench Potion", type: "item", system: { quantity: 3 } },
+            ]);
+            await addChestEntry(box, potion);
+            await potion.delete();
+            assert.isTrue(await openChest(box), "opens though the potion was drunk");
+            const made = box.items.getName("Quench Potion");
+            assert.exists(made);
+            assert.equal(made.system.quantity, 3);
+          } finally {
+            await deleteTestActor(box);
+            await deleteTestActor(owner);
+          }
+        });
       });
 
       describe("Treasure Chest: sharing it out", function () {

@@ -8,7 +8,9 @@ import {
   castInherentSpell,
   inherentCooldownSeconds,
   inherentCopyOf,
+  addInherentSpellDetails,
   inherentSpellRows,
+  inherentTooltipHtml,
   isInherentCopy,
 } from "../../helpers/inherent-spells.mjs";
 import { INHERENT_COOLDOWN_PATH } from "../../helpers/cooldowns.mjs";
@@ -55,6 +57,26 @@ export default function register(quench) {
             inherentCooldownSeconds(null, { rank: 3, cooldown: "1 hour" }, spell("5 hours")),
             6 * HOUR,
           );
+        });
+
+        it("a gear item's tooltip names its Inherent Spell and Rank", function () {
+          const gear = (inherentSpell) => ({ type: "item", system: { inherentSpell } });
+          const html = inherentTooltipHtml(gear({ name: "Thunderlash", rank: 2 }));
+          assert.include(html, "carl-tooltip-inherent");
+          assert.include(
+            html,
+            game.i18n.format("CARLRPG.InherentSpell.TooltipLine", {
+              spell: "Thunderlash",
+              rank: 2,
+            }),
+          );
+          assert.include(
+            inherentTooltipHtml(gear({ name: "<b>x</b>", rank: 1 })),
+            "&lt;b&gt;",
+            "escaped",
+          );
+          assert.equal(inherentTooltipHtml(gear({ name: "", rank: 0 })), "", "none");
+          assert.equal(inherentTooltipHtml({ type: "spell", system: {} }), "", "only gear");
         });
       });
 
@@ -142,6 +164,15 @@ export default function register(quench) {
             await assignItemToSlot(actor, HEAD, hat);
             const [row] = inherentSpellRows(actor);
             assert.deepInclude(row, { gearId: hat.id, name: spell.name, rank: 2 });
+            // The row is the Spell: its image, and a tooltip of the item it
+            // comes from, then the Spell's name and text (ruled 2026-12-02).
+            await addInherentSpellDetails(actor, [row]);
+            assert.equal(row.img, spell.img);
+            assert.include(
+              row.tooltip,
+              game.i18n.format("CARLRPG.InherentSpell.FromItem", { item: hat.name }),
+            );
+            assert.include(row.tooltip, `<h3 class="carl-tooltip-spell">${spell.name}</h3>`);
           } finally {
             await spell.delete();
             await deleteTestActor(actor);

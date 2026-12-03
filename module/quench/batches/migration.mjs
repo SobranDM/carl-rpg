@@ -22,6 +22,7 @@ import {
   inferActorGear,
   inferDeityTier,
   INHERENT_SPELLS_MIGRATION_ID,
+  HELD_LIGHT_MIGRATION_ID,
   isBookHandToHandList,
   loadWeaponSkillSources,
   looksLikeWeapon,
@@ -142,6 +143,7 @@ export default function register(quench) {
             OPPOSED_STATS_MIGRATION_ID,
             AI_TEXT_NOTICE_ID,
             INHERENT_SPELLS_MIGRATION_ID,
+            HELD_LIGHT_MIGRATION_ID,
           ]);
           const p = migrationPlan({ done: oldIds, hasContent: true });
           assert.sameMembers(

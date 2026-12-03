@@ -11,6 +11,7 @@ import {
   tokenLightFor,
 } from "../../helpers/held-light.mjs";
 import { assignItemToSlot, unwearItem } from "../../helpers/equip-slots.mjs";
+import { heldLightUpdate } from "../../helpers/migration.mjs";
 import {
   createTestCharacter,
   createTestItem,
@@ -179,6 +180,71 @@ export default function register(quench) {
             await scene.delete();
             await deleteTestActor(actor);
           }
+        });
+      });
+
+      describe("Updating to 0.8.6", function () {
+        it("copies of the Torch, Lantern and Torch Spell made before get their Light", function () {
+          const SYS = "Compendium.carl-rpg";
+          // The compendium's, as the migration reads them.
+          const torch = {
+            id: "torchGear00000000",
+            type: "item",
+            name: "Torch",
+            system: { light: { bright: 20, dim: 20 } },
+          };
+          const spell = {
+            id: "torchSpell0000000",
+            type: "spell",
+            name: "Torch",
+            system: { light: { bright: 20, dim: 20 }, isToggled: true },
+          };
+          const sources = [torch, spell];
+          const copy = (type, name, system, origin) => ({
+            id: `copy${foundry.utils.randomID(12)}`,
+            type,
+            name,
+            system: { light: { bright: 0, dim: 0 }, ...system },
+            _stats: { compendiumSource: origin ?? null },
+          });
+
+          const held = copy("item", "Torch", {}, `${SYS}.gear.Item.${torch.id}`);
+          assert.deepEqual(heldLightUpdate(held, sources), {
+            _id: held.id,
+            "system.light": { bright: 20, dim: 20 },
+          });
+          const cast = copy(
+            "spell",
+            "Torch",
+            { isToggled: false },
+            `${SYS}.skills-and-spells.Item.${spell.id}`,
+          );
+          assert.deepEqual(heldLightUpdate(cast, sources), {
+            _id: cast.id,
+            "system.light": { bright: 20, dim: 20 },
+            "system.isToggled": true,
+          });
+          // Renamed, it's still the compendium's; with no source, by name.
+          assert.exists(
+            heldLightUpdate(copy("item", "Old Torch", {}, `${SYS}.gear.Item.${torch.id}`), sources),
+          );
+          assert.exists(heldLightUpdate(copy("item", "Torch", {}), sources), "by name");
+          assert.isNull(
+            heldLightUpdate(copy("item", "Torch", { light: { bright: 10, dim: 5 } }), sources),
+            "a Light the GM set is kept",
+          );
+          assert.isNull(heldLightUpdate(copy("item", "Rope", {}), sources), "not a light source");
+          assert.isNull(
+            heldLightUpdate(
+              copy("item", "Torch", {}, "Compendium.other-module.gear.Item.x"),
+              sources,
+            ),
+            "another compendium's Torch is its own",
+          );
+          assert.isNull(
+            heldLightUpdate(copy("skill", "Torch", {}), sources),
+            "only gear and Spells",
+          );
         });
       });
     },

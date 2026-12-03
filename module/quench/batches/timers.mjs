@@ -771,6 +771,51 @@ export default function register(quench) {
             await deleteTestActor(actor);
           }
         });
+
+        it("an unlinked token is told only about cooldowns it started, not its actor's", async function () {
+          const actor = await createTestCharacter("ready unlinked");
+          const scene = await Scene.create({ name: `Quench ready ${foundry.utils.randomID()}` });
+          try {
+            const zap = await createTestItem(actor, "skill", "Zap", {
+              system: { rank: 1, cooldown: "5 minutes" },
+            });
+            const bonk = await createTestItem(actor, "skill", "Bonk", {
+              system: { rank: 1, cooldown: "5 minutes" },
+            });
+            const [first, second] = await scene.createEmbeddedDocuments("Token", [
+              { actorId: actor.id, actorLink: false },
+              { actorId: actor.id, actorLink: false },
+            ]);
+            const now = game.time.worldTime;
+            await withPinnedDice(PIN_D20_MID, async () => {
+              // Used by the sidebar actor: every token inherits it.
+              await CarlDice.rollSkillCheck(actor, actor.items.get(zap.id), { skipDialog: true });
+              // Used by one token: that token's own.
+              await CarlDice.rollSkillCheck(first.actor, first.actor.items.get(bonk.id), {
+                skipDialog: true,
+              });
+            });
+            assert.exists(cooldownOf(second.actor.items.get(zap.id)), "inherited by the token");
+            assert.deepEqual(
+              await takeReadyCooldowns(second.actor, now + 300),
+              [],
+              "its actor's to tell",
+            );
+            assert.deepEqual(
+              await takeReadyCooldowns(first.actor, now + 300),
+              [bonk.name],
+              "its own",
+            );
+            assert.deepEqual(
+              await takeReadyCooldowns(actor, now + 300),
+              [zap.name],
+              "told once, by the actor",
+            );
+          } finally {
+            await scene.delete();
+            await deleteTestActor(actor);
+          }
+        });
       });
     },
     { displayName: "CarlRPG: timers and cooldowns" },

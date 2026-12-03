@@ -508,24 +508,20 @@ export default function register(quench) {
           }
         });
 
-        it("the Spells section shows only when the crawler has a Spell", async function () {
+        it("the Spells section always shows, saying so when it's empty", async function () {
           const actor = await createTestCharacter("no spells");
           try {
             const sheet = await openSheet(actor);
             const skillsTab = () => sheet.element.querySelector('section.tab[data-tab="skills"]');
-            assert.notExists(skillsTab().querySelector('[data-section-id="spells"]'));
-            assert.exists(
-              skillsTab().querySelector(
-                '[data-section-id="skills"] .carl-drawer-add-spell[data-type="spell"]',
-              ),
-              "+ Spell link",
-            );
+            const spells = () => skillsTab()?.querySelector('[data-section-id="spells"]');
+            assert.exists(spells(), "Spells section with no Spells");
+            assert.exists(spells().querySelector('.item-create[data-type="spell"]'), "+ New Spell");
+            assert.exists(spells().querySelector(".carl-list-empty"), "says it's empty");
 
             await createTestItem(actor, "spell", "magic missile");
-            await waitFor(() => skillsTab()?.querySelector('[data-section-id="spells"]'), {
-              message: "Spells section never appeared",
+            await waitFor(() => !spells()?.querySelector(".carl-list-empty"), {
+              message: "the empty line never went",
             });
-            assert.notExists(skillsTab().querySelector(".carl-drawer-add-spell"));
             assert.notExists(
               skillsTab().querySelector(
                 '[data-section-id="spells"] input[name="system.mana.value"]',
