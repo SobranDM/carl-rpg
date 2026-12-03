@@ -1079,6 +1079,9 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       ...folder,
       collapsed: this.#collapsedFolders.has(folder.id),
     }));
+    // The list's "nothing carried" line: no gear at all - not just none
+    // loose (a Character's worn and Hotlisted gear isn't listed).
+    context.inventoryEmpty = !this.actor.items.some((i) => i.type === "item");
 
     // Many-to-one Skill<->Damage Effect nesting for the merged Abilities
     // tab (see abilities.hbs / skills-section-body.hbs). A Damage Effect
