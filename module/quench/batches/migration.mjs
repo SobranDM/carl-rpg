@@ -23,6 +23,7 @@ import {
   inferDeityTier,
   INHERENT_SPELLS_MIGRATION_ID,
   HELD_LIGHT_MIGRATION_ID,
+  GEAR_SKILLS_MIGRATION_ID,
   isBookHandToHandList,
   loadWeaponSkillSources,
   looksLikeWeapon,
@@ -118,9 +119,9 @@ export default function register(quench) {
           assert.includeMembers(p.record, ["some-later-fix", HAND]);
         });
 
-        it("are 0.7.0, 0.8.0, 0.8.2 and 0.8.6 migrations, and a world that ran them under their old 0.6.0 ids reruns none", function () {
+        it("are 0.7.0, 0.8.0, 0.8.2, 0.8.6 and 0.8.7 migrations, and a world that ran them under their old 0.6.0 ids reruns none", function () {
           for (const m of MIGRATIONS) {
-            assert.include(["0.7.0", "0.8.0", "0.8.2", "0.8.6"], m.version, m.id);
+            assert.include(["0.7.0", "0.8.0", "0.8.2", "0.8.6", "0.8.7"], m.version, m.id);
             assert.isTrue(m.id.startsWith(`${m.version}-`), m.id);
           }
           const oldIds = Object.keys(RENAMED_MIGRATION_IDS);
@@ -144,6 +145,7 @@ export default function register(quench) {
             AI_TEXT_NOTICE_ID,
             INHERENT_SPELLS_MIGRATION_ID,
             HELD_LIGHT_MIGRATION_ID,
+            GEAR_SKILLS_MIGRATION_ID,
           ]);
           const p = migrationPlan({ done: oldIds, hasContent: true });
           assert.sameMembers(

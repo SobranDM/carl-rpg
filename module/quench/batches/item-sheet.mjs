@@ -153,6 +153,40 @@ export default function register(quench) {
           }
         });
       });
+      describe("scroll across an edit", function () {
+        useQuenchTimeout(this);
+
+        it("an edit keeps the scroll where it was, with open Bonus rows", async function () {
+          const changes = Array.from({ length: 12 }, (_, i) => ({
+            id: foundry.utils.randomID(),
+            targetType: "stat",
+            target: "str",
+            mode: "add",
+            value: String(i + 1),
+          }));
+          const item = await worldItem("item", "scroll", { system: { changes } });
+          try {
+            const sheet = await openSheet(item);
+            sheet.setPosition({ height: 400 });
+            for (const row of sheet.element.querySelectorAll("details[data-row-key]"))
+              row.open = true;
+            // The rows' toggle listeners run after this tick.
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            const page = () => sheet.element.querySelector(".carl-single-page");
+            const before = page();
+            before.scrollTop = before.scrollHeight;
+            const top = before.scrollTop;
+            assert.isAbove(top, 100, "test setup: the page scrolls");
+            await item.update({ name: `${item.name} edited` });
+            await waitFor(() => page() && page() !== before);
+            assert.approximately(page().scrollTop, top, 5);
+            await sheet.close();
+          } finally {
+            await item.delete();
+          }
+        });
+      });
+
       describe("Rank tabs' lock icons", function () {
         useQuenchTimeout(this);
 

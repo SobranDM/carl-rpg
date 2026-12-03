@@ -5,6 +5,7 @@ import {
   isHitDegree,
   degreeBadge,
 } from "../../helpers/rules.mjs";
+import { formatList } from "../../helpers/lists.mjs";
 
 export default function register(quench) {
   quench.registerBatch(
@@ -93,6 +94,16 @@ export default function register(quench) {
           assert.equal(degreeBadge("criticalFail").type, "miss");
           assert.equal(degreeBadge("standardFail").type, "warn");
           assert.equal(degreeBadge("nearMissFail").type, "warn");
+        });
+      });
+
+      describe("formatList (helpers/lists.mjs)", function () {
+        it("joins in words, with the Oxford comma; drops empties; none is empty", function () {
+          assert.equal(formatList(["A", "B", "C"]), "A, B, and C");
+          assert.equal(formatList(["A", "B", "C"], { type: "disjunction" }), "A, B, or C");
+          assert.equal(formatList(["A", "", null, undefined, "B"]), "A and B");
+          assert.equal(formatList([]), "");
+          assert.equal(formatList(null), "");
         });
       });
     },

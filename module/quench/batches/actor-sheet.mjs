@@ -396,8 +396,12 @@ export default function register(quench) {
               "2",
               "DR from the Race only",
             );
-            assert.equal(row.querySelector('input[name="system.details.move"]').value, "25");
-            assert.equal(row.querySelector('input[name="system.details.step"]').value, "5");
+            // The totals, read-only - a crawler's base isn't edited (0.8.7, #38).
+            assert.notExists(row.querySelector('input[name="system.details.move"]'));
+            assert.notExists(row.querySelector('input[name="system.details.step"]'));
+            const [move, step] = row.querySelectorAll(".carl-defense-field input:disabled");
+            assert.equal(move?.value, "25");
+            assert.equal(step?.value, "5");
             assert.exists(row.querySelector('[data-action="showResistances"]'));
             await sheet.close();
           } finally {

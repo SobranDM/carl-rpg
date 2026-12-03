@@ -428,7 +428,6 @@ export default function register(quench) {
             await race(actor, "Tigran", [change("resource", "move", 10)]);
             await skill(actor, "Running", 5, RUNNING);
             const { move } = describeDefenses(actor.system);
-            assert.isTrue(move.shown);
             assert.equal(move.tooltip, "Base 20 · Tigran +10 · Running (Rank 5) +5");
           } finally {
             await deleteTestActor(actor);
