@@ -5,10 +5,13 @@
       Hotlist (helpers/hotlist.mjs). On a Character an item is in exactly one
       place: the list, the doll or the Hotlist - worn and Hotlisted items
       aren't listed here (actor-sheet.mjs _prepareItems). Gold sits above
-      the doll, so it doesn't push the list down. --}}
+      the doll, so it doesn't push the list down. Folders follow the loose
+      items, each collapsible on this sheet; drag a row onto a folder (its
+      header or one of its rows) to file it there, or onto a loose row to
+      take it out (helpers/inventory-folders.mjs). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="items">
   <div class="carl-inventory-layout">
-  <ol class="items-list">
+  <ol class="items-list carl-inventory-list">
     {{#if boxes.length}}
     {{!-- Unopened loot boxes (data/box.mjs), behind a button at the top of
           the list's own column so they don't push the list down: the art,
@@ -31,48 +34,51 @@
     <li class="item flexrow items-header">
       <div class="item-name carl-sort-header" data-action="sortList" data-list="gear" data-sort-key="name">{{localize "Name"}} <i class="fas {{@root.listSort.gear.name}}"></i></div>
       <div class="item-prop carl-sort-header" data-action="sortList" data-list="gear" data-sort-key="quantity">{{localize "CARLRPG.Item.Quantity"}} <i class="fas {{@root.listSort.gear.quantity}}"></i></div>
-      <div class="item-prop carl-sort-header" data-action="sortList" data-list="gear" data-sort-key="weight">{{localize "CARLRPG.Item.Weight"}} <i class="fas {{@root.listSort.gear.weight}}"></i></div>
       <div class="item-controls">
+        {{#if owner}}
+        <a class="item-control carl-folder-create" data-action="createInventoryFolder" data-tooltip-text="{{localize 'CARLRPG.InventoryFolder.New'}}">
+          <i class="fas fa-folder-plus"></i>
+        </a>
+        {{/if}}
         <a class="item-control item-create" data-action="createItem" data-type="item">
           <i class="fas fa-plus"></i> {{localize "DOCUMENT.New" type="Item"}}
         </a>
       </div>
     </li>
-    {{#each gear as |item id|}}
-    <li class="item flexrow {{#if item.worn}}carl-worn{{/if}}" data-item-id="{{item._id}}">
-      <div class="item-name"{{itemTooltip (lookup @root.itemTooltips item._id)}}>
-        <div class="item-image">
-          <a class="rollable" data-action="roll" data-roll-type="item">
-            <img src="{{item.img}}" alt="" width="24" height="24" />
+    {{#each gear as |item|}}
+    {{> gearRow item=item}}
+    {{else}}
+    {{#unless inventoryFolders.length}}
+    <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Inventory.Empty"}}</li>
+    {{/unless}}
+    {{/each}}
+    {{#each inventoryFolders as |folder|}}
+    <li class="carl-inventory-folder{{#if folder.collapsed}} is-collapsed{{/if}}" data-folder-id="{{folder.id}}">
+      <div class="carl-inventory-folder-header flexrow">
+        <a class="carl-inventory-folder-name" data-action="toggleInventoryFolder"
+          data-tooltip-text="{{localize (ifThen folder.collapsed 'CARLRPG.InventoryFolder.Expand' 'CARLRPG.InventoryFolder.Collapse')}}">
+          <i class="fas {{#if folder.collapsed}}fa-folder{{else}}fa-folder-open{{/if}}"></i>
+          <h4>{{folder.name}}</h4>
+          <span class="carl-inventory-folder-count">{{folder.items.length}}</span>
+        </a>
+        {{#if @root.owner}}
+        <div class="item-controls">
+          <a class="item-control carl-folder-rename" data-action="renameInventoryFolder" data-tooltip-text="{{localize 'CARLRPG.InventoryFolder.Rename'}}">
+            <i class="fas fa-edit"></i>
+          </a>
+          <a class="item-control carl-folder-delete" data-action="deleteInventoryFolder" data-tooltip-text="{{localize 'CARLRPG.InventoryFolder.Delete'}}">
+            <i class="fas fa-trash"></i>
           </a>
         </div>
-        <h4>{{item.name}}</h4>
+        {{/if}}
       </div>
-      <div class="item-prop">{{item.system.quantity}}</div>
-      <div class="item-prop">{{item.system.weight}}</div>
-      <div class="item-controls">
-        {{#if item.system.consumable.kind}}
-        <a class="item-control carl-use-item" data-action="useItem" data-tooltip-text="{{localize 'CARLRPG.Consumable.Use'}}">
-          <i class="fas fa-flask"></i>
-        </a>
-        {{/if}}
-        {{#if @root.isCharacter}}
-        {{#if item.showHotlistPin}}
-        <a class="item-control carl-hotlist-pin" data-action="toggleHotlist" data-tooltip-text="{{localize 'CARLRPG.Hotlist.PinHint'}}">
-          <i class="{{#if item.inHotlist}}fas{{else}}far{{/if}} fa-star"></i>
-        </a>
-        {{/if}}
-        {{/if}}
-        <a class="item-control carl-equip-toggle" data-action="toggleEquipped" data-tooltip-text="{{localize 'CARLRPG.Item.Equipped'}}">
-          <i class="fas {{#if item.system.equipped}}fa-check-square{{else}}fa-square{{/if}}"></i>
-        </a>
-        <a class="item-control item-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}">
-          <i class="fas fa-edit"></i>
-        </a>
-        <a class="item-control item-delete" data-action="deleteItem" data-tooltip-text="{{localize 'DOCUMENT.Delete' type='Item'}}">
-          <i class="fas fa-trash"></i>
-        </a>
-      </div>
+      {{#unless folder.collapsed}}
+      <ol class="item-list carl-inventory-folder-items">
+        {{#each folder.items as |item|}}
+        {{> gearRow item=item}}
+        {{/each}}
+      </ol>
+      {{/unless}}
     </li>
     {{/each}}
   </ol>
@@ -129,3 +135,40 @@
   {{/if}}
   </div>
 </section>
+
+{{#*inline "gearRow"}}
+<li class="item flexrow {{#if item.worn}}carl-worn{{/if}}" data-item-id="{{item._id}}">
+  <div class="item-name"{{itemTooltip (lookup @root.itemTooltips item._id)}}>
+    <div class="item-image">
+      <a class="rollable" data-action="roll" data-roll-type="item">
+        <img src="{{item.img}}" alt="" width="24" height="24" />
+      </a>
+    </div>
+    <h4>{{item.name}}</h4>
+  </div>
+  <div class="item-prop">{{item.system.quantity}}</div>
+  <div class="item-controls">
+    {{#if item.system.consumable.kind}}
+    <a class="item-control carl-use-item" data-action="useItem" data-tooltip-text="{{localize 'CARLRPG.Consumable.Use'}}">
+      <i class="fas fa-flask"></i>
+    </a>
+    {{/if}}
+    {{#if @root.isCharacter}}
+    {{#if item.showHotlistPin}}
+    <a class="item-control carl-hotlist-pin" data-action="toggleHotlist" data-tooltip-text="{{localize 'CARLRPG.Hotlist.PinHint'}}">
+      <i class="{{#if item.inHotlist}}fas{{else}}far{{/if}} fa-star"></i>
+    </a>
+    {{/if}}
+    {{/if}}
+    <a class="item-control carl-equip-toggle" data-action="toggleEquipped" data-tooltip-text="{{localize 'CARLRPG.Item.Equipped'}}">
+      <i class="{{#if item.system.equipped}}fas fa-check-square{{else}}far fa-square{{/if}}"></i>
+    </a>
+    <a class="item-control item-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}">
+      <i class="fas fa-edit"></i>
+    </a>
+    <a class="item-control item-delete" data-action="deleteItem" data-tooltip-text="{{localize 'DOCUMENT.Delete' type='Item'}}">
+      <i class="fas fa-trash"></i>
+    </a>
+  </div>
+</li>
+{{/inline}}

@@ -8,13 +8,13 @@
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="skills">
   {{#> carlCollapsibleSection sectionId="skills" expanded=system.uiState.skillsExpanded
        label=(localize "CARLRPG.Tab.Skills") toggleScope="actor" togglePath="system.uiState.skillsExpanded"
-       showLockToggle=true locked=system.uiState.itemsLocked showAddSpell=(not (or hasSpells isMob))}}
+       showLockToggle=true locked=system.uiState.itemsLocked showAddSpell=(not (or hasSpells isMob inherentSpells.length))}}
     {{> "systems/carl-rpg/templates/actor/parts/skills-section-body.hbs"
         skills=skills unmatchedDamageEffects=unmatchedDamageEffects config=config locked=system.uiState.itemsLocked}}
   {{/carlCollapsibleSection}}
 
   {{!-- A Mob's always shows: it's where its Mana is edited. --}}
-  {{#if (or hasSpells isMob)}}
+  {{#if (or hasSpells isMob inherentSpells.length)}}
   {{#> carlCollapsibleSection sectionId="spells" expanded=system.uiState.spellsExpanded
        label=(localize "CARLRPG.Tab.Spells") toggleScope="actor" togglePath="system.uiState.spellsExpanded"
        showMana=true manaReadonly=isCharacter manaValue=system.mana.value manaMax=system.mana.max}}

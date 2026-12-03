@@ -3,6 +3,7 @@ import { createCardMessage } from "../chat/chat-card.mjs";
 import { bakeItemGrants } from "../helpers/race-class-grants.mjs";
 import { applyRaceSize } from "../helpers/size.mjs";
 import { useConsumable } from "../helpers/consumables.mjs";
+import { earlyUseNote, passCooldown, startCooldown } from "../helpers/cooldowns.mjs";
 import { isMinion, isPet } from "../helpers/actor-kinds.mjs";
 import { describePetCommand, petFight } from "../helpers/pet-command.mjs";
 import { refuseOutsideHotlist } from "../helpers/hotlist.mjs";
@@ -14,6 +15,7 @@ import {
   takeOutOfSlots,
 } from "../helpers/equip-slots.mjs";
 import { refuseWhileSwapping } from "../helpers/swap-lock.mjs";
+import { inherentCopyRecords } from "../helpers/inherent-copy.mjs";
 import { canAct, combatantInFight, gearRecord, spendAction } from "../helpers/actions.mjs";
 import {
   HANDS,
@@ -62,6 +64,8 @@ export class CarlRPGItem extends Item {
    * helmet's beside the first. A drop on a slot puts it on after. Kept
    * when the caller places it itself (`carlKeepEquipped`) or an undo puts
    * it back (`carlUndo`).
+   *
+   * An Inventory folder id is kept only if the new parent has that folder.
    * @override
    */
   async _preCreate(data, options, user) {
@@ -80,6 +84,17 @@ export class CarlRPGItem extends Item {
       !options.carlUndo
     ) {
       this.updateSource({ "system.equipped": false });
+    }
+    // An Inventory folder id (helpers/inventory-folders.mjs) belongs to the
+    // actor it was filed on: a copy anywhere else (given, taken from a Loot
+    // Box, dragged to another sheet or the sidebar) starts loose.
+    const folderId = this.getFlag("carl-rpg", "folder");
+    if (folderId !== undefined) {
+      const folders = this.parent?.getFlag?.("carl-rpg", "inventoryFolders");
+      if (!Array.isArray(folders) || !folders.some((f) => f?.id === folderId)) {
+        const { ForcedDeletion } = foundry.data.operators;
+        this.updateSource({ flags: { "carl-rpg": { folder: new ForcedDeletion() } } });
+      }
     }
     const raceOrClass = this.type === "race" || this.type === "class";
     if (raceOrClass && !options.carlPreBaked && this.getFlag("carl-rpg", "bakedGrantIds")?.length) {
@@ -283,7 +298,12 @@ export class CarlRPGItem extends Item {
         "other",
         game.i18n.format("CARLRPG.Actions.Label.Retrieve", { item: this.name }),
         {
-          undo: [gearRecord(this.actor)],
+          // Taken off: its switched-on Inherent Spell comes back with it
+          // (put back after the gear, so first in the list).
+          undo: [
+            ...(equipped ? [] : inherentCopyRecords(this.actor, [this.id])),
+            gearRecord(this.actor),
+          ],
         },
       );
     }
@@ -412,6 +432,12 @@ export class CarlRPGItem extends Item {
       if (isSpellToggle) {
         return CarlDice.rollToggleSpell(this.actor, this);
       }
+
+      // A Spell with no Check to roll (Puddle Jumper): cast - its Mana,
+      // cooldown and a card (issue #30). A Passive Skill still refuses.
+      if (this.type === "spell" && this.system.isPassive) {
+        return CarlDice.rollPassiveSpell(this.actor, this);
+      }
       return CarlDice.rollSkillCheck(this.actor, this);
     }
 
@@ -430,12 +456,18 @@ export class CarlRPGItem extends Item {
       return useConsumable(this.actor, this);
     }
 
-    return createCardMessage({
+    // Its cooldown (gear, issue #33 - helpers/cooldowns.mjs): asked about
+    // first, started once it's been used.
+    const cooldown = await passCooldown(this);
+    if (!cooldown.ok) return null;
+    const message = await createCardMessage({
       title: this.name,
       img: this.img,
-      body: this.system.description ?? "",
+      body: (cooldown.early ? earlyUseNote() : "") + (this.system.description ?? ""),
       actor: this.actor,
     });
+    if (message) await startCooldown(this);
+    return message;
   }
 }
 

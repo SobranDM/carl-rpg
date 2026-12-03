@@ -51,6 +51,7 @@ import {
   computeActiveShieldSlots,
   damageEffectFits,
   effectiveRank,
+  unlockedTiers,
   ownedRank,
   skillRankCap,
   slugifySkillName,
@@ -89,7 +90,13 @@ import { attackDifficultyParts, mobVsVehicleRows } from "../helpers/attack-targe
 import { outsideHotlist, refuseOutsideHotlist, swapForAttack } from "../helpers/hotlist.mjs";
 import { attackChoices, attackReadiness, warnNoWeapon } from "../helpers/weapons.mjs";
 import { takesDamageEffects } from "../helpers/hand-to-hand.mjs";
-import { earlyUseNote, passCooldown, passCooldowns, startCooldown } from "../helpers/cooldowns.mjs";
+import {
+  COOLDOWN_PATH,
+  earlyUseNote,
+  passCooldown,
+  passCooldowns,
+  startCooldown,
+} from "../helpers/cooldowns.mjs";
 import { SPELL_TIMER_PATH, spellTimerFor } from "../helpers/spell-timers.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
 import { esc } from "../helpers/html.mjs";
@@ -1177,7 +1184,8 @@ export default class CarlDice {
     if (skillCheckRefused(actor, skillItem, rank)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A Scroll's Spell isn't the crawler's own.
-    const cooldown = castAs ? { ok: true, early: false } : await passCooldown(skillItem);
+    // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
+    const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
 
     const rollData = actor.getRollData();
@@ -2321,7 +2329,9 @@ export default class CarlDice {
    * debuff-effects.mjs), and a net-Disadvantaged Attack gives the target a
    * free Evade Check (the `freeEvade` flag - module/chat/
    * evade-link-card.mjs). The card carries the same flag shape rollAttack
-   * does, so Roll Evade / Taunt / Apply Damage work on it unchanged.
+   * does, so Roll Evade / Taunt / Apply Damage work on it unchanged. The
+   * Attack's "Target's Evade" (Advantage/Disadvantage on Evades against it -
+   * helpers/evade-mode.mjs) is kept on its rows, for those Evades.
    * @param {Actor} actor  The attacking Mob (or a GM-crewed Vehicle).
    * @param {string|number} ref  The Attack item's id - or (tests, macros) its
    *   place in the Mob's Attacks; a Vehicle's weapon by its place in its
@@ -2362,6 +2372,15 @@ export default class CarlDice {
       ui.notifications.warn(game.i18n.localize("CARLRPG.Declare.NoTargets"));
       return null;
     }
+    // Still cooling down (issue #33 - helpers/cooldowns.mjs): asked before
+    // anything is spent. A preview with no target doesn't use it. A
+    // Vehicle's weapon has no item, so no cooldown.
+    const attackItem = attack.id ? actor.items.get(attack.id) : null;
+    const cooldown = targetUuids.length
+      ? await passCooldown(attackItem)
+      : { ok: true, early: false };
+    if (!cooldown.ok) return null;
+
     // An Attack against someone is one of the Mob's Actions (helpers/
     // actions.mjs) - not its Move-only one. A preview with no target is free.
     if (!settleAction(ctx, targetUuids.length > 0)) return null;
@@ -2402,11 +2421,15 @@ export default class CarlDice {
         debuffRows,
         areaTargets: targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
         isArea: detectedArea,
+        // The target's Evade against it (helpers/evade-mode.mjs): the
+        // Attack's own, changeable for this one.
+        evadeMode: attack.evadeMode ?? "",
       });
       if (!prompted) return null;
       options = prompted;
     }
     const isArea = targets.length ? (skipDialog ? detectedArea : !!options.isArea) : false;
+    const evadeMode = (skipDialog ? attack.evadeMode : options.evadeMode) ?? "";
     const splash = options.splash ?? new Set();
     const base = options.difficulty ?? baseToHit;
     const mobBase = base === null ? null : base + (options.modifier || 0);
@@ -2417,7 +2440,7 @@ export default class CarlDice {
     // adjusted by the Mob's own Debuffs and by that defender's Held/Take
     // Down, and a free Evade when that nets Disadvantage (p.96). The first
     // target uses the dialog's ticks; the others, the Mob's ticked rows
-    // plus their own defaults.
+    // plus their own defaults. Each row keeps the Attack's "Target's Evade".
     const ownApplied = resolveDifficultyRows(mobBase, ownRows, options.checkedDebuffs).applied.map(
       (r) => ({ ...r, defaultOn: true }),
     );
@@ -2430,6 +2453,7 @@ export default class CarlDice {
           ownRows: i === 0 ? ownRows : ownApplied,
           checked: i === 0 ? options.checkedDebuffs : null,
           zone: isArea && splash.has(i) ? "splash" : "full",
+          evadeMode,
         }).row,
     );
     const freeEvade = !!targetRowList[0]?.freeEvade;
@@ -2453,6 +2477,12 @@ export default class CarlDice {
       // it. (If the spend is refused - another declaration took the last
       // Action meanwhile - takeAction takes the declaration back.)
       const fight = ctx.tracked ? combatantInFight(actor) : null;
+      // Declaring it is using it: its cooldown starts now, and withdrawing
+      // the declaration puts back the one it had.
+      const priorCooldown = attackItem
+        ? (foundry.utils.getProperty(attackItem, COOLDOWN_PATH) ?? null)
+        : null;
+      const startedCooldown = await startCooldown(attackItem);
       const declaration = await recordDeclaration(declaring, {
         mobUuid: token?.uuid ?? actor.uuid,
         tokenId: token?.id ?? null,
@@ -2471,11 +2501,16 @@ export default class CarlDice {
         mobBase,
         mobOwnRows: ownApplied,
         targetRows: Object.fromEntries(targetRowList.map((row) => [row.id, row])),
+        // For a Taunt's re-aimed row (helpers/evade-mode.mjs).
+        evadeMode,
         effect: attack.effect ?? "",
         range: attack.range ?? "",
         // The Debuffs it gives, each with when it lands (docs/mob-sheet.md).
         targetEffects: attack.targetEffects,
         spentConditions,
+        cooldown: startedCooldown
+          ? { uuid: attackItem.uuid, prior: priorCooldown, started: startedCooldown }
+          : null,
         action: fight ? { combatantId: fight.combatant.id, id: ctx.id } : null,
       });
       await removeConditionsById(actor, [...spentIds]);
@@ -2488,6 +2523,11 @@ export default class CarlDice {
           summary: describeDeclaration(declaration),
         }),
       );
+      // No card yet to note it on: the GM is told instead.
+      if (cooldown.early)
+        ui.notifications.warn(
+          game.i18n.format("CARLRPG.Cooldown.DeclaredEarly", { name: attackName }),
+        );
       ctx.use();
       return null;
     }
@@ -2538,6 +2578,8 @@ export default class CarlDice {
       // What a Taunt redirect re-resolves against (module/chat/taunt-card.mjs).
       flags.mobBase = mobBase;
       flags.mobOwnRows = ownApplied;
+      // The target's Evade against it, kept on each row too (helpers/evade-mode.mjs).
+      if (evadeMode) flags.evadeMode = evadeMode;
       if (freeEvade) flags.freeEvade = true;
     }
     // Its Debuffs, each landed by its trigger when a row is applied
@@ -2557,7 +2599,7 @@ export default class CarlDice {
     if (targetUuids.length && !isArea) footerParts.push(await buildTauntLinkFooter());
 
     const esc = foundry.utils.escapeHTML;
-    let body = "";
+    let body = cooldown.early ? earlyUseNote() : "";
     if (attack.effect)
       body += `<p class="carl-mob-attack-effect"><em>${esc(attack.effect)}</em></p>`;
     if (attack.range)
@@ -2582,6 +2624,7 @@ export default class CarlDice {
       flags,
       actor,
     });
+    if (message && targetUuids.length) await startCooldown(attackItem);
     return message;
   }
 
@@ -2722,7 +2765,8 @@ export default class CarlDice {
     }
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A Scroll's Spell isn't the crawler's own.
-    const cooldown = castAs ? { ok: true, early: false } : await passCooldown(skillItem);
+    // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
+    const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
     const body = cooldown.early ? earlyUseNote() : "";
 
@@ -2824,8 +2868,76 @@ export default class CarlDice {
     );
   }
 
-  /** rollToggleSpell, inside its Action when switching on (helpers/actions.mjs takeAction). */
-  static async _toggleSpell(actor, skillItem) {
+  /**
+   * Cast a Spell that has no Check to roll (Puddle Jumper, Hole - its
+   * `isPassive`): the Cast a Spell Action, its Mana, its cooldown, and a
+   * card with its Rank, description and the Upgrades it has reached, for
+   * the table to run (issue #30, ruled 2026-12-02). A Passive Skill still
+   * has no use (rollSkillCheck refuses it).
+   * @param {Actor} actor
+   * @param {Item} skillItem
+   * @param {{castAs?: object|null, within?: object|null}} [options]
+   *   castAs: a stand-in Spell (module/helpers/scroll-cast.mjs) - its fixed
+   *   Rank, no Mana, no cooldown of its own. within: the Action it's part
+   *   of (helpers/actions.mjs takeAction).
+   * @returns {Promise<ChatMessage|null>}
+   */
+  static async rollPassiveSpell(actor, skillItem, { castAs = null, within = null } = {}) {
+    return takeAction(
+      actor,
+      "other",
+      game.i18n.format("CARLRPG.Actions.Label.Cast", { name: skillItem.name }),
+      () => CarlDice._passiveSpell(actor, skillItem, { castAs }),
+      { within },
+    );
+  }
+
+  /** rollPassiveSpell, inside its Action (helpers/actions.mjs takeAction). */
+  static async _passiveSpell(actor, skillItem, { castAs = null } = {}) {
+    if (isBlockedByDebuff(actor, { isSpell: true })) return null;
+    const rank = castAs ? (castAs.rank ?? 0) : ownedRank(actor, skillItem);
+    if (!castAs && isBlockedUntrainedSpell(skillItem, effectiveRank(skillItem))) return null;
+    // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
+    // anything is spent.
+    // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
+    const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
+    if (!cooldown.ok) return null;
+    const manaCost = castAs ? 0 : effectiveManaCost(skillItem, actor, skillItem.system.manaCost);
+    await applyManaCost(actor, manaCost);
+    await removeConditionsById(actor, endedConditionIds(actor.system, []));
+    if (!castAs) await startCooldown(skillItem);
+
+    const upgrades = unlockedTiers(skillItem, rank)
+      .filter((u) => u.description)
+      .map(
+        (u) =>
+          `<p><strong>${game.i18n.format("CARLRPG.Consumable.UpgradeRank", { rank: u.rankThreshold })}</strong> ${u.description}</p>`,
+      )
+      .join("");
+    return createCardMessage({
+      title: skillItem.name,
+      img: skillItem.img,
+      subtitle: withManaCostSubtitle(game.i18n.format("CARLRPG.Spell.CastAtRank", { rank }), {
+        manaCost,
+        isBase: true,
+      }),
+      body:
+        (cooldown.early ? earlyUseNote() : "") + (skillItem.system.description ?? "") + upgrades,
+      actor,
+    });
+  }
+
+  /**
+   * rollToggleSpell, inside its Action when switching on (helpers/actions.mjs
+   * takeAction).
+   * @param {Actor} actor
+   * @param {Item} skillItem
+   * @param {{free?: boolean, early?: boolean}} [options]  An Inherent Spell's
+   *   copy (helpers/inherent-spells.mjs): free - no Mana at all, not even a
+   *   Favored Class's +1; early - its item's cooldown was overridden, so the
+   *   card says so.
+   */
+  static async _toggleSpell(actor, skillItem, { free = false, early = false } = {}) {
     const skillSys = skillItem.system;
     const turningOn = !skillSys.active;
     let manaCostSpent = null;
@@ -2838,6 +2950,7 @@ export default class CarlDice {
       // anything is spent.
       cooldown = await passCooldown(skillItem);
       if (!cooldown.ok) return null;
+      if (early) cooldown = { ...cooldown, early: true };
       // Undone: off again (its timer gone), and the Shield back where it was.
       noteUndo(actor, {
         t: "set",
@@ -2850,7 +2963,7 @@ export default class CarlDice {
           uuid: actor.uuid,
           data: { "system.shield.value": actor.system.shield?.value ?? 0 },
         });
-      manaCostSpent = effectiveManaCost(skillItem, actor, skillSys.manaCost);
+      manaCostSpent = free ? 0 : effectiveManaCost(skillItem, actor, skillSys.manaCost);
       await applyManaCost(actor, manaCostSpent);
       await removeConditionsById(actor, endedConditionIds(actor.system, []));
     }
@@ -2898,7 +3011,7 @@ export default class CarlDice {
    * total). Surfaces Major/Critical Fail consequences as GM-facing text -
    * NOT auto-applied, per this project's "GM judgment call" instruction.
    * @param {Actor} actor
-   * @param {{difficulty?: number|null, skipDialog?: boolean, post?: boolean, isAction?: boolean}} [options]
+   * @param {{difficulty?: number|null, skipDialog?: boolean, post?: boolean, isAction?: boolean, preset?: object|null, attackRows?: object[]}} [options]
    *   isAction (default true): false for a free Evade (p.96), which neither
    *   triggers nor ends a "next Action" Debuff (Queasy, Staggered).
    *   post (default true): when false, don't post a ChatMessage - return the
@@ -2907,6 +3020,11 @@ export default class CarlDice {
    *   posting two separate messages for one click. The standalone
    *   actor-sheet Evade button always uses the default (post: true) and
    *   sees no behavior change.
+   *   attackRows: what the Attack being Evaded adds - its "Target's Evade"
+   *   row (helpers/evade-mode.mjs evadeModeRows), pre-ticked. With a
+   *   `preset` it's applied on top of the preset's ticks, which were
+   *   another Attack's dialog - unless that dialog's row was unticked
+   *   (`attackEvadeOff`): then it's off for every Evade.
    * @returns {Promise<ChatMessage|{roll: Roll, total: number, breakdown: string, naturalRoll: number|null, degree: string}|null>}
    *   null if the roll-options dialog was cancelled, regardless of `post`.
    */
@@ -2928,7 +3046,14 @@ export default class CarlDice {
   static async _evadeCheck(
     ctx,
     actor,
-    { difficulty = null, skipDialog = false, post = true, isAction = true, preset = null } = {},
+    {
+      difficulty = null,
+      skipDialog = false,
+      post = true,
+      isAction = true,
+      preset = null,
+      attackRows = [],
+    } = {},
   ) {
     const sys = actor.system;
     if (isBlockedByDebuff(actor)) return null;
@@ -2938,6 +3063,8 @@ export default class CarlDice {
       [
         ...collectDebuffRows(sys, "evade", { ownAction: isAction }),
         ...collectVehicleRows(actor, "evade"),
+        // The Attack's Advantage/Disadvantage on this Evade (helpers/evade-mode.mjs).
+        ...attackRows,
       ],
       "roll",
     );
@@ -2954,6 +3081,14 @@ export default class CarlDice {
       // several Attacks - module/chat/reaction-card.mjs), or a fixed
       // Advantage for an automatic free Evade; this Check's own Difficulty.
       options = { ...options, ...preset, difficulty };
+      // Its ticks were for another Attack: this one's own rows are on too -
+      // or, if that dialog's was unticked, off like it.
+      if (options.checkedDebuffs && attackRows.length) {
+        const ids = attackRows.map((r) => r.id);
+        options.checkedDebuffs = options.attackEvadeOff
+          ? new Set([...options.checkedDebuffs].filter((id) => !ids.includes(id)))
+          : new Set([...options.checkedDebuffs, ...ids]);
+      }
     } else if (!skipDialog) {
       const difficultyPresets = difficulty === null ? [] : givenPresets(difficulty);
       const prompted = await promptRollOptions({
@@ -2969,6 +3104,12 @@ export default class CarlDice {
       });
       if (!prompted) return null;
       options = prompted;
+      // Its Attack's "Target's Evade" row unticked: off for the rest too
+      // (a preset made from these choices, above).
+      options.attackEvadeOff =
+        attackRows.length > 0 &&
+        !!options.checkedDebuffs &&
+        !attackRows.some((r) => options.checkedDebuffs.has(r.id));
     }
     // The sheet's Evade button in a fight: the Evade Action, unless unticked.
     const usesAction =

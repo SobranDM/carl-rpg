@@ -23,6 +23,7 @@
           </span>
           <span class="carl-mob-attack-what">
             <strong{{itemTooltip (lookup @root.itemTooltips attack.id)}}>{{attack.name}}</strong>
+            {{{attack.cooldownChip}}}
             <span class="carl-mob-attack-notes">
               {{#each attack.notes as |note|}}<span>{{note}}</span>{{/each}}
               {{#each attack.effects as |effect|}}

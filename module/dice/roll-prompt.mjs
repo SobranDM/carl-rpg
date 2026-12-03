@@ -9,6 +9,7 @@
 import { showCarlDialog, rollButton, cancelButton } from "../apps/carl-dialog.mjs";
 import { slugifySkillName } from "../helpers/modifiers.mjs";
 import { opposedFieldsHtml, readOpposed, wireOpposed } from "./opposed.mjs";
+import { evadeModeChoices, evadeModeOf } from "../helpers/evade-mode.mjs";
 
 /**
  * When a Damage Effect with more than one `parentSkills` entry is rolled
@@ -151,6 +152,9 @@ export function offStatNote(statKey, governing = "") {
  *   helpers/size-advantage.mjs).
  * @param {boolean} [options.showRollMode]  false hides the Advantage/
  *   Disadvantage dropdown - a Mob Attack (CarlDice.rollMobAttack) has no d20.
+ * @param {string|null} [options.evadeMode]  A Mob Attack's "Target's Evade"
+ *   select (helpers/evade-mode.mjs), set to this; null: no select. The
+ *   result's `evadeMode` is the one picked.
  * @param {string|null} [options.difficultyLabel]  Overrides the Difficulty
  *   field's label (e.g. "Base Difficulty" when debuff rows adjust it).
  * @param {{key: string, label: string, value: number|null, selected?: boolean}[]} [options.difficultyPresets]
@@ -176,7 +180,7 @@ export function offStatNote(statKey, governing = "") {
  *   and redraws the rest of the dialog for it, keeping the Advantage,
  *   Difficulty and situational modifier already entered. With nothing
  *   selected only the choice shows.
- * @returns {Promise<{advantage: "normal"|"advantage"|"disadvantage", difficulty: number|null, modifier: number, checked: Set<string>, checkedDebuffs: Set<string>, damageEffectId: string|null, manaCostChoice: number, isArea: boolean, splash: Set<number>, usesAction: boolean|null, statKey?: string, skillId?: string|null}|null>}
+ * @returns {Promise<{advantage: "normal"|"advantage"|"disadvantage", difficulty: number|null, modifier: number, checked: Set<string>, checkedDebuffs: Set<string>, damageEffectId: string|null, manaCostChoice: number, isArea: boolean, splash: Set<number>, usesAction: boolean|null, statKey?: string, skillId?: string|null, evadeMode?: string}|null>}
  *   null if the dialog was cancelled/closed. skillId: the picked Attack
  *   Skill, with a skillPicker.
  * @param {boolean} [options.combat]  A combat roll (an Attack, an Evade, a
@@ -213,6 +217,8 @@ export async function promptRollOptions(options = {}) {
     // Why an Attack has no size row (helpers/size-advantage.mjs), or "".
     sizeNote: args.sizeNote,
     showRollMode: args.showRollMode,
+    // A Mob Attack's Advantage/Disadvantage on its target's Evade, or null.
+    evadeModeChoices: args.evadeMode === null ? null : evadeModeChoices(args.evadeMode),
     difficultyLabel: args.difficultyLabel,
     // Where the pre-filled Difficulty came from ("Unopposed: 16"), or nothing.
     difficultyBasis: args.opposedChoice
@@ -275,8 +281,15 @@ export async function promptRollOptions(options = {}) {
   if (!result) return null;
   if (skillPicker && !selected) return null;
 
-  const { conditionalModifiers, debuffRows, areaTargets, usesAction, statChoice, opposedChoice } =
-    current;
+  const {
+    conditionalModifiers,
+    debuffRows,
+    areaTargets,
+    usesAction,
+    statChoice,
+    opposedChoice,
+    evadeMode,
+  } = current;
   // Each conditionalModifier may list multiple alternative conditions (e.g.
   // "attacking from behind OR flanking"); checking any one of them applies
   // the change once (OR logic, no double-counting).
@@ -318,6 +331,8 @@ export async function promptRollOptions(options = {}) {
       ? { statKey: typeof result.stat === "string" ? result.stat : statChoice.selected }
       : {}),
     ...(skillPicker ? { skillId: selected } : {}),
+    // A Mob Attack's "Target's Evade" picked, when the dialog offered it.
+    ...(evadeMode === null ? {} : { evadeMode: evadeModeOf(result.evadeMode) }),
     // Who opposed it (dice/opposed.mjs), or null.
     opposed: readOpposed(result, opposedChoice),
   };
@@ -348,6 +363,7 @@ function withDefaults({
   debuffRows = [],
   sizeNote = "",
   showRollMode = true,
+  evadeMode = null,
   difficultyLabel = null,
   difficultyPresets = [],
   areaTargets = [],
@@ -370,6 +386,7 @@ function withDefaults({
     debuffRows,
     sizeNote,
     showRollMode,
+    evadeMode,
     difficultyLabel,
     difficultyPresets,
     areaTargets,

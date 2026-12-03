@@ -9,14 +9,14 @@ The GM Toolbox is where most of the GM's actions live. Open it from the tool in 
 - **Day/night toggle:** The sun or moon button sets whether it's day or night in the dungeon. Click it to switch. Lajabless, Night Elves, and Gobblin' Hogs receive appropriate changes.
   - Entirely manual; it isn't automatically set by the clock, since the book doesn't say how long a dungeon night lasts and homebrew floors might differ.
 - **Start Timer:** A real-world timer for your session. At 2 hours, you get a reminder to level up Crawlers.
-- **Resolve 2-Hour Tick (+1 Level):** Pick who's eligible. Each gains 1 Level, and their marked Skills at Rank 4 or lower roll Advancement Checks.
+- **Resolve 2-Hour Tick:** Pick who's eligible. Each gains 1 Level, and their marked Skills at Rank 4 or lower roll Advancement Checks.
 
 ## Floor Progress
 
 - **Floor + and -:** Change the current Floor. This will prompt you to start the floor timer for the new floor.
+- **Collapse:** Set the time until this floor collapses, or stop it. Useful for the first floor or if you skipped starting the timer when changing floors.
 - **End Floor:** For everyone descending, marked Skills at Rank 5+ roll Advancement Checks, all marks are erased, and Popularity changes by Charisma.
-- **Boss Killed:** Awards Levels for a Boss kill by its tier (p.170), and a Boss Box (p.22).
-- **Collapse Timer:** Set the time until this floor collapses, or stop it. Useful for the first floor or if you skipped starting the timer when changing floors.
+- **Boss Kill:** Awards Levels for a Boss kill by its tier (p.170), and a Boss Box (p.22).
 
 ### The Floor Collapse Timer
 

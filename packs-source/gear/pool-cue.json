@@ -8,7 +8,6 @@
     "description": "<p>A two-piece pool cue that screws together, with a cube of blue chalk in the case. Its Attacks use the Quarterstaff Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Quarterstaff",
     "slots": [

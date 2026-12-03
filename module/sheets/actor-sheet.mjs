@@ -1,6 +1,11 @@
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 import { onAddArrayItem, onDeleteArrayItem } from "../helpers/array-editor.mjs";
+import {
+  castInherentSpell,
+  inherentSpellRows,
+  isInherentCopy,
+} from "../helpers/inherent-spells.mjs";
 import { onToggleDrawer } from "../helpers/drawer-toggle.mjs";
 import {
   addConditionToActor,
@@ -8,7 +13,7 @@ import {
   conditionOps,
   removeConditionFromActor,
 } from "../helpers/conditions.mjs";
-import { cooldownSignature } from "../helpers/cooldowns.mjs";
+import { cooldownChipHtml, cooldownSignature, cooldownTooltipHtml } from "../helpers/cooldowns.mjs";
 import DragDropMixin from "./mixins/drag-drop-mixin.mjs";
 import CarlSpendStatPointsDialog from "../apps/spend-stat-points-dialog.mjs";
 import CrawlerCreation from "../apps/crawler-creation.mjs";
@@ -84,11 +89,21 @@ import {
   itemTooltips,
   namedItemTooltips,
 } from "../helpers/rich-text.mjs";
-import { labelChoices } from "../helpers/html.mjs";
+import { esc, labelChoices } from "../helpers/html.mjs";
 import { itemFor, itemRow } from "../helpers/sheet-rows.mjs";
 import { boxTierRank } from "../helpers/boxes.mjs";
 import { achievementsOf, awardAchievement, definitionFor } from "../helpers/achievements.mjs";
-import { deleteItemAsking } from "../helpers/confirm.mjs";
+import { confirmUndoable, deleteItemAsking } from "../helpers/confirm.mjs";
+import {
+  createFolder,
+  deleteFolder,
+  fileItem,
+  fileItemData,
+  groupByFolder,
+  hasFolder,
+  inventoryFolders,
+  renameFolder,
+} from "../helpers/inventory-folders.mjs";
 import { effectiveManaCost } from "../helpers/mana-cost.mjs";
 
 /** Skill list order on the sheet (skill.mjs `category`); anything else sorts last. */
@@ -141,11 +156,16 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       toggleMark: CarlRPGActorSheet.#onToggleMark,
       toggleEquipped: CarlRPGActorSheet.#onToggleEquipped,
       useItem: CarlRPGActorSheet.#onUseItem,
+      castInherent: CarlRPGActorSheet.#onCastInherent,
       addCondition: CarlRPGActorSheet.#onAddCondition,
       addArrayItem: CarlRPGActorSheet.#onAddArrayItem,
       deleteArrayItem: CarlRPGActorSheet.#onDeleteArrayItem,
       toggleDrawer: CarlRPGActorSheet.#onToggleDrawer,
       toggleBoxes: CarlRPGActorSheet.#onToggleBoxes,
+      createInventoryFolder: CarlRPGActorSheet.#onCreateInventoryFolder,
+      renameInventoryFolder: CarlRPGActorSheet.#onRenameInventoryFolder,
+      deleteInventoryFolder: CarlRPGActorSheet.#onDeleteInventoryFolder,
+      toggleInventoryFolder: CarlRPGActorSheet.#onToggleInventoryFolder,
       setHbValue: CarlRPGActorSheet.#onSetHbValue,
       setShieldValue: CarlRPGActorSheet.#onSetShieldValue,
       spendStatPoints: CarlRPGActorSheet.#onSpendStatPoints,
@@ -190,7 +210,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         // Inventory before Skills (ruled 2026-11-18), for Characters and Mobs.
         { id: "items", label: "CARLRPG.Tab.Inventory" },
         { id: "skills", label: "CARLRPG.Tab.Skills" },
-        { id: "features", label: "CARLRPG.Tab.Boons" },
+        { id: "features", label: "CARLRPG.Tab.Benefits" },
         { id: "conditions", label: "CARLRPG.Tab.Conditions" },
         { id: "defenses", label: "CARLRPG.Tab.Defenses" },
         { id: "pet", label: "CARLRPG.Tab.Pet" },
@@ -258,12 +278,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     character: ["abilities", "items", "skills", "features", "conditions", "description"],
     // A Mob's (docs/mob-sheet.md) as the Character's, without Skills: Combat
     // (Stats, Defenses with its DR and Resistances, Attacks, then its Spells
-    // and Mana), Inventory, Boons, Debuffs, Notes. No Mob stat block has
+    // and Mana), Inventory, Benefits, Debuffs, Notes. No Mob stat block has
     // Skills; the book's NPCs with "Additional Skills" are Bard patrons
     // (p.315), Character-sheet material (ruled 2026-11-18).
     mob: ["abilities", "items", "features", "conditions", "description"],
     pet: ["abilities", "items", "features", "conditions", "defenses", "pet", "description"],
-    // An object: no Boons, Debuffs or Defenses tab (Resistances are on its
+    // An object: no Benefits, Debuffs or Defenses tab (Resistances are on its
     // Details tab). Its "abilities" slot is the Vehicle tab, "items" Cargo.
     vehicle: ["abilities", "items", "pet", "description"],
   };
@@ -340,7 +360,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   static LIST_SORT_KEYS = {
     skills: { name: "name", category: "system.category", rank: "system.rank" },
     spells: { name: "name", manaCost: "system.manaCost", rank: "system.rank" },
-    gear: { name: "name", quantity: "system.quantity", weight: "system.weight" },
+    gear: { name: "name", quantity: "system.quantity" },
   };
 
   /**
@@ -353,6 +373,14 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
 
   /** The Inventory's unopened loot boxes are shown (Show Loot Boxes). */
   #showBoxes = false;
+
+  /**
+   * The Inventory folders collapsed on this sheet (helpers/inventory-
+   * folders.mjs), by id: a view preference, like the column sort, not
+   * saved to the actor.
+   * @type {Set<string>}
+   */
+  #collapsedFolders = new Set();
 
   /**
    * Rows of an array of objects (the Conditions tab) submit only the fields
@@ -545,6 +573,9 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     context.items = Array.from(actor.items.values());
 
     this._prepareItems(context);
+    // Worn or held items' Inherent Spells, under the Spells list
+    // (inherent-spells-list.hbs; helpers/inherent-spells.mjs).
+    context.inherentSpells = inherentSpellRows(actor);
 
     // Health Bar slot-pip visualization (whole slots, not raw HP, per the book).
     context.hbPips = this._buildHbPips(actorData.hb);
@@ -570,8 +601,15 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     context.biographyHTML = await enrich(actor.system.biography);
     if (context.isMob) context.aiTextHTML = await enrich(actor.system.aiText);
     const descriptions = await itemDescriptions(actor.items);
-    context.itemTooltips = itemTooltips(actor.items, descriptions);
-    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions);
+    // A gear item cooling down says so under its tooltip (helpers/cooldowns.mjs).
+    const cooldownNotes = Object.fromEntries(
+      actor.items
+        .filter((i) => i.type === "item")
+        .map((i) => [i.id, cooldownTooltipHtml(i)])
+        .filter(([, html]) => html),
+    );
+    context.itemTooltips = itemTooltips(actor.items, descriptions, cooldownNotes);
+    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, cooldownNotes);
     // Each Spell's cost to this caster (helpers/mana-cost.mjs), by item id.
     context.manaCosts = Object.fromEntries(
       actor.items.filter((i) => i.type === "spell").map((i) => [i.id, effectiveManaCost(i, actor)]),
@@ -861,9 +899,11 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         .filter((a) => isCrawler(a) && a.testUserPermission(game.user, "LIMITED"))
         .map((a) => [a.id, a.name]),
     );
-    // Keep a set owner selectable even if this user can't see it.
+    // Keep a set owner selectable even if this user can't see it - or it's
+    // gone (deleted): said so, not its id.
     if (pet.system.ownerId && !ownerChoices[pet.system.ownerId]) {
-      ownerChoices[pet.system.ownerId] = owner?.name ?? pet.system.ownerId;
+      ownerChoices[pet.system.ownerId] =
+        owner?.name ?? game.i18n.localize("CARLRPG.Pet.MissingOwner");
     }
     const command = describePetCommand(pet);
     return {
@@ -949,12 +989,13 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       else if (i.type === "achievement") achievements.push(i);
       else if (i.type === "feature") features.push(i);
       else if (i.type === "skill") skills.push(i);
-      else if (i.type === "spell") spells.push(i);
+      // A switched-on Inherent Spell's copy is shown with its item, not here.
+      else if (i.type === "spell" && !isInherentCopy(i)) spells.push(i);
       else if (i.type === "damageEffect") {
         i.parentSkillsText = (i.system.parentSkills ?? []).join(", ");
         damageEffects.push(i);
       }
-      // Shown on the Boons tab (features-list.hbs) alongside Features, so a
+      // Shown on the Benefits tab (features-list.hbs) alongside Features, so a
       // Race/Class can be opened or deleted from the sheet - previously
       // only reachable via the header's single "active" link, with no
       // delete affordance and no visibility into a second, unlinked one
@@ -1028,6 +1069,16 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         ]),
       );
     }
+
+    // Inventory folders (helpers/inventory-folders.mjs): loose gear first,
+    // then each folder's, in the order just sorted. An item filed in a
+    // folder the actor doesn't have is loose.
+    const { loose, folders } = groupByFolder(this.actor, context.gear);
+    context.gear = loose;
+    context.inventoryFolders = folders.map((folder) => ({
+      ...folder,
+      collapsed: this.#collapsedFolders.has(folder.id),
+    }));
 
     // Many-to-one Skill<->Damage Effect nesting for the merged Abilities
     // tab (see abilities.hbs / skills-section-body.hbs). A Damage Effect
@@ -1223,7 +1274,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       name: name,
       type: type,
     };
-    // The Benefits tab's Church Benefits list makes a Boon at a Tier.
+    // The Benefits tab's Church Benefits list makes a Benefit at a Tier.
     if (target.dataset.tier) itemData.system = { tier: target.dataset.tier };
     // A new Attack goes last in the Mob's list.
     if (type === MOB_ATTACK_TYPE)
@@ -1342,6 +1393,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         return {
           id: item.id,
           name: item.name,
+          // Cooling down (helpers/cooldowns.mjs): its chip.
+          cooldownChip: cooldownChipHtml(item),
           img: item.img,
           kind,
           kindLabel: mobAttackKinds[kind],
@@ -1409,6 +1462,17 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   }
 
   /**
+   * Cast a worn or held item's Inherent Spell, or switch one off
+   * (module/helpers/inherent-spells.mjs).
+   * @private
+   */
+  static #onCastInherent(event, target) {
+    event.preventDefault();
+    const gear = this.actor.items.get(target.closest("[data-gear-id]")?.dataset.gearId);
+    if (gear) return castInherentSpell(this.actor, gear);
+  }
+
+  /**
    * A Hotlist row's button: Cast, Roll, Use or Ready (module/helpers/hotlist.mjs).
    * @private
    */
@@ -1465,6 +1529,81 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     else if (current.dir === 1) current.dir = -1;
     else delete this.#listSort[list];
     return this.render();
+  }
+
+  /**
+   * Ask for an Inventory folder's name: the text, or null on Cancel.
+   * @param {string} title  The dialog's title.
+   * @param {string} value  The name it starts with.
+   * @returns {Promise<string|null>}
+   */
+  async #promptFolderName(title, value) {
+    const name = await foundry.applications.api.DialogV2.prompt({
+      window: { title },
+      classes: ["carl-inventory-folder-name"],
+      content: `<div class="form-group"><label>${esc(game.i18n.localize("CARLRPG.InventoryFolder.Name"))}</label>
+        <div class="form-fields"><input type="text" name="name" value="${esc(value)}" autofocus /></div></div>`,
+      ok: {
+        label: game.i18n.localize("CARLRPG.InventoryFolder.Save"),
+        callback: (event, button) => button.form.elements.name.value,
+      },
+      rejectClose: false,
+    });
+    return typeof name === "string" ? name : null;
+  }
+
+  /** New Folder (the Inventory's header): name it, and it's added after the others. */
+  static async #onCreateInventoryFolder(event) {
+    event.preventDefault();
+    if (!this.actor.isOwner) return;
+    const name = await this.#promptFolderName(
+      game.i18n.localize("CARLRPG.InventoryFolder.New"),
+      game.i18n.localize("CARLRPG.InventoryFolder.DefaultName"),
+    );
+    if (name) await createFolder(this.actor, name);
+  }
+
+  /** Rename an Inventory folder (its header's pencil). */
+  static async #onRenameInventoryFolder(event, target) {
+    event.preventDefault();
+    if (!this.actor.isOwner) return;
+    const id = target.closest("[data-folder-id]")?.dataset.folderId;
+    const folder = inventoryFolders(this.actor).find((f) => f.id === id);
+    if (!folder) return;
+    const name = await this.#promptFolderName(
+      game.i18n.localize("CARLRPG.InventoryFolder.Rename"),
+      folder.name,
+    );
+    if (name) await renameFolder(this.actor, id, name);
+  }
+
+  /**
+   * Delete an Inventory folder (its header's bin), after asking
+   * (helpers/confirm.mjs): its items stay, loose.
+   */
+  static async #onDeleteInventoryFolder(event, target) {
+    event.preventDefault();
+    if (!this.actor.isOwner) return;
+    const id = target.closest("[data-folder-id]")?.dataset.folderId;
+    const folder = inventoryFolders(this.actor).find((f) => f.id === id);
+    if (!folder) return;
+    const ok = await confirmUndoable(event, {
+      title: game.i18n.localize("CARLRPG.InventoryFolder.Delete"),
+      content: `<p>${game.i18n.format("CARLRPG.InventoryFolder.DeleteConfirm", { name: esc(folder.name) })}</p>`,
+    });
+    if (!ok) return;
+    this.#collapsedFolders.delete(id);
+    await deleteFolder(this.actor, id);
+  }
+
+  /** Open or close an Inventory folder - on this sheet only. */
+  static #onToggleInventoryFolder(event, target) {
+    event.preventDefault();
+    const id = target.closest("[data-folder-id]")?.dataset.folderId;
+    if (!id) return;
+    if (this.#collapsedFolders.has(id)) this.#collapsedFolders.delete(id);
+    else this.#collapsedFolders.add(id);
+    this.render();
   }
 
   /**
@@ -1800,7 +1939,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * (_prepareItems), so manual reordering is gone - unless it lands on a
    * gear or accessory slot, which puts it in that slot. A newly created item
    * dropped on a slot also goes into that slot. Hotlist slots don't take
-   * drops (click one to fill it).
+   * drops (click one to fill it). On the Inventory list, gear goes in the
+   * folder it lands on (helpers/inventory-folders.mjs): onto a folder's
+   * header or one of its rows files it there, onto a loose row or the
+   * list's free space unfiles it - an item of the actor's own or a new copy.
    * @override
    */
   async _onDropItem(event, item) {
@@ -1816,7 +1958,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       }
       return awardAchievement(definition, this.actor);
     }
-    // A Vehicle carries gear as Cargo; it has no Skills, Boons or Class.
+    // A Vehicle carries gear as Cargo; it has no Skills, Benefits or Class.
     if (isVehicle(this.actor) && item.type !== "item") {
       ui.notifications.warn(game.i18n.localize("CARLRPG.Vehicle.OnlyCargo"));
       return null;
@@ -1844,14 +1986,19 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       // as its (x) does (a Retrieve in a fight). An item is in one place at
       // a time - the list, the doll or the Hotlist.
       if (!slot) {
-        const onList = event.target.closest?.(
-          'section.tab[data-tab="items"] .carl-inventory-layout > ol.items-list',
-        );
-        if (onList && this.actor.type === "character" && isItemWorn(this.actor, item.id)) {
+        const folderId = this.#inventoryDropFolder(event);
+        if (folderId === null) return null;
+        if (this.actor.type === "character" && isItemWorn(this.actor, item.id)) {
           await unwearItem(this.actor, item);
+          // Onto a folder it's filed there too; anywhere else on the list
+          // it's back in its own folder.
+          if (folderId) await fileItem(item, folderId);
           return item;
         }
-        return null;
+        // Hotlisted gear isn't listed, and stays where it is.
+        if (item.type !== "item") return null;
+        if (this.actor.type === "character" && isInHotlist(this.actor, item.id)) return null;
+        return (await fileItem(item, folderId)) ? item : null;
       }
       await assignItemToSlot(this.actor, slot, item);
       return item;
@@ -1859,10 +2006,17 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // Out of a Treasure Chest: move it (the chest loses it), not copy. A
     // player only observes the chest, so this may go through the GM - see
     // helpers/loot-box.mjs. A slot drop is skipped; the item lands in the
-    // inventory list.
-    if (isLootBoxItem(item)) return takeLootItem(item, this.actor);
+    // inventory list - in the folder it was dropped on, when it's moved
+    // here rather than by the GM.
+    const folderId = item.type === "item" ? this.#inventoryDropFolder(event) : null;
+    if (isLootBoxItem(item)) {
+      const taken = await takeLootItem(item, this.actor);
+      if (taken && folderId) await fileItem(taken, folderId);
+      return taken;
+    }
     const keepId = !this.actor.items.has(item.id);
     const itemData = game.items.fromCompendium(item, { clearFolder: true, keepId });
+    if (folderId !== null) fileItemData(this.actor, itemData, folderId);
     const created = await Item.create(itemData, { parent: this.actor, keepId });
 
     // Soft affordance, not an enforced rule: if this is the first Class or
@@ -1885,5 +2039,21 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     if (created && slot) await assignItemToSlot(this.actor, slot, created);
 
     return created ?? null;
+  }
+
+  /**
+   * Where a drop landed on the Inventory list: the folder it's in (its
+   * header or one of its rows), "" for a loose row or the list's free
+   * space, or null when it's not on the list.
+   * @param {DragEvent} event
+   * @returns {string|null}
+   */
+  #inventoryDropFolder(event) {
+    const list = event.target?.closest?.(
+      'section.tab[data-tab="items"] .carl-inventory-layout > ol.items-list',
+    );
+    if (!list) return null;
+    const id = event.target.closest("[data-folder-id]")?.dataset.folderId ?? "";
+    return hasFolder(this.actor, id) ? id : "";
   }
 }

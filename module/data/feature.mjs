@@ -1,12 +1,12 @@
 import CarlRPGItemBase from "./item-base.mjs";
 
 /**
- * Boons: Race/Class/patron-deity benefits. Supports the Acolyte/Devotee/
- * Zealot-style tiered-benefit pattern (Crawler Advancement, p. 168) via
- * `tier` without building a full Race/Class system. The underlying Item
- * type id stays "feature" (matches system.json/compendium data already
- * using it) - only the field's value domain and user-facing labels are
- * DCC-native now instead of the generic boilerplate "Feature" framing.
+ * Benefits: Race/Class perks, titles and patron-deity church benefits.
+ * Supports the Acolyte/Devotee/Zealot-style tiered-benefit pattern (Crawler
+ * Advancement, p. 168) via `tier` without building a full Race/Class
+ * system. Labelled "Benefit", not "Boon": a Boon is the Table 63 worship
+ * roll (p.164), a timed Buff (helpers/worship.mjs). The Item type id stays
+ * "feature" (matches system.json/compendium data already using it).
  */
 export default class CarlRPGFeature extends CarlRPGItemBase {
   static defineSchema() {

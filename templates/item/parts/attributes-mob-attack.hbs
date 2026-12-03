@@ -13,6 +13,19 @@
           <label class="resource-label">{{localize "CARLRPG.MobAttack.ToHit"}}</label>
           <input type="text" class="carl-w-short" name="system.toHit" value="{{system.toHit}}" placeholder="13+F" />
         </div>
+        {{!-- The target's Evade against it (helpers/evade-mode.mjs): a
+              pre-ticked row in their Evade dialog. --}}
+        <div>
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.MobAttack.EvadeModeHint'}}">{{localize "CARLRPG.MobAttack.EvadeMode"}}</label>
+          <select name="system.evadeMode">
+            <option value="" {{#unless system.evadeMode}}selected{{/unless}}>{{localize "CARLRPG.Dialog.Normal"}}</option>
+            <option value="advantage" {{#if (eq system.evadeMode "advantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Advantage"}}</option>
+            <option value="disadvantage" {{#if (eq system.evadeMode "disadvantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Disadvantage"}}</option>
+          </select>
+        </div>
+      </div>
+      <p class="carl-hint">{{localize "CARLRPG.MobAttack.ToHitHint"}}</p>
+      <div class="carl-field-grid">
         <div>
           <label class="resource-label">{{localize "CARLRPG.MobAttack.Damage"}}</label>
           <input type="text" class="carl-w-short" name="system.damage" value="{{system.damage}}" placeholder="1d8+3" />
@@ -29,7 +42,6 @@
           {{localize "CARLRPG.ArmorPiercing.Label"}}
         </label>
       </div>
-      <p class="carl-hint">{{localize "CARLRPG.MobAttack.ToHitHint"}}</p>
     </div>
 
     <div class="carl-item-group">
@@ -38,6 +50,10 @@
         <div>
           <label class="resource-label">{{localize "CARLRPG.MobAttack.Range"}}</label>
           <input type="text" class="carl-w-medium" name="system.range" value="{{system.range}}" placeholder="30ft range" />
+        </div>
+        <div>
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.MobAttack.CooldownHint'}}">{{localize "CARLRPG.Cooldown.Label"}}</label>
+          <input type="text" class="carl-w-medium" name="system.cooldown" value="{{system.cooldown}}" />
         </div>
         <label class="carl-check-field">
           <input type="checkbox" name="system.isArea" {{checked system.isArea}} />

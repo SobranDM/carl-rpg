@@ -8,7 +8,6 @@
     "description": "<p>Heals 7 Health Bar slots and mends one Minor Injury.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "potion",

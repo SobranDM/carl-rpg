@@ -8,7 +8,6 @@
     "description": "<p>Restores 15 Mana per round for 10 rounds.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "potion",

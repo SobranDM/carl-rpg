@@ -40,7 +40,7 @@
       <div class="item-prop">{{localize "CARLRPG.Feature.Tier"}}</div>
       <div class="item-controls">
         <a class="item-control item-create" data-action="createItem" data-type="feature">
-          <i class="fas fa-plus"></i> {{localize "DOCUMENT.New" type="Boon"}}
+          <i class="fas fa-plus"></i> {{localize "DOCUMENT.New" type=(localize "TYPES.Item.feature")}}
         </a>
       </div>
     </li>
@@ -56,10 +56,10 @@
       </div>
       <div class="item-prop">{{#if item.system.tier}}{{localize (lookup config.featureTiers item.system.tier)}}{{/if}}</div>
       <div class="item-controls">
-        <a class="item-control item-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Boon'}}">
+        <a class="item-control item-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type=(localize 'TYPES.Item.feature')}}">
           <i class="fas fa-edit"></i>
         </a>
-        <a class="item-control item-delete" data-action="deleteItem" data-tooltip-text="{{localize 'DOCUMENT.Delete' type='Boon'}}">
+        <a class="item-control item-delete" data-action="deleteItem" data-tooltip-text="{{localize 'DOCUMENT.Delete' type=(localize 'TYPES.Item.feature')}}">
           <i class="fas fa-trash"></i>
         </a>
       </div>

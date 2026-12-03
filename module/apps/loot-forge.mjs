@@ -179,7 +179,8 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
       recipient: owner,
       title: game.i18n.format("CARLRPG.Loot.Forge.ReforgeTitle", { name: item.name }),
       onSave: async (saved) => {
-        if (saved.entries[0]) await item.update(magicItemUpdate(saved.entries[0]));
+        if (saved.entries[0])
+          await item.update(magicItemUpdate(saved.entries[0], { previous: stored }));
       },
     });
   }

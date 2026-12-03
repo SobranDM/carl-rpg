@@ -98,6 +98,21 @@
         number (a Spell Rank, a size class) - sets the Difficulty above. --}}
   {{{opposedHtml}}}
   {{/if}}
+  {{#if evadeModeChoices}}
+  {{!-- A Mob Attack (CarlDice.rollMobAttack): Advantage or Disadvantage on
+        the target's Evade against it, set from the Attack
+        (helpers/evade-mode.mjs) - a pre-ticked row in their Evade dialog. --}}
+  <div class="form-group carl-dialog-evade-mode">
+    <label data-tooltip="{{localize 'CARLRPG.MobAttack.EvadeModeHint'}}">{{localize "CARLRPG.MobAttack.EvadeMode"}}</label>
+    <div class="form-fields">
+      <select name="evadeMode">
+        {{#each evadeModeChoices as |opt|}}
+        <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+  </div>
+  {{/if}}
   {{#if areaTargets.length}}
   {{!-- Area Attack (p.83): one roll, damage to everyone in the area; Splash
         targets take half. Pre-ticked when the Skill/Spell/Attack reads as an

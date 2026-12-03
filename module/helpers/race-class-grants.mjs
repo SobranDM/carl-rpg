@@ -37,6 +37,7 @@ import { queueForActor } from "./actor-queue.mjs";
 import { buildMatcher } from "../pdf-import/compendium-match.mjs";
 import { matchCandidates } from "../pdf-import/importer.mjs";
 import { copyData, stripCopyFields } from "./packs.mjs";
+import { isInherentCopy } from "./inherent-copy.mjs";
 
 const BAKEABLE_TARGET_TYPES = new Set(["stat", "skillRank"]);
 // Derived from the same table modifiers.mjs's isBakedGrant validates a
@@ -120,6 +121,7 @@ export async function findSkillLikeItem(name, types = SKILL_LIKE_TYPES) {
  * The actor's owned Skill, Spell or Damage Effect with this name - matched
  * by slug (modifiers.mjs's slugifySkillName), the convention the skills bag
  * uses, so a case/spacing difference doesn't look like a different Skill.
+ * A switched-on Inherent Spell's copy isn't one it knows (inherent-copy.mjs).
  * @param {Actor} actor
  * @param {string} name
  * @param {string[]} [types]
@@ -127,7 +129,9 @@ export async function findSkillLikeItem(name, types = SKILL_LIKE_TYPES) {
  */
 export function findOwnedSkillLike(actor, name, types = SKILL_LIKE_TYPES) {
   const slug = slugifySkillName(name);
-  return actor.items.find((i) => types.includes(i.type) && slugifySkillName(i.name) === slug);
+  return actor.items.find(
+    (i) => types.includes(i.type) && !isInherentCopy(i) && slugifySkillName(i.name) === slug,
+  );
 }
 
 /**

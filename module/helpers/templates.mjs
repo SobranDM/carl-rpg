@@ -16,6 +16,7 @@ export const preloadHandlebarsTemplates = async function () {
     "systems/carl-rpg/templates/actor/parts/stats-column.hbs",
     "systems/carl-rpg/templates/actor/parts/skills-section-body.hbs",
     "systems/carl-rpg/templates/actor/parts/spells-section-body.hbs",
+    "systems/carl-rpg/templates/actor/parts/inherent-spells-list.hbs",
     "systems/carl-rpg/templates/actor/parts/damage-effect-row.hbs",
     "systems/carl-rpg/templates/actor/parts/hb-bar.hbs",
     "systems/carl-rpg/templates/actor/parts/shield-bar.hbs",

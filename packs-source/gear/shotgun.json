@@ -8,7 +8,6 @@
     "description": "<p>A basic shotgun. Its Attacks use the Shotgun Skill, which sets their damage, range and Stat. Two-handed. Needs proper ammunition; how much you carry is up to your table.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Shotgun",
     "slots": [

@@ -52,9 +52,10 @@
       </div>
       <div>
         <label class="resource-label">{{localize "CARLRPG.Spell.CastingKeywords"}}</label>
-        <select class="carl-w-medium" name="system.castingKeywords" multiple size="6">
+        {{!-- Ticks, not a multi-select: all six show, and what's chosen is plain. --}}
+        <multi-checkbox class="carl-casting-keywords" name="system.castingKeywords">
           {{selectOptions config.castingKeywords selected=system.castingKeywords localize=true}}
-        </select>
+        </multi-checkbox>
       </div>
       <div class="carl-string-list">
         <label class="resource-label">{{localize "CARLRPG.Spell.FavoredClasses"}}</label>

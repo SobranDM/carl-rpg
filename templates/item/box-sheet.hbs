@@ -19,7 +19,7 @@
   {{#if isGM}}
   <section class="carl-box-gm">
     {{#if view.gm.sourceLabel}}
-    <p class="carl-hint">{{localize view.gm.sourceLabel}}{{#if view.gm.sourceUuid}} - @UUID[{{view.gm.sourceUuid}}]{{/if}}</p>
+    <p class="carl-hint">{{localize view.gm.sourceLabel}}{{#if sourceLinkHTML}} - {{{sourceLinkHTML}}}{{/if}}</p>
     {{/if}}
     <h3>{{localize "CARLRPG.Box.Contents"}}</h3>
     {{#if view.gm.prepared}}

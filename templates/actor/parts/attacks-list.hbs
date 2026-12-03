@@ -5,8 +5,9 @@
       the generic array-editor mechanism (module/helpers/array-editor.mjs),
       same convention as conditions.hbs/changes-editor.hbs. A Vehicle's
       built-in weapons use it too (vehicle-details.hbs), with two more
-      columns: the Attack Skill and Stat a crawler occupant fires it with. --}}
-<ol class="items-list carl-attacks-list">
+      columns: the Attack Skill and Stat a crawler occupant fires it with -
+      too many for one line, so each weapon takes two (_vehicle-sheet.scss). --}}
+<ol class="items-list carl-attacks-list{{#if @root.isVehicle}} carl-attacks-list-vehicle{{/if}}">
   <li class="item flexrow items-header">
     <div class="item-name">{{localize "CARLRPG.Attack.Name"}}</div>
     <div class="item-prop carl-attack-tohit">{{localize "CARLRPG.Attack.ToHit"}}</div>

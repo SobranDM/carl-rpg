@@ -6,6 +6,15 @@
 // The rows take the combat cards' row shape (_status-rows.scss): a chip,
 // what it is with notes under it, a value right-aligned, then icons.
 @mixin styles {
+  // A tabbed item sheet's Description tab (Class, Race, ...): the editor
+  // fills the tab, not a 200px box with a scrollbar and space under it.
+  &.item .tab[data-tab="description"].active {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   // Chips: icon + word, never colour alone.
   .carl-row-chip {
     display: inline-flex;
@@ -107,6 +116,29 @@
     letter-spacing: 0;
     text-transform: none;
     color: var(--carl-text-muted);
+  }
+
+  // A Spell's Casting Keywords (attributes-spell.hbs): ticks in two columns.
+  .carl-casting-keywords {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 2px 12px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+  }
+
+  // A revealed group's remove control (the gear sheet's Inherent Spell).
+  .carl-item-group-remove {
+    flex: 0 0 auto;
+    color: var(--carl-text-muted);
+    &:hover {
+      color: var(--carl-hazard);
+    }
   }
 
   .carl-check-field {

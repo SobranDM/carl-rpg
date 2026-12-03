@@ -107,6 +107,8 @@ export function mobAttackData(item) {
     isArea: !!sys.isArea,
     splash: !!sys.isArea && !!sys.splash,
     armorPiercing: !!sys.armorPiercing,
+    // The target's Evade against it (helpers/evade-mode.mjs).
+    evadeMode: sys.evadeMode ?? "",
     targetEffects: (sys.targetEffects ?? [])
       .filter((te) => te.debuffKey)
       .map((te) => ({
@@ -156,6 +158,7 @@ export function mobAttackFor(actor, ref) {
       effect: weapon.effect ?? "",
       isArea: isAreaMobAttack(weapon),
       splash: false,
+      evadeMode: "",
       targetEffects: [],
     };
   }

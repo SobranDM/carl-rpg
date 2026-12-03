@@ -130,6 +130,8 @@ export function undoBlocker(entry, spent = []) {
       case "set":
       case "seat":
       case "item":
+      case "copy":
+      case "cooldown":
         break;
       // A record this version doesn't know (a newer client's, a typo): it
       // can't be taken back, so neither is the Action.
@@ -294,6 +296,29 @@ async function runRecord(record) {
         )
         .map(([id, equipped]) => ({ _id: id, "system.equipped": equipped }));
       if (updates.length) await actor.updateEmbeddedDocuments("Item", updates, { carlUndo: true });
+      return;
+    }
+    // A cooldown it started (helpers/cooldowns.mjs): the one before back,
+    // unless a later use has started another since.
+    case "cooldown": {
+      const item = fromUuidSync(record.uuid);
+      if (!item) return;
+      const now = foundry.utils.getProperty(item, record.path) ?? null;
+      if ((now?.id ?? null) !== (record.id ?? null)) return;
+      await item.update({ [record.path]: record.prior ?? null }, { carlUndo: true });
+      return;
+    }
+    // A switched-on Inherent Spell's copy, back on (helpers/inherent-copy.mjs) -
+    // unless it's back already, or its item isn't.
+    case "copy": {
+      const actor = fromUuidSync(record.actorUuid);
+      if (!actor || actor.items.has(record.data?._id)) return;
+      const gearId = record.data?.flags?.["carl-rpg"]?.inherentOf;
+      if (!actor.items.has(gearId)) return;
+      await actor.createEmbeddedDocuments("Item", [record.data], {
+        keepId: true,
+        carlUndo: true,
+      });
       return;
     }
     case "item": {

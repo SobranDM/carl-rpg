@@ -5,6 +5,11 @@
   .carl-hotlist {
     margin-bottom: 6px;
     border-width: 2px;
+    // A fieldset is never narrower than its contents by default, so a long
+    // name pushed the Hotlist past the sheet's edge; this lets it cut short
+    // with "..." (.carl-hotlist-name) instead.
+    min-width: 0;
+    min-inline-size: 0;
 
     // Pinned (the core defaults) so --carl-legend-border-offset
     // (_abilities.scss) holds; the height so the icon can't stretch it.

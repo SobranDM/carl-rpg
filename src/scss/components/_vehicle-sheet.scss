@@ -2,6 +2,65 @@
 // module/data/vehicle.mjs). Reuses the Pet sheet's chips and setup
 // fieldsets (_pet-sheet.scss) and the Mob stat-block row.
 @mixin styles {
+  // Built-in weapons (attacks-list.hbs): eight fields don't fit one line,
+  // so each weapon (and the header) takes two - the roll's numbers on the
+  // first, the effect and who fires it on the second.
+  .carl-attacks-list.carl-attacks-list-vehicle {
+    > li.flexrow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5em 6.5em 8em 5em 56px;
+      grid-template-areas:
+        "name tohit damage type range ctrl"
+        "effect effect effect skill stat ctrl";
+      column-gap: 4px;
+      row-gap: 2px;
+      padding: 3px 2px;
+    }
+    > li.items-header {
+      height: auto;
+
+      .carl-attack-effect {
+        text-align: left;
+        padding-left: 5px;
+      }
+    }
+    .item-name {
+      grid-area: name;
+    }
+    .carl-attack-tohit {
+      grid-area: tohit;
+    }
+    .carl-attack-damage {
+      grid-area: damage;
+    }
+    .carl-attack-damage-type {
+      grid-area: type;
+    }
+    .carl-attack-range {
+      grid-area: range;
+    }
+    .carl-attack-effect {
+      grid-area: effect;
+    }
+    .carl-attack-skill {
+      grid-area: skill;
+    }
+    .carl-attack-stat {
+      grid-area: stat;
+    }
+    .item-controls {
+      grid-area: ctrl;
+    }
+    .item-prop {
+      border: none;
+    }
+    input[type="text"],
+    select {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
   .carl-vehicle-model {
     font-style: italic;
   }

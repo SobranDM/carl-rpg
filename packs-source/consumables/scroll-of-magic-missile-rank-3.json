@@ -8,7 +8,6 @@
     "description": "<p>Casts Magic Missile once at Rank 3. The caster pays no Mana and cannot change the Rank. After use, the scroll turns to dust.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "scroll",

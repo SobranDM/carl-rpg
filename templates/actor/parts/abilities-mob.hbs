@@ -33,11 +33,11 @@
           </label>
           <label class="carl-defense-field">
             <span class="resource-label">{{localize "CARLRPG.Actor.Move"}}</span>
-            <input type="text" class="carl-w-tiny" name="system.move" value="{{system.move}}" placeholder="20+S" />
+            <input type="text" class="carl-defense-wide" name="system.move" value="{{system.move}}" placeholder="20+S" />
           </label>
           <label class="carl-defense-field" data-tooltip="{{localize 'CARLRPG.Actor.ActionsPerRoundHint'}}">
             <span class="resource-label">{{localize "CARLRPG.Actor.ActionsShort"}}</span>
-            <input type="number" class="carl-w-tiny" name="system.actionsPerRound" value="{{system.actionsPerRound}}" min="0"
+            <input type="number" class="carl-defense-wide" name="system.actionsPerRound" value="{{system.actionsPerRound}}" min="0"
               placeholder="{{localize 'CARLRPG.Actor.ActionsAuto'}}" />
           </label>
           <button type="button" class="carl-resistances-button{{#if mobDefenses.resistancesOpen}} is-open{{/if}}" data-action="toggleMobResistances"

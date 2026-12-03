@@ -10,6 +10,18 @@ import { effectiveRank, shieldDrState } from "../helpers/modifiers.mjs";
 import { repairShield } from "../helpers/shield-block.mjs";
 import { enrichDescription } from "../helpers/rich-text.mjs";
 import LootForge from "../apps/loot-forge.mjs";
+import { PACKS } from "../helpers/packs.mjs";
+
+/** The system compendium's Spell names, read once (an Inherent Spell's suggestions). */
+let spellNamesCache = null;
+async function compendiumSpellNames() {
+  if (spellNamesCache) return spellNamesCache;
+  const pack = game.packs.get(PACKS.skillsAndSpells);
+  if (!pack) return [];
+  const index = await pack.getIndex({ fields: ["type"] });
+  spellNamesCache = [...new Set(index.filter((e) => e.type === "spell").map((e) => e.name))].sort();
+  return spellNamesCache;
+}
 
 const ATTRIBUTES_TEMPLATES = {
   item: "systems/carl-rpg/templates/item/parts/attributes-item.hbs",
@@ -62,6 +74,7 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       resolveSkillChoice: CarlRPGItemSheet.#onResolveSkillChoice,
       showTab: CarlRPGItemSheet.#onShowTab,
       revealPart: CarlRPGItemSheet.#onRevealPart,
+      removeInherent: CarlRPGItemSheet.#onRemoveInherent,
       addDamageType: CarlRPGItemSheet.#onAddDamageType,
       removeCure: CarlRPGItemSheet.#onRemoveCure,
       toggleWornSlot: CarlRPGItemSheet.#onToggleWornSlot,
@@ -328,6 +341,8 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       context.weaponSkillNames = [...new Set([...CONFIG.CARLRPG.weaponSkills, ...owned])].sort();
       context.gear = this.#gearContext(item, itemData, context.weaponSkillNames);
       context.headerChips = this.#gearChips(item);
+      // An Inherent Spell's suggestions: the system compendium's Spells.
+      if (context.gear.showInherent) context.spellNames = await compendiumSpellNames();
     }
 
     // Template convenience variables
@@ -567,6 +582,9 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const showDebuffs = (sys.targetEffects ?? []).length > 0;
     const showConsumable = !!c.kind || shown("consumable");
     if (showConsumable) this.#revealed.add("consumable");
+    // An Inherent Spell (helpers/inherent-spells.mjs): never on a consumable.
+    const showInherent = !c.kind && (!!sys.inherentSpell?.name || shown("inherent"));
+    if (showInherent) this.#revealed.add("inherent");
     // Where it's worn (gear.mjs): a pill per slot; a weapon or a Shield is always Held.
     const worn = new Set(slotsOf(item));
     const weapon = isWeapon(item);
@@ -591,7 +609,12 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       showBonuses,
       showDebuffs,
       showConsumable,
-      addBar: !showBonuses || !showDebuffs || !showConsumable,
+      showInherent,
+      offerInherent: !showInherent && !c.kind,
+      inherentCooldownPlaceholder: game.i18n.format("CARLRPG.InherentSpell.CooldownDefault", {
+        hours: 2 * (Number(sys.inherentSpell?.rank) || 1),
+      }),
+      addBar: !showBonuses || !showDebuffs || !showConsumable || (!showInherent && !c.kind),
       potionLike: c.kind === "potion" || c.kind === "other",
       spellLike: c.kind === "scroll" || c.kind === "spellbook",
       consumableSummary:
@@ -850,6 +873,15 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (!key) return;
     this.#revealed.add(key);
     return this.render();
+  }
+
+  /** The Inherent Spell group's remove control: the item holds none. */
+  static async #onRemoveInherent(event) {
+    event.preventDefault();
+    this.#revealed.delete("inherent");
+    return this.item.update({
+      "system.inherentSpell": { name: "", uuid: "", rank: null, cooldown: "" },
+    });
   }
 
   /**

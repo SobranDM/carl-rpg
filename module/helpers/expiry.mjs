@@ -11,11 +11,13 @@
  * through the per-actor queue (module/helpers/actor-queue.mjs) so it never
  * overwrites round-end processing's own write to the same conditions. The
  * same sweep switches off toggled Spells whose time is up (module/helpers/
- * spell-timers.mjs).
+ * spell-timers.mjs), and tells owners when a cooldown on the clock is over
+ * (module/helpers/cooldowns.mjs takeReadyCooldowns).
  */
 import { queueForActor } from "./actor-queue.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
 import { expireSpellTimers, hasSpellTimers, spellEndedLines } from "./spell-timers.mjs";
+import { takeReadyCooldowns, whisperReadyCooldowns } from "./cooldowns.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { changeConditions } from "./conditions.mjs";
@@ -141,6 +143,14 @@ export function registerExpirySweep() {
         } catch (err) {
           console.error(`CarlRPG | Ending timed Spells failed for ${actor.name}`, err);
         }
+      }
+      try {
+        // In the actor's queue: two quick clock moves tell it once.
+        await queueForActor(actor.uuid, async () =>
+          whisperReadyCooldowns(actor, await takeReadyCooldowns(actor, worldTime)),
+        );
+      } catch (err) {
+        console.error(`CarlRPG | Telling ${actor.name}'s ready cooldowns failed`, err);
       }
     }
     if (lines.length) {

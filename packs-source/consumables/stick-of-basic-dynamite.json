@@ -8,7 +8,6 @@
     "description": "<p>1d6 Bludgeoning damage, 0ft Blast radius +5ft Splash.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "other",

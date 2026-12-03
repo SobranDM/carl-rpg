@@ -59,6 +59,7 @@ import {
 } from "./gear.mjs";
 import { freeSlotFor, isItemWorn, placeInFreeSlot } from "./equip-slots.mjs";
 import { PACKS, withUnlockedPack } from "./packs.mjs";
+import { inherentSpellData } from "./loot.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { unlinkedTokenActors } from "./token-resolution.mjs";
@@ -107,6 +108,9 @@ export const OPPOSED_STATS_MIGRATION_ID = "0.8.0-opposed-stats";
 // Not a change to any data: a card telling the GM Mobs now have AI Text,
 // and to re-import the books for it (ruled 2026-11-21).
 export const AI_TEXT_NOTICE_ID = "0.8.2-ai-text-notice";
+
+/** Id of the 0.8.6 migration filling rolled items' Inherent Spells. */
+export const INHERENT_SPELLS_MIGRATION_ID = "0.8.6-inherent-spells";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -781,12 +785,12 @@ export async function persistDeityBlock(actor) {
 }
 
 /* -------------------------------------------------- */
-/*  0.7.0: the Deity Tier, from the Boons owned       */
+/*  0.7.0: the Deity Tier, from the Benefits owned     */
 /* -------------------------------------------------- */
 
 /**
- * The church Tier a Character's Boons imply: the highest Tier among its
- * tiered Boons (features), for a Character whose Deity block has no Tier
+ * The church Tier a Character's Benefits imply: the highest Tier among its
+ * tiered Benefits (features), for a Character whose Deity block has no Tier
  * yet. "" when there's nothing to fill in.
  * @param {Actor} actor
  * @returns {string}
@@ -802,7 +806,7 @@ export function inferDeityTier(actor) {
 }
 
 /**
- * Fill in one Character's Deity Tier from its Boons (inferDeityTier), saving
+ * Fill in one Character's Deity Tier from its Benefits (inferDeityTier), saving
  * the block whole as persistDeityBlock does.
  * @param {Actor} actor
  * @returns {Promise<string>}  The Tier set, or "" if none was.
@@ -820,10 +824,10 @@ export async function backfillDeityTier(actor) {
 }
 
 /**
- * 0.7.0 gave the Deity block a Tier, and a tiered Boon now applies only at or
- * below it (worship.mjs deityBenefitApplies, pp.163-164). Before, a Boon's
- * Tier was only a label and every Boon applied. So a Character keeps its
- * Boons, its Tier is set to the highest Tier among them - only where no Tier
+ * 0.7.0 gave the Deity block a Tier, and a tiered Benefit now applies only at or
+ * below it (worship.mjs deityBenefitApplies, pp.163-164). Before, a Benefit's
+ * Tier was only a label and every Benefit applied. So a Character keeps its
+ * Benefits, its Tier is set to the highest Tier among them - only where no Tier
  * is set yet. The GM gets a whispered list of who was given which Tier, to
  * check.
  * @returns {Promise<{changed: number, errors: number}>}
@@ -2614,6 +2618,74 @@ async function migrateOpposedStats({ fail = NO_FAIL } = {}) {
 }
 
 /* -------------------------------------------------- */
+/*  0.8.6: rolled items' Inherent Spells              */
+/* -------------------------------------------------- */
+
+/**
+ * The update a rolled magic item needs for 0.8.6's Inherent Spell field
+ * (issue #31): the Spell and Rank its stored draft (`magicDraft`, the Loot
+ * Generator's and Loot Forge's) rolled - only where the field is blank, so
+ * one the GM filled in is kept. Hand-made items, with the Spell only in
+ * their text, are left to the GM.
+ * @param {Item|object} item
+ * @returns {object|null}  {_id, "system.inherentSpell.*"}, or null.
+ */
+export function inherentSpellUpdate(item) {
+  if (item?.type !== "item" || item.system?.inherentSpell?.name) return null;
+  const draft = foundry.utils.getProperty(item, `flags.${SCOPE}.magicDraft`);
+  const spell = inherentSpellData(draft);
+  if (!spell.name) return null;
+  return {
+    _id: item.id,
+    "system.inherentSpell.name": spell.name,
+    "system.inherentSpell.uuid": spell.uuid,
+    "system.inherentSpell.rank": spell.rank,
+  };
+}
+
+/**
+ * 0.8.6 gave gear an Inherent Spell field, cast from the Spells tab while
+ * the item is worn or held. Magic items rolled before had it only in their
+ * text: this fills the field from each one's stored draft - on world
+ * Actors, unlinked tokens, the Items directory and world compendiums - and
+ * whispers the GM the list.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateInherentSpells({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  await forEachItemHolder(
+    async (label, items, write) => {
+      try {
+        const updates = [...items].map(inherentSpellUpdate).filter(Boolean);
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: names.map(esc).join(", "),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.8.6 migration: couldn't update the items of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.8.6", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("InherentSpells", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
 /*  The list                                          */
 /* -------------------------------------------------- */
 
@@ -2650,6 +2722,7 @@ export const MIGRATIONS = [
   { id: SKILL_SETTING_BOXES_ID, version: "0.7.0", run: migrateSkillSettingBoxes },
   { id: OPPOSED_STATS_MIGRATION_ID, version: "0.8.0", run: migrateOpposedStats },
   { id: AI_TEXT_NOTICE_ID, version: "0.8.2", run: announceAiText },
+  { id: INHERENT_SPELLS_MIGRATION_ID, version: "0.8.6", run: migrateInherentSpells },
 ];
 
 /**

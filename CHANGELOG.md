@@ -11,7 +11,7 @@
   - Decided that melee should mean a range of 10' or less, so reach weapons like polearms count.
   - Size modifier has a checkbox in the roll dialog. If unchecked, it will not be applied.
   - Against several targets, it only applies when they all give the same result. The rules aren't super clear about how this should work, so it will require GM ruling and having the player modify their rule.
-- **Crawler Killed:** A new GM Toolbox button for when one crawler kills another (p.170).
+- **Crawler Kill:** A new GM Toolbox button for when one crawler kills another (p.170).
   - The killer rolls 1d6 Levels, plus or minus the Level difference. If the victim has no actor, you can enter their Level instead.
   - GM can award the killer a Silver or Gold Savage Box (p.88).
 - **More Grinding Rules:** The GM Toolbox's Grind now handles Endurance checks and adds checkboxes for map bonuses.
@@ -21,6 +21,15 @@
 - **Light From Held Gear:** A Torch or Lantern held in a hand now lights its holder's token (p.69).
   - Gear and Spells have a new Light field.
   - Pre-existing Torches, Lanterns and Torch Spells have no light; replace them from the compendium or fill in their Light field. A Torch Spell also needs Switched On and Off ticked.
+- **Inventory Folders:** Characters, Mobs, Pets and Vehicles can sort their Inventory into folders (#29).
+- **Spells With No Roll:** Spells like Puddle Jumper can now be cast. They spend their Mana, start their cooldown and post a card (#30).
+- **Inherent Spells:** Gear can now hold an Inherent Spell, cast from the Spells section's From Items list while it's worn or held (#31).
+  - Magic items rolled before this update have theirs filled in automatically.
+- **Weight Removed:** It had no use in this system (#32).
+- **Cooldowns:** Gear and Mob Attacks now have cooldowns too, and owners get a whispered message when a timed cooldown is over (#33).
+- **Target's Evade:** A Mob Attack can now give its target Advantage or Disadvantage on their Evade, for stat blocks that call for it (#34).
+- **Sheet Layout Fixes:** Clipped fields, misaligned columns, and a few misplaced or mislabeled fields across the sheets.
+- **Boons Are Now Benefits:** The item type for Race/Class perks, titles and church benefits is now called a Benefit, so it isn't confused with the Boon you get from worship (p.164).
 
 ## 0.8.5
 

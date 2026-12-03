@@ -22,9 +22,9 @@
   <ol class="items-list carl-conditions-list">
     <li class="item flexrow items-header">
       <div class="item-name">{{localize "CARLRPG.Condition.Label"}}</div>
-      <div class="item-prop">{{localize "CARLRPG.Condition.Stacks"}}</div>
-      <div class="item-prop">{{localize "CARLRPG.Condition.Remaining"}}</div>
-      <div class="item-prop">{{localize "CARLRPG.Condition.Source"}}</div>
+      <div class="item-prop carl-col-stacks">{{localize "CARLRPG.Condition.Stacks"}}</div>
+      <div class="item-prop carl-col-remaining">{{localize "CARLRPG.Condition.Remaining"}}</div>
+      <div class="item-prop carl-col-source">{{localize "CARLRPG.Condition.Source"}}</div>
       <div class="item-controls"></div>
     </li>
     {{#each system.conditions as |condition index|}}
@@ -33,25 +33,28 @@
         <input type="text" name="{{concat 'system.conditions.' index '.label'}}" value="{{condition.label}}"
           data-tooltip-text="{{debuffEffectHint ../config.debuffs condition.key (eq ../actor.type 'mob')}}" />
       </div>
-      <div class="item-prop">
+      <div class="item-prop carl-col-stacks">
         <input type="text" class="carl-w-tiny" name="{{concat 'system.conditions.' index '.stacks'}}" value="{{condition.stacks}}" data-dtype="Number" />
       </div>
-      <div class="item-prop">
+      <div class="item-prop carl-col-remaining">
         {{#if condition.expiresAt}}
         <span class="carl-condition-expiry">{{conditionExpiry condition.expiresAt}}</span>
         {{else}}
         <input type="text" class="carl-w-tiny" name="{{concat 'system.conditions.' index '.remaining'}}" value="{{condition.remaining}}" data-dtype="Number" />
         {{/if}}
       </div>
-      <div class="item-prop">
-        <input type="text" class="carl-w-medium" name="{{concat 'system.conditions.' index '.source'}}" value="{{condition.source}}" />
+      <div class="item-prop carl-col-source">
+        <input type="text" name="{{concat 'system.conditions.' index '.source'}}" value="{{condition.source}}" />
       </div>
       <div class="item-controls">
-        <a class="item-control" data-action="deleteArrayItem" data-path="system.conditions" data-index="{{index}}">
+        <a class="item-control" data-action="deleteArrayItem" data-path="system.conditions" data-index="{{index}}"
+          data-tooltip-text="{{localize 'CARLRPG.Condition.Remove'}}">
           <i class="fas fa-trash"></i>
         </a>
       </div>
     </li>
+    {{else}}
+    <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Condition.Empty"}}</li>
     {{/each}}
   </ol>
 </section>

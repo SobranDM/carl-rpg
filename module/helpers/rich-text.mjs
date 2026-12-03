@@ -130,11 +130,16 @@ function tooltipName(item) {
  * without one, its name.
  * @param {Iterable<Item>} items
  * @param {Record<string, string>} descriptions  itemDescriptions' result.
+ * @param {Record<string, string>} [notes]  Extra HTML under some items' (their
+ *   cooldown - helpers/cooldowns.mjs cooldownTooltipHtml), by item id.
  * @returns {Record<string, string>}  HTML by item id.
  */
-export function itemTooltips(items, descriptions) {
+export function itemTooltips(items, descriptions, notes = {}) {
   return Object.fromEntries(
-    [...items].map((item) => [item.id, descriptions[item.id] ?? tooltipName(item)]),
+    [...items].map((item) => [
+      item.id,
+      (descriptions[item.id] ?? tooltipName(item)) + (notes[item.id] ?? ""),
+    ]),
   );
 }
 
@@ -144,10 +149,14 @@ export function itemTooltips(items, descriptions) {
  * name alone.
  * @param {Iterable<Item>} items
  * @param {Record<string, string>} descriptions  itemDescriptions' result.
+ * @param {Record<string, string>} [notes]  Extra HTML under some (itemTooltips').
  * @returns {Record<string, string>}  HTML by item id.
  */
-export function namedItemTooltips(items, descriptions) {
+export function namedItemTooltips(items, descriptions, notes = {}) {
   return Object.fromEntries(
-    [...items].map((item) => [item.id, tooltipName(item) + (descriptions[item.id] ?? "")]),
+    [...items].map((item) => [
+      item.id,
+      tooltipName(item) + (descriptions[item.id] ?? "") + (notes[item.id] ?? ""),
+    ]),
   );
 }

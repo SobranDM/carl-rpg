@@ -142,7 +142,7 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
     // repositions the window just above the connected-players list instead
     // of at this fixed guess, since the players list's own height (and thus
     // where "above it" actually is) depends on how many users are connected.
-    position: { width: 280, height: "auto", left: 20, top: 320 },
+    position: { width: 300, height: "auto", left: 20, top: 320 },
     actions: {
       toggleTimer: CarlToolbox.#onToggleTimer,
       resolveTwoHourTick: CarlToolbox.#onResolveTwoHourTick,

@@ -46,6 +46,7 @@ import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
 import { registerCooldowns } from "./helpers/cooldowns.mjs";
+import { registerInherentSpells } from "./helpers/inherent-spells.mjs";
 import { commandPet } from "./helpers/pet-command.mjs";
 import { bakeItemGrants } from "./helpers/race-class-grants.mjs";
 import { importCrawlerForgeCrawler } from "./helpers/crawlerforge-import.mjs";
@@ -196,6 +197,9 @@ Hooks.once("init", function () {
   // Cooldowns (module/helpers/cooldowns.mjs): the "New scene" counter, the
   // sheets' cooldown chip, and redrawing the chips as time moves.
   registerCooldowns();
+  // Inherent Spells (module/helpers/inherent-spells.mjs): a switched-on one
+  // goes off with its item.
+  registerInherentSpells();
 
   // Command Pet results (module/helpers/pet-command.mjs) as token status
   // icons - shown on the token and in the combat tracker, offered on a

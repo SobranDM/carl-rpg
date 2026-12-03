@@ -292,6 +292,13 @@
       text-align: center;
     }
 
+    // Move ("20+S") and Actions ("auto", with its spinner): room for the
+    // placeholder.
+    .carl-defense-wide {
+      flex: 0 0 auto;
+      width: 3.75rem;
+    }
+
     .carl-stat-value {
       font-size: 13px;
       white-space: nowrap;

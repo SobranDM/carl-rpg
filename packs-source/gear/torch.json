@@ -8,7 +8,6 @@
     "description": "<p>A torch: 20 feet of bright light and 20 feet of dim light past that. Held in one hand.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "slots": [
       "held"

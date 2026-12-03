@@ -43,3 +43,4 @@ Each player also has their own settings to mute the achievement, Level-up and lo
 - **The compendiums** (Skills and Spells, Classes and Races, Gear, Consumables, Roll Tables) are in the Compendium sidebar.
 - **Import Rulebook PDF** is in the system's settings, and also in the Items sidebar (GM only).
 - **Import CrawlerForge** is a button in the Actors sidebar.
+- **Inventory folders:** the folder button in the Inventory's header makes a folder. Drag items onto a folder to file them.

@@ -8,9 +8,26 @@
     margin-bottom: 8px;
   }
 
+  // Fixed columns, the header's the same as the rows': the name and the
+  // source share what's left, so the number boxes are never squeezed.
   .carl-conditions-list {
-    .item-name input[type="text"] {
+    .item-name input[type="text"],
+    .carl-col-source input[type="text"] {
       width: 100%;
+    }
+    .carl-col-stacks {
+      flex: 0 0 4.5em;
+    }
+    .carl-col-remaining {
+      flex: 0 0 7em;
+    }
+    .carl-col-source {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 2px;
+    }
+    .item-controls {
+      flex: 0 0 32px;
     }
   }
 }

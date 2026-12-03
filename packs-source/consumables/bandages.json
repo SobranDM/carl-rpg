@@ -8,7 +8,6 @@
     "description": "<p>Spend an Action to remove the Blood Trail Debuff.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "other",

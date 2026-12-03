@@ -28,6 +28,7 @@ import { scaleDamageByType } from "./damage-pipeline.mjs";
 import { isVehicle, rollsLikeCrawler } from "./actor-kinds.mjs";
 import { vehicleSeatOf, vehicleStatus } from "./vehicle-state.mjs";
 import { collectVehicleRows } from "./vehicle-rows.mjs";
+import { evadeModeOf } from "./evade-mode.mjs";
 
 /**
  * @typedef {object} TargetRow
@@ -41,6 +42,8 @@ import { collectVehicleRows } from "./vehicle-rows.mjs";
  * @property {boolean} amazing     Amazing Success against this target: +Floor damage (p.79).
  * @property {number} [damageFactor]  The Attack's "total damage" multiplier, which scales that +Floor too.
  * @property {boolean} freeEvade   A Disadvantaged Mob Attack's free Evade (p.96).
+ * @property {string} [evadeMode]  A Mob Attack's Advantage/Disadvantage on this
+ *   target's Evade against it, or "" (helpers/evade-mode.mjs).
  * @property {boolean} freeUsed
  * @property {{degree: string, success: boolean}|null} evade
  * @property {boolean} applied
@@ -238,6 +241,7 @@ function seatVehicle(actor) {
  * defender's Held/Take Down ("Attacks against a Held foe are made with
  * Advantage" - +5 for a Mob, p.60). A net-Disadvantaged Attack gives this
  * defender a free Evade (p.96). Mob Attacks always land unless Evaded.
+ * The Attack's "Target's Evade" goes on the row (helpers/evade-mode.mjs).
  * @param {object} args
  * @param {string} args.id
  * @param {{uuid: string, actor: Actor}} args.target
@@ -245,9 +249,18 @@ function seatVehicle(actor) {
  * @param {object[]} args.ownRows       The Mob's own applied rows (defaultOn true).
  * @param {Set<string>|null} [args.checked]  The dialog's ticks, for the primary target only.
  * @param {"full"|"splash"} [args.zone]
+ * @param {string} [args.evadeMode]  The Attack's "Target's Evade" ("" Normal).
  * @returns {{row: TargetRow, applied: object[]}}
  */
-export function mobAttackRow({ id, target, base, ownRows, checked = null, zone = "full" }) {
+export function mobAttackRow({
+  id,
+  target,
+  base,
+  ownRows,
+  checked = null,
+  zone = "full",
+  evadeMode = "",
+}) {
   // A vehicle can't Evade: the Mob hits it when its to-hit reaches the
   // vehicle's Difficulty (10 + Move ÷ 5), and misses otherwise.
   if (isVehicle(target.actor)) {
@@ -286,6 +299,7 @@ export function mobAttackRow({ id, target, base, ownRows, checked = null, zone =
     vehicle: seatVehicle(target.actor),
   });
   row.freeEvade = resolved.netAdvantage < 0;
+  row.evadeMode = evadeModeOf(evadeMode);
   return { row, applied: resolved.applied };
 }
 

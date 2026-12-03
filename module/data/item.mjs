@@ -10,7 +10,6 @@ export default class CarlRPGItem extends CarlRPGItemBase {
     const schema = super.defineSchema();
 
     schema.quantity = new fields.NumberField({ ...requiredInteger, initial: 1, min: 0 });
-    schema.weight = new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 });
     schema.equipped = new fields.BooleanField({ required: true, initial: false });
     // A weapon: the Attack Skill it's wielded with (e.g. "Longsword"). An
     // Attack with that Skill needs it in hand or in the Hotlist
@@ -69,6 +68,10 @@ export default class CarlRPGItem extends CarlRPGItemBase {
     // holder's tokens - held means lit, no switch (ruled 2026-11-27;
     // module/helpers/held-light.mjs). 0/0 for anything else.
     schema.light = defineLightField();
+    // How long before it can be used again (module/helpers/cooldowns.mjs),
+    // free text like a Skill's ("Once per day", "1 hour"): from being rolled
+    // to chat or used as a consumable (issue #33).
+    schema.cooldown = new fields.StringField({ required: true, blank: true, initial: "" });
 
     // A usable, single-use item (Item Rules, p.99): Potions, Scrolls,
     // Spellbooks and other consumables like Bandages. Blank kind = ordinary
@@ -159,6 +162,17 @@ export default class CarlRPGItem extends CarlRPGItemBase {
         uuid: text(),
         rank: optionalInt({ min: 1, max: 20 }),
       }),
+    });
+
+    // The one Spell it holds (Inherent Spell, p.219-221; module/helpers/
+    // inherent-spells.mjs): cast from the Spells tab while it's worn or held,
+    // at this Rank with no Mana. `cooldown` is added to the Spell's own
+    // (blank: 2 hours per Rank). A blank name: none.
+    schema.inherentSpell = new fields.SchemaField({
+      name: text(),
+      uuid: text(),
+      rank: optionalInt({ min: 1, max: 20 }),
+      cooldown: text(),
     });
 
     return schema;

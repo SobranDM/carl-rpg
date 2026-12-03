@@ -8,7 +8,7 @@
         aria-label="{{localize (ifThen night 'CARLRPG.TimeOfDay.Night' 'CARLRPG.TimeOfDay.Day')}}">
         <i class="fas {{#if night}}fa-moon{{else}}fa-sun{{/if}}"></i>
       </button>
-      <button type="button" data-action="toggleTimer">
+      <button type="button" data-action="toggleTimer" data-tooltip-text="{{localize 'CARLRPG.Toolbox.TimerHint'}}">
         <i class="fas {{#if timerRunning}}fa-stop{{else}}fa-play{{/if}}"></i>
         {{#if timerRunning}}{{localize "CARLRPG.Toolbox.StopTimer"}}{{else}}{{localize "CARLRPG.Toolbox.StartTimer"}}{{/if}}
       </button>
@@ -16,6 +16,7 @@
     </div>
     <div class="carl-toolbox-row">
       <button type="button" data-action="resolveTwoHourTick" data-pulse-target
+        data-tooltip-text="{{localize 'CARLRPG.Toolbox.ResolveTwoHourHint'}}"
         class="{{#if thresholdReached}}pulse{{/if}}">
         <i class="fas fa-dice-d20"></i> {{localize "CARLRPG.Toolbox.ResolveTwoHour"}}
       </button>
@@ -34,20 +35,19 @@
       </button>
     </div>
     <div class="carl-toolbox-row">
-      <button type="button" data-action="endFloor" data-tooltip-text="{{localize 'CARLRPG.Toolbox.EndFloorHint'}}">
-        <i class="fas fa-stairs"></i> {{localize "CARLRPG.Toolbox.EndFloor"}}
-      </button>
       <button type="button" data-action="collapseTimer" data-tooltip-text="{{localize 'CARLRPG.FloorClock.ButtonHint'}}">
         <i class="fas fa-hourglass-half"></i> {{localize "CARLRPG.FloorClock.Button"}}
       </button>
-    </div>
-    {{!-- The two kills that award Levels, side by side (three buttons don't fit one row). --}}
-    <div class="carl-toolbox-row">
-      <button type="button" data-action="bossKilled" data-tooltip-text="{{localize 'CARLRPG.Toolbox.BossKilledHint'}}">
-        <i class="fas fa-skull"></i> {{localize "CARLRPG.Toolbox.BossKilled"}}
-      </button>
       <button type="button" data-action="crawlerKilled" data-tooltip-text="{{localize 'CARLRPG.Toolbox.CrawlerKill.Hint'}}">
         <i class="fas fa-skull-crossbones"></i> {{localize "CARLRPG.Toolbox.CrawlerKill.Button"}}
+      </button>
+    </div>
+    <div class="carl-toolbox-row">
+      <button type="button" data-action="endFloor" data-tooltip-text="{{localize 'CARLRPG.Toolbox.EndFloorHint'}}">
+        <i class="fas fa-stairs"></i> {{localize "CARLRPG.Toolbox.EndFloor"}}
+      </button>
+      <button type="button" data-action="bossKilled" data-tooltip-text="{{localize 'CARLRPG.Toolbox.BossKilledHint'}}">
+        <i class="fas fa-skull"></i> {{localize "CARLRPG.Toolbox.BossKilled"}}
       </button>
     </div>
   </fieldset>
@@ -55,13 +55,13 @@
   <fieldset class="carl-toolbox-section">
     <legend>{{localize "CARLRPG.Toolbox.Downtime"}}</legend>
     <div class="carl-toolbox-row">
-      <button type="button" data-action="rest"><i class="fas fa-bed"></i> {{localize "CARLRPG.Toolbox.Rest.Button"}}</button>
+      <button type="button" data-action="rest" data-tooltip-text="{{localize 'CARLRPG.Toolbox.Rest.Hint'}}"><i class="fas fa-bed"></i> {{localize "CARLRPG.Toolbox.Rest.Button"}}</button>
       <button type="button" data-action="mend" data-tooltip-text="{{localize 'CARLRPG.Toolbox.MendHint'}}">
         <i class="fas fa-bandage"></i> {{localize "CARLRPG.Toolbox.Mend"}}
       </button>
     </div>
     <div class="carl-toolbox-row">
-      <button type="button" data-action="grind"><i class="fas fa-dumbbell"></i> {{localize "CARLRPG.Toolbox.Grind"}}</button>
+      <button type="button" data-action="grind" data-tooltip-text="{{localize 'CARLRPG.Toolbox.GrindHint'}}"><i class="fas fa-dumbbell"></i> {{localize "CARLRPG.Toolbox.Grind"}}</button>
     </div>
   </fieldset>
 

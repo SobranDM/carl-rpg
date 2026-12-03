@@ -8,7 +8,6 @@
     "description": "<p>A lantern that lights the area around you. Held in one hand.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "slots": [
       "held"

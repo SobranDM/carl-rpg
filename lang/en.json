@@ -155,6 +155,10 @@
         "CheckMove": "(base Move {move} ft, Step {step} ft were typed in by hand: check they don't already include what these now add)",
         "ItemsDirectory": "Items directory"
       },
+      "InherentSpells": {
+        "Title": "Inherent Spells",
+        "Body": "Gear now has an Inherent Spell field, cast from the From Items list under Spells while the item is worn or held. These rolled magic items had theirs filled in from what the Loot Generator rolled (nothing else on them changed):"
+      },
       "OpposedStats": {
         "Title": "Skills and Spells that are Opposed",
         "Body": "These Skills and Spells are Opposed in the book (\"Make an Int-Opposed Skill Check\"), so a Check with them now opens Opposed against a targeted creature. Each copy below was given the Stat it's Opposed by (nothing else on it changed):"
@@ -189,7 +193,7 @@
       },
       "DeityTier": {
         "Title": "Deity Tiers filled in",
-        "Body": "Characters now have a church Tier in their Deity block, and a Boon tagged with a Tier only applies at or below it. These Characters had no Tier yet, so each was given the highest Tier among its Boons, to keep them working. Check them on the Benefits tab:",
+        "Body": "Characters now have a church Tier in their Deity block, and a Benefit tagged with a Tier only applies at or below it. These Characters had no Tier yet, so each was given the highest Tier among its Benefits, to keep them working. Check them on the Benefits tab:",
         "Line": "{name}: {tier}"
       },
       "AiText": {
@@ -449,6 +453,7 @@
       "NoClassOrRace": "Pets don't have a Class or Race.",
       "Owner": "Crawler",
       "NoOwner": "None",
+      "MissingOwner": "Missing crawler",
       "OpenOwner": "Open the crawler's sheet",
       "NoOwnerSet": "No crawler",
       "SetInDetails": "Set its crawler on the Details tab.",
@@ -591,7 +596,6 @@
       "Notes": "Notes",
       "Vehicle": "Vehicle",
       "Cargo": "Cargo",
-      "Boons": "Boons",
       "Benefits": "Benefits",
       "Conditions": "Conditions",
       "Defenses": "Defenses",
@@ -709,7 +713,9 @@
       "RealWorldTimer": "Real-World Play Timer",
       "StartTimer": "Start Timer",
       "StopTimer": "Stop Timer",
-      "ResolveTwoHour": "Resolve 2-Hour Tick (+1 Level)",
+      "TimerHint": "Real-world play time: every 2 hours of it is a 2-Hour Tick.",
+      "ResolveTwoHour": "Resolve 2-Hour Tick",
+      "ResolveTwoHourHint": "Pick who was playing: each gains 1 Level, and their marked Skills at Rank 4 or lower roll Advancement Checks. Then stops and resets the timer.",
       "ResolveTwoHourTitle": "Resolve 2-Hour Tick",
       "ResolveTwoHourPickerPrompt": "Choose who is eligible. Each gains 1 Level and their marked Skills at Rank 4 or lower roll Advancement Checks.",
       "TwoHourResultsTitle": "2-Hour Tick Results",
@@ -732,9 +738,9 @@
         "Boxes": "Fan Box for high performers (one per Floor); a Benefactor Box if they have a Sponsor (once per Floor).",
         "RaceClass": "Race/Class end-of-floor features, e.g. Human's or Hobgoblin's extra Advancement Check with Advantage.",
         "Collapse": "Floor {floor}'s collapse timer is running: {days} days (30-hour days). Announce it.",
-        "CollapseCustom": "Floor {floor} has no collapse timer: set one with the GM Toolbox's Collapse Timer, and announce it."
+        "CollapseCustom": "Floor {floor} has no collapse timer: set one with the GM Toolbox's Collapse button, and announce it."
       },
-      "BossKilled": "Boss Killed",
+      "BossKilled": "Boss Kill",
       "BossKilledHint": "Award Levels for a Boss kill by its tier (p.170), and a Boss Box (p.22).",
       "GiveBossBox": "Give each a Boss Box of its tier (p.22)",
       "BossKilledTitle": "Boss Killed",
@@ -768,6 +774,7 @@
       "Rest": {
         "Title": "Rest",
         "Button": "Rest",
+        "Hint": "A Short, Long or Full Day's Rest for the characters you pick (p.94), optionally moving the world clock forward.",
         "ShortTitle": "Short Rest",
         "LongTitle": "Long Rest",
         "FullDayTitle": "Full Day's Rest",
@@ -810,6 +817,7 @@
       "NewSceneHint": "Start a new scene: every \"Once per scene\" cooldown ends, for every actor.",
       "NewSceneDone": "New scene: \"Once per scene\" cooldowns are cleared.",
       "Grind": "Grind",
+      "GrindHint": "Hours spent grinding a Skill toward its next Rank, for the characters you pick.",
       "GrindTitle": "Grinding",
       "GrindPickerPrompt": "Who's grinding? Everyone picked grinds the same hours, each on a Skill of their own.",
       "GrindHours": "Hours Grinding",
@@ -827,7 +835,7 @@
       "LootSomethingUnique": "Something Unique ({multiplier}× power): {result}",
       "LootXValues": "X Values: {values}",
       "CrawlerKill": {
-        "Button": "Crawler Killed",
+        "Button": "Crawler Kill",
         "Hint": "A crawler killed another crawler: the killer gains Levels (p.170), and maybe a Savage Box (p.88).",
         "Title": "Crawler Killed",
         "Subtitle": "{killer} killed {victim}",
@@ -989,13 +997,13 @@
       "AttackType": "Attack Type",
       "HandToHand": "Hand-to-Hand",
       "HandToHandHint": "A hand-to-hand Combat Skill (p.179): needs no weapon. One with No Damage Effects (Unarmed Combat) drops off the Combat tab's Attacks once another of these outranks it.",
-      "NoWeapon": "Needs no weapon",
+      "NoWeapon": "Needs No Weapon",
       "NoWeaponHint": "This Attack needs no weapon in hand or in the Hotlist: Improvised Weapons (p.178) and natural attacks like Bite. Hand-to-Hand Skills need none either.",
       "NoDamageEffects": "No Damage Effects",
       "NoDamageEffectsHint": "This Attack can't choose a Damage Effect (Unarmed Combat, p.179). A Hand-to-Hand one drops off the Combat tab's Attacks once another Hand-to-Hand Skill outranks it.",
-      "CommandsPets": "Commands pets",
+      "CommandsPets": "Commands Pets",
       "CommandsPetsHint": "Command Pet rolls this Skill (Animal Handling, p.232); with several, the highest Rank. With none, it rolls Animal Handling, untrained if the crawler hasn't got it.",
-      "Mounted": "Mounted weapon",
+      "Mounted": "Mounted Weapon",
       "MountedHint": "A mounted-only weapon (Lance): a vehicle's driver attacks with it without the driving Disadvantage (p.72).",
       "Range": "Range",
       "AiFavor": "AI Favor",
@@ -1004,6 +1012,7 @@
       "EditDetails": "Edit Skill / Add Ranks"
     },
     "Spell": {
+      "CastAtRank": "Cast at Rank {rank}",
       "ManaCost": "Mana Cost",
       "Range": "Range",
       "Duration": "Duration",
@@ -1028,9 +1037,9 @@
     },
     "Item": {
       "Quantity": "Quantity",
-      "Weight": "Weight",
       "Equipped": "Equipped",
-      "Changes": "Bonuses"
+      "Changes": "Bonuses",
+      "CooldownHint": "How long before it can be used again, once rolled to chat or used (\"Once per day\", \"1 hour\"). Using it sooner asks first and is noted on its card."
     },
     "Feature": {
       "Tier": "Tier"
@@ -1177,7 +1186,9 @@
       "Label": "Label",
       "Stacks": "Stacks",
       "Remaining": "Remaining",
-      "Source": "Source"
+      "Source": "Source",
+      "Remove": "Remove this Condition",
+      "Empty": "No Conditions. Add one above, or they arrive from Debuffs and Buffs."
     },
     "Bonus": {
       "Add": "Add Bonus",
@@ -1242,7 +1253,7 @@
         "Rolling": "Rolling it",
         "Damage": "Damage",
         "Healing": "Healing",
-        "Debuffs": "On-hit Debuffs",
+        "Debuffs": "On-Hit Debuffs",
         "Upgrades": "Upgrades",
         "Bonuses": "Bonuses"
       },
@@ -1276,7 +1287,7 @@
       "MarkedHint": "Marked for an Advancement Check",
       "WhileHeld": "while held or worn",
       "AlsoBar": "Also:",
-      "ConsumableUse": "Consumable use",
+      "ConsumableUse": "Consumable Use",
       "WeaponChip": "Weapon · {skill}",
       "KindChip": {
         "potion": "Potion",
@@ -1552,7 +1563,7 @@
       "ManaAmount": "Restore Mana",
       "ManaFull": "Full Mana",
       "Cures": "Cures",
-      "PermanentLabel": "Permanent boost",
+      "PermanentLabel": "Permanent Boost",
       "Permanent": {
         "none": "None",
         "stat": "Stat",
@@ -1833,6 +1844,38 @@
       "Active": "Active",
       "Ended": "{name}: {spell} has ended."
     },
+    "Inventory": {
+      "Empty": "Nothing carried. Drop items here, or use + New Item."
+    },
+    "InventoryFolder": {
+      "New": "New Folder",
+      "DefaultName": "New Folder",
+      "Name": "Folder name",
+      "Save": "Save",
+      "Rename": "Rename Folder",
+      "Delete": "Delete Folder",
+      "DeleteConfirm": "Delete the folder <strong>{name}</strong>? Its items stay in the Inventory, out of any folder.",
+      "Expand": "Open folder",
+      "Collapse": "Close folder"
+    },
+    "EvadeMode": {
+      "Row": "{mob}'s Attack"
+    },
+    "InherentSpell": {
+      "Label": "Inherent Spell",
+      "Hint": "The one Spell this item holds (p.219-221), cast from the From Items list under Spells while it's worn or held: at this Rank, with no Mana.",
+      "Spell": "Spell",
+      "SpellPlaceholder": "Spell name",
+      "Remove": "Remove the Inherent Spell",
+      "Rank": "Rank",
+      "Cooldown": "Cooldown",
+      "CooldownHint": "Added to the Spell's own cooldown when it's cast from this item; once per round or per scene works as a Skill's does. Blank: 2 hours per Rank.",
+      "CooldownDefault": "{hours} hours",
+      "FromItems": "From Items",
+      "Cast": "Cast {spell} from {item}",
+      "NotWorn": "{item} has to be worn or held to cast its Spell.",
+      "KnownAlready": "You know {spell} yourself: switch on your own."
+    },
     "Cooldown": {
       "Label": "Cooldown",
       "Chip": {
@@ -1845,7 +1888,9 @@
       "AskTitle": "{name} is cooling down",
       "AskBody": "{name} is still cooling down ({left}). Use it anyway?",
       "UseAnyway": "Use anyway",
-      "UsedEarly": "Used before cooldown."
+      "UsedEarly": "Used before cooldown.",
+      "DeclaredEarly": "{name} was declared before its cooldown was over.",
+      "Ready": "{name}: {items} ready again."
     },
     "DamageType": {
       "Acid": "Acid",
@@ -2158,7 +2203,7 @@
       "CollapsedNotice": "System message: the floor has collapsed.",
       "Warning": "System message: less than 24 hours until the floor collapses! Get to a stairwell.",
       "Hint": "Time until this floor collapses (30-hour days). Drag to move it; double-click to put it back.",
-      "Button": "Collapse Timer",
+      "Button": "Collapse",
       "ButtonHint": "Set the time until this floor collapses, or stop the timer.",
       "DialogTitle": "Floor Collapse Timer",
       "DialogHint": "Time left before Floor {floor} collapses. A dungeon day is 30 hours.",
@@ -2321,6 +2366,9 @@
       "NoteTitle": "Debuffs"
     },
     "MobAttack": {
+      "EvadeMode": "Target's Evade",
+      "CooldownHint": "How long before this Attack can be used again (\"Once per day\", \"Once per round\"). Using it sooner asks first and is noted on its card.",
+      "EvadeModeHint": "Advantage or Disadvantage on the target's Evade against this Attack, when its stat block gives one. It's a pre-ticked row in their Evade dialog. Not the Mob's own Advantage, which moves its to-hit.",
       "CountWithArea": "{n} · {area} Area",
       "Unnamed": "Attack",
       "New": "New Attack",
@@ -2338,8 +2386,8 @@
       "Range": "Range",
       "Area": "Area",
       "Splash": "Splash",
-      "GroupHitDamage": "To hit and damage",
-      "GroupRange": "Range and Area",
+      "GroupHitDamage": "To Hit and Damage",
+      "GroupRange": "Range, Area and Cooldown",
       "GroupDebuffs": "On-hit Debuffs",
       "GroupDescription": "Description",
       "DebuffsHint": "Applied to each defender it lands on when its damage is rolled: not on an Evade, not on a full Immunity, not to a Catcher at Rank 15.",
@@ -2767,7 +2815,7 @@
     },
     "Item": {
       "item": "Item",
-      "feature": "Boon",
+      "feature": "Benefit",
       "skill": "Skill",
       "damageEffect": "Damage Effect",
       "spell": "Spell",

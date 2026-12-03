@@ -619,6 +619,20 @@ export function enchantmentLine(e) {
 export const MAGIC_ITEM_IMG = "icons/svg/item-bag.svg";
 
 /**
+ * A magic draft's Inherent Spell (an item holds one at most, p.221) as the
+ * gear item's `inherentSpell` (module/data/item.mjs): its Spell, link and
+ * fixed Rank. None: a blank name and no Rank.
+ * @param {object} draft  A magic draft.
+ * @returns {{name: string, uuid: string, rank: number|null}}
+ */
+export function inherentSpellData(draft) {
+  const e = (draft?.enchantments ?? []).find((x) => x.kind === "inherentSpell" && x.target);
+  if (!e) return { name: "", uuid: "", rank: null };
+  const rank = Math.min(20, Math.max(1, Math.floor(Number(e.value) || 1)));
+  return { name: e.target, uuid: e.spellUuid ?? "", rank };
+}
+
+/**
  * A magic item's generated summary: its type, then every enchantment. Each
  * part carries a class, which the text editor keeps, so the GM's own words
  * can be told from it again (ownDescription).
@@ -678,6 +692,7 @@ export function ownDescription(html, draft) {
  */
 export function buildMagicItemData(draft) {
   const label = draft.name;
+  const inherent = inherentSpellData(draft);
   const changes = [];
   for (const e of draft.enchantments) {
     const v = Number(e.value);
@@ -727,6 +742,8 @@ export function buildMagicItemData(draft) {
       armorPiercing: weapon && !!draft.armorPiercing,
       targetEffects: weapon ? foundry.utils.deepClone(draft.targetEffects ?? []) : [],
       changes,
+      // Its Inherent Spell, castable while worn or held (helpers/inherent-spells.mjs).
+      inherentSpell: { ...inherent, cooldown: "" },
     },
     flags: {
       "carl-rpg": {
@@ -937,10 +954,18 @@ export function postLootCard(draft, { actor = null, title = null } = {}) {
  * item that isn't one keeps whatever its sheet set); and its image when the
  * draft has one (cleared: the bag). Anything else is kept.
  * @param {object} draft  A magic draft.
+ * @param {{previous?: object|null}} [options]  previous: the draft the item
+ *   was made from. Its Inherent Spell is then written only if the Forge
+ *   changed it - one typed on the sheet since is kept otherwise.
  * @returns {object}  An Item update.
  */
-export function magicItemUpdate(draft) {
+export function magicItemUpdate(draft, { previous = null } = {}) {
   const data = buildMagicItemData(draft);
+  const spell = data.system.inherentSpell;
+  const before = previous ? inherentSpellData(previous) : null;
+  const spellChanged = before
+    ? before.name !== spell.name || before.rank !== spell.rank || before.uuid !== spell.uuid
+    : !!spell.name;
   return {
     name: data.name,
     "system.description": data.system.description,
@@ -955,6 +980,15 @@ export function magicItemUpdate(draft) {
         }
       : {}),
     "system.changes": data.system.changes,
+    // Its Spell and Rank follow the Forge's when it changed them (removed:
+    // none); otherwise - and its cooldown always - what the GM typed is kept.
+    ...(spellChanged
+      ? {
+          "system.inherentSpell.name": spell.name,
+          "system.inherentSpell.uuid": spell.uuid,
+          "system.inherentSpell.rank": spell.rank,
+        }
+      : {}),
     ...("img" in draft ? { img: draft.img || MAGIC_ITEM_IMG } : {}),
     "flags.carl-rpg.lootTier": draft.tierKey,
     // Every key is written (buildMagicItemData), and its arrays replaced

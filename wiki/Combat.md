@@ -39,6 +39,7 @@ Good to know:
 - The sliders button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
 - **Area Attacks always open the dialog,** so you can pick which crawlers only take Splash damage.
 - Declared Attacks are listed under the Mob. The X withdraws one.
+- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it, for stat blocks that say so. It starts at the Attack's setting and can be changed in the dialog. Crawlers see it as a ticked row in their Evade dialog; unticking it there unticks it for all their Evades that round.
 
 ## Reacting: the Reaction Card
 
@@ -96,6 +97,27 @@ Damage goes through DR, Resistances, Vulnerabilities and Immunities, then comes 
 - **Shields** are a second pool that soaks up non-magical damage first.
 - **Armor-Piercing** damage ignores DR, except from Anti-Piercing gear (p.95, p.225).
 - The GM sees a **Damage Applied** note on the card, with the math for each target and the slots lost.
+
+## Cooldowns
+
+Skills, Spells, Damage Effects, gear and Mob Attacks can have a Cooldown ("5 minutes", "Once per round", "Once per day").
+
+- While it runs, a Skill's, Spell's or Mob Attack's row shows how long is left. Gear shows it in its tooltip, in the Inventory and on the Equipment Doll.
+- A Mob Attack declared before its cooldown is over warns the GM.
+- Using it sooner asks first, and the card says it was used before its cooldown.
+- When a cooldown measured in minutes, hours or days ends, its owners and the GM get a whispered chat message.
+
+## Spells With No Roll
+
+Spells that don't roll a Check, like Puddle Jumper, are cast by clicking them as usual: they spend their Mana, start their cooldown and post a card with what they do at your Rank.
+
+## Inherent Spells
+
+An item can hold one Inherent Spell, set on the item's sheet with its Rank.
+
+- While the item is worn or held (or ticked Equipped, for a Mob or Pet), the Spell shows under **From Items**, at the foot of the Spells section. Casting it costs no Mana.
+- Its cooldown is the item's Inherent Spell cooldown (2 hours per Rank unless set) plus the Spell's own. An item cooldown of "Once per round" or "Once per scene" works as it does for a Skill.
+- A Spell you switch on and off switches off when the item is taken off.
 
 ## Debuffs
 

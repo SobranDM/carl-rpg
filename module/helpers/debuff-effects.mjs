@@ -309,10 +309,11 @@ export function buildDebuffNote(appliedRows) {
     return `<p class="carl-debuff-note"><i class="fas ${icon}"></i> ${game.i18n.localize(titleKey)}: ${parts.join("; ")}</p>`;
   };
   // Riding in a vehicle (module/helpers/vehicle-rows.mjs) isn't a Debuff -
-  // it gets its own line.
+  // it gets its own line, as does the Attack's own Advantage/Disadvantage
+  // on an Evade against it (helpers/evade-mode.mjs).
   return (
     line(
-      appliedRows.filter((r) => !r.situational),
+      appliedRows.filter((r) => !r.situational && !r.attackEvade),
       "fa-skull-crossbones",
       "CARLRPG.DebuffRow.NoteTitle",
     ) +
@@ -320,6 +321,11 @@ export function buildDebuffNote(appliedRows) {
       appliedRows.filter((r) => r.situational),
       "fa-car",
       "CARLRPG.Vehicle.Rows.NoteTitle",
+    ) +
+    line(
+      appliedRows.filter((r) => r.attackEvade),
+      "fa-crosshairs",
+      "CARLRPG.MobAttack.EvadeMode",
     )
   );
 }

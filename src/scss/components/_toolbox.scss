@@ -31,9 +31,15 @@
     gap: 6px;
     margin: 4px 0;
 
+    // Buttons sharing a row are the same width, whatever their labels: no
+    // basis from their content, and allowed to shrink below it (a label
+    // too long for its half is cut short rather than widening it).
     button {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
@@ -58,7 +64,7 @@
 
   // Short/Long Rest get their own two-up row, Full Day Rest wraps to a
   // full-width row beneath - three non-shrinking button labels don't fit
-  // in the toolbox's 280px width on one line (see module/apps/gm-toolbox.mjs).
+  // in the toolbox's 300px width on one line (see module/apps/gm-toolbox.mjs).
   .carl-toolbox-rest-row {
     flex-wrap: wrap;
 

@@ -51,6 +51,7 @@ import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { afterRamRowApplied } from "../helpers/vehicle-ram.mjs";
 import { evadeIsFree, hasSpent, noteUndo, takeAction } from "../helpers/actions.mjs";
 import { blockedDamage } from "../helpers/damage-pipeline.mjs";
+import { evadeModeRows } from "../helpers/evade-mode.mjs";
 import {
   attackIsMagical,
   BLOCK_TAG,
@@ -712,6 +713,9 @@ export async function evadeRow(message, rowId, { skipDialog = false } = {}) {
           skipDialog,
           post: false,
           isAction: !free,
+          // A Mob Attack's Advantage/Disadvantage on Evades against it
+          // (helpers/evade-mode.mjs), named for the Mob that made it.
+          attackRows: evadeModeRows(row.evadeMode, message.speaker?.alias),
         });
         if (!rollData) return null;
         // Shown as done here until the GM's write of the row arrives.

@@ -414,6 +414,12 @@
     font-weight: 700;
   }
 
+  // Sized to their longest choice ("Not worshipping", "2nd offense ...").
+  .carl-deity-select {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
   .carl-deity-tithe {
     font-weight: 700;
     color: var(--carl-accent);
@@ -483,6 +489,11 @@
 
   .carl-deity-benefits,
   .carl-perks {
+    // Room for "+ New Benefit" on one line; the rows match the header.
+    .item-controls {
+      flex-basis: 130px;
+    }
+
     .carl-benefit-unreached {
       opacity: 0.5;
     }
