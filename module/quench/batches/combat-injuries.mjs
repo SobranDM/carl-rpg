@@ -11,7 +11,12 @@ import { decorateTargetRows } from "../../chat/attack-targets-card.mjs";
 import { applyOp, reactionCardFor } from "../../chat/reaction-card.mjs";
 import { addRowInjury, rowInjuryFight } from "../../chat/row-evade.mjs";
 import { hitList } from "../../helpers/reaction-state.mjs";
-import { injuryResults, pendingCombatInjuries } from "../../helpers/combat-injuries.mjs";
+import {
+  injuryResults,
+  pendingCombatInjuries,
+  unmarkRows,
+} from "../../helpers/combat-injuries.mjs";
+import { whileFightEnds } from "../../helpers/fights.mjs";
 import { processCombatEnd } from "../../helpers/round-end.mjs";
 import {
   createTestCharacter,
@@ -333,21 +338,44 @@ export default function register(quench) {
           assert.notOk(rowOf(message).injuryAdded);
         });
 
-        it("the button can't add a fight's Injury, even once the combat is gone: only its end does", async function () {
+        it("the button can't add a fight's Injury while the fight is on or ending: only its end does", async function () {
           const message = await attackCard(check("evade", 5, 3, "majorFail", false, inFight()));
           assert.isFalse(await addRowInjury(game.messages.get(message.id), "t0"));
           assert.notInclude(keysOf(pc), "minorInjury");
           assert.lengthOf(pendingCombatInjuries(combat), 1, "still the fight's end's to add");
           // A combat already deleted, its end still running: no button.
-          const gone = await attackCard(
-            check("evade", 5, 3, "majorFail", false, { combatId: "quenchGoneFight", round: 1 }),
-          );
-          assert.notExists(injuryButton(gone));
-          assert.isFalse(await addRowInjury(game.messages.get(gone.id), "t0"));
+          const fight = { combatId: "quenchEndingFight", round: 1 };
+          const ending = await attackCard(check("evade", 5, 3, "majorFail", false, fight));
+          await whileFightEnds(fight.combatId, async () => {
+            assert.notExists(injuryButton(ending));
+            assert.isFalse(await addRowInjury(game.messages.get(ending.id), "t0"));
+          });
           await deleteTestCombat(combat);
           await settle(300);
           assert.include(keysOf(pc), "minorInjury");
           assert.notInclude(keysOf(pc), "longTermMinorInjury", "added once, not doubled");
+        });
+
+        it("a fight that ended without adding the Injury (before 0.8.6) leaves the button", async function () {
+          const old = await attackCard(
+            check("evade", 5, 3, "majorFail", false, { combatId: "quenchOldFight", round: 1 }),
+          );
+          assert.exists(injuryButton(old), "the button is the only way now");
+          assert.isTrue(await addRowInjury(game.messages.get(old.id), "t0"));
+          assert.include(keysOf(pc), "minorInjury");
+        });
+
+        it("a row whose Injury couldn't be written at the fight's end gets its button back", async function () {
+          const message = await attackCard(
+            check("evade", 5, 3, "majorFail", false, { combatId: "quenchFailedFight", round: 1 }),
+          );
+          await game.messages
+            .get(message.id)
+            .update({ flags: { "carl-rpg": { targetRows: { t0: { injuryAdded: true } } } } });
+          assert.notExists(injuryButton(message), "marked: no button");
+          await unmarkRows([{ message: game.messages.get(message.id), rowId: "t0" }]);
+          assert.notOk(rowOf(message).injuryAdded);
+          assert.exists(injuryButton(message), "unmarked: the button is back");
         });
 
         it("a Shield Block after a Major Fail Evade still gives the Injury", async function () {

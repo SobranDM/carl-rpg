@@ -76,18 +76,24 @@ export default function register(quench) {
         });
 
         it("several targets count only when they all agree (ruled 2026-11-27)", function () {
-          assert.deepEqual(sizeResultForTargets(4, [8, 8]), {
-            result: "advantage",
-            mixed: false,
+          const none = { result: null, mixed: false, unknown: false };
+          assert.deepEqual(sizeResultForTargets(4, [8, 8]), { ...none, result: "advantage" });
+          assert.deepEqual(sizeResultForTargets(8, [4, 1]), { ...none, result: "disadvantage" });
+          assert.deepEqual(sizeResultForTargets(4, [8, 5]), { ...none, mixed: true });
+          assert.deepEqual(sizeResultForTargets(4, [5, 6]), none);
+          assert.deepEqual(sizeResultForTargets(4, []), none);
+          // A target with no size (ruled 2026-12-02): none, and that's why.
+          assert.deepEqual(sizeResultForTargets(4, [8, null]), {
+            ...none,
+            mixed: true,
+            unknown: true,
           });
-          assert.deepEqual(sizeResultForTargets(8, [4, 1]), {
-            result: "disadvantage",
-            mixed: false,
-          });
-          assert.deepEqual(sizeResultForTargets(4, [8, 5]), { result: null, mixed: true });
-          assert.deepEqual(sizeResultForTargets(4, [8, null]), { result: null, mixed: true });
-          assert.deepEqual(sizeResultForTargets(4, [5, 6]), { result: null, mixed: false });
-          assert.deepEqual(sizeResultForTargets(4, []), { result: null, mixed: false });
+          assert.deepEqual(
+            sizeResultForTargets(4, [8, 1, null]),
+            { ...none, mixed: true },
+            "the known sizes disagree anyway",
+          );
+          assert.deepEqual(sizeResultForTargets(4, [null, null]), none);
         });
 
         it("Melee is a range of 10ft or less (ruled 2026-11-27: reach weapons count)", function () {
@@ -98,6 +104,12 @@ export default function register(quench) {
           assert.isFalse(isMeleeAttack({ system: { attackType: "ranged", range: "30 feet" } }));
           assert.isFalse(isMeleeAttack({ system: { attackType: "ranged", range: "" } }));
           assert.isFalse(isMeleeAttack({ system: { attackType: "melee", range: "15 feet" } }));
+          // An area isn't a range; nor is a Spell's blank one (ruled 2026-12-02).
+          assert.isFalse(isMeleeAttack({ type: "spell", system: { range: "5ft Burst radius" } }));
+          assert.isFalse(isMeleeAttack({ type: "spell", system: { range: "10ft Cone" } }));
+          assert.isFalse(isMeleeAttack({ type: "spell", system: { range: "" } }));
+          assert.isTrue(isMeleeAttack({ type: "spell", system: { range: "Touch" } }));
+          assert.isTrue(isMeleeAttack({ type: "skill", system: { range: "" } }));
         });
       });
 

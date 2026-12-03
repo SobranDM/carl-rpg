@@ -709,7 +709,7 @@ export default function register(quench) {
           }
         });
 
-        it("one place at a time: a Hotlisted item isn't listed; the Equipped box moves a listed one to the doll", async function () {
+        it("one place at a time: a Hotlisted item isn't listed; a listed one worn goes to the doll", async function () {
           const actor = await createTestCharacter("worn");
           const sheet = actor.sheet;
           try {
@@ -723,14 +723,16 @@ export default function register(quench) {
               );
             assert.notExists(row(), "in the Hotlist, so not in the Inventory list");
 
-            // Back out of the Hotlist: listed again, then worn with the box.
+            // Back out of the Hotlist: listed again, with no Equipped box
+            // (the doll is how it's worn, ruled 2026-12-02); then worn.
             sheet.element
               .querySelector('[data-slot-type="hotlist"][data-slot-key="0"] .carl-slot-clear')
               .click();
             await waitFor(() => !isInHotlist(actor, cloak) && row(), {
               message: "never listed again",
             });
-            row().querySelector(".carl-equip-toggle").click();
+            assert.notExists(row().querySelector(".carl-equip-toggle"), "no Equipped box");
+            await actor.items.get(cloak.id).update({ "system.equipped": true });
             await waitFor(() => actor.items.get(cloak.id).system.equipped, {
               message: "never worn",
             });

@@ -2,9 +2,24 @@ import {
   aiTextContent,
   aiTextDirection,
   aiTextOf,
+  aiTooltipPage,
   hideAiText,
+  isAiPin,
   showAiText,
 } from "../../apps/ai-text-tooltip.mjs";
+import {
+  AI_TOOLTIP_ICON,
+  AI_TOOLTIP_TOOL,
+  BOOK_ICON,
+  addAiJournalOptions,
+  addAiTooltipField,
+  aiTooltipCreateData,
+  applyAiJournalDefault,
+  hidesLabel,
+  isAiJournal,
+  showsToEveryone,
+  swappedIcon,
+} from "../../apps/ai-tooltip-pins.mjs";
 import { blurbFor, findAiTexts, nameKey } from "../../pdf-import/parse-ai-text.mjs";
 import { textSinceImport } from "../../pdf-import/fingerprint.mjs";
 import { parseMobs } from "../../pdf-import/parse-mobs.mjs";
@@ -92,6 +107,15 @@ const fakeToken = (actor) => ({
   bounds: { x: 0, y: 0, width: 100, height: 100 },
 });
 
+/** A map pin in memory (never saved), and a stand-in for it on the canvas. */
+const memoryNote = (data) => new foundry.documents.NoteDocument(data, { parent: canvas?.scene });
+const fakePin = (document) => ({
+  document,
+  hover: true,
+  bounds: { x: 0, y: 0, width: 40, height: 40 },
+});
+const AI_PIN = { flags: { "carl-rpg": { aiTooltip: true } } };
+
 /**
  * A Mob's AI Text (0.8.2, ruled 2026-11-21): the field, and the tooltip
  * beside its hovered token.
@@ -173,6 +197,289 @@ export default function register(quench) {
           } finally {
             hideAiText();
             await deleteTestActor(mob);
+          }
+        });
+      });
+
+      describe("AI Tooltip map pins", function () {
+        useQuenchTimeout(this);
+
+        /** A journal of made-up pages: an image first, then two text pages. */
+        async function tipJournal() {
+          return JournalEntry.create({
+            name: "Quench AI Tips",
+            ownership: { default: 0 },
+            pages: [
+              { name: "Quench Picture", type: "image", sort: 100, src: BOOK_ICON },
+              {
+                name: "Quench Door",
+                type: "text",
+                sort: 300,
+                text: { content: "<p>Quench door says hi.</p>" },
+              },
+              {
+                name: "Quench Hall",
+                type: "text",
+                sort: 200,
+                text: {
+                  content:
+                    '<p>Quench hall says hi.</p><section class="secret" id="secret-quench"><p>Quench secret.</p></section>',
+                },
+              },
+              { name: "Quench Blank", type: "text", sort: 400, text: { content: "<p> </p>" } },
+            ],
+          });
+        }
+
+        it("shows its page's text: the linked page, or the entry's first text page", async function () {
+          const journal = await tipJournal();
+          const page = (name) => journal.pages.getName(name);
+          try {
+            const door = memoryNote({
+              ...AI_PIN,
+              entryId: journal.id,
+              pageId: page("Quench Door").id,
+            });
+            const whole = memoryNote({ ...AI_PIN, entryId: journal.id });
+            const picture = memoryNote({
+              ...AI_PIN,
+              entryId: journal.id,
+              pageId: page("Quench Picture").id,
+            });
+            const blank = memoryNote({
+              ...AI_PIN,
+              entryId: journal.id,
+              pageId: page("Quench Blank").id,
+            });
+            const plain = memoryNote({ entryId: journal.id, pageId: page("Quench Door").id });
+            const none = memoryNote({ ...AI_PIN });
+            assert.isTrue(isAiPin(door));
+            assert.isFalse(isAiPin(plain));
+            assert.equal(aiTooltipPage(door), page("Quench Door"));
+            assert.equal(aiTooltipPage(whole), page("Quench Hall"), "first text page, by sort");
+            assert.isNull(aiTooltipPage(picture), "an image page has no text");
+            assert.isNull(aiTooltipPage(none), "no journal linked");
+            await withSetting("aiTextTooltips", true, () => {
+              assert.include(aiTextOf(fakePin(door)), "Quench door says hi.");
+              assert.include(aiTextOf(fakePin(whole)), "Quench hall says hi.");
+              assert.equal(aiTextOf(fakePin(blank)), "", "an empty paragraph is none");
+              assert.equal(aiTextOf(fakePin(plain)), "", "only AI Tooltip pins");
+              assert.equal(aiTextOf(fakePin(picture)), "");
+            });
+            await withSetting("aiTextTooltips", false, () => {
+              assert.equal(aiTextOf(fakePin(door)), "", "the GM turned it off");
+            });
+          } finally {
+            await journal.delete();
+          }
+        });
+
+        it("shows in the AI Text tooltip, links and secrets read against the page", async function () {
+          if (!canvas?.ready) this.skip(); // needs a scene on the canvas
+          const journal = await tipJournal();
+          try {
+            const hall = memoryNote({ ...AI_PIN, entryId: journal.id });
+            await withSetting("aiTextTooltips", true, async () => {
+              assert.isTrue(await showAiText(fakePin(hall)));
+              const tip = game.tooltip.tooltip;
+              assert.isTrue(tip.classList.contains("carl-ai-tooltip"));
+              assert.include(tip.textContent, "Quench hall says hi.");
+              // The GM owns the page, so sees its secret (a player doesn't).
+              assert.include(tip.textContent, "Quench secret.");
+              hideAiText();
+            });
+          } finally {
+            hideAiText();
+            await journal.delete();
+          }
+        });
+
+        it("shows to everyone, and hides its label from players, only while it's on", async function () {
+          const ai = memoryNote({ ...AI_PIN });
+          const plain = memoryNote({});
+          const player = { isGM: false };
+          const gm = { isGM: true };
+          await withSetting("aiTextTooltips", true, () => {
+            assert.isTrue(showsToEveryone(ai));
+            assert.isFalse(showsToEveryone(plain), "other pins: Foundry's rule");
+            assert.isTrue(hidesLabel(ai, player));
+            assert.isFalse(hidesLabel(ai, gm), "the GM sees it, to tell pins apart");
+            assert.isFalse(hidesLabel(plain, player));
+          });
+          await withSetting("aiTextTooltips", false, () => {
+            assert.isFalse(showsToEveryone(ai));
+            assert.isFalse(hidesLabel(ai, player));
+          });
+        });
+
+        it("extends Foundry's pin and Notes layer rather than replacing them", function () {
+          const Note = CONFIG.Note.objectClass;
+          assert.isTrue(Note.carlAiTooltips);
+          assert.isTrue(Note.prototype instanceof foundry.canvas.placeables.Note);
+          const Layer = CONFIG.Canvas.layers.notes.layerClass;
+          assert.isTrue(Layer.carlAiTooltips);
+          assert.isTrue(Layer.prototype instanceof foundry.canvas.layers.NotesLayer);
+          if (canvas?.ready) assert.instanceOf(canvas.notes, Layer);
+        });
+
+        it("the tool, the icon, and what a new pin starts with", function () {
+          if (game.user.isGM) {
+            const tool = ui.controls.controls?.notes?.tools?.[AI_TOOLTIP_TOOL];
+            assert.exists(tool, "in the Journal Notes controls");
+            assert.isAbove(tool.order, ui.controls.controls.notes.tools.journal.order);
+          }
+          assert.include(Object.values(CONFIG.JournalEntry.noteIcons), AI_TOOLTIP_ICON);
+          const data = aiTooltipCreateData();
+          assert.equal(data.texture.src, AI_TOOLTIP_ICON);
+          assert.isTrue(isAiPin(memoryNote(data)));
+        });
+
+        it("the box in a pin's settings, trading the book icon for the AI icon and back", function () {
+          assert.equal(swappedIcon(BOOK_ICON, true), AI_TOOLTIP_ICON);
+          assert.equal(swappedIcon(AI_TOOLTIP_ICON, false), BOOK_ICON);
+          assert.equal(
+            swappedIcon("icons/svg/door.svg", true),
+            "icons/svg/door.svg",
+            "a picked icon stays",
+          );
+          assert.equal(swappedIcon("icons/svg/door.svg", false), "icons/svg/door.svg");
+          // A pin's settings form, as Foundry lays out its icon field.
+          const form = document.createElement("form");
+          const group = document.createElement("div");
+          group.className = "form-group";
+          const select = document.createElement("select");
+          select.name = "icon.selected";
+          for (const src of [BOOK_ICON, AI_TOOLTIP_ICON]) select.append(new Option(src, src));
+          select.value = BOOK_ICON;
+          group.append(select);
+          form.append(group);
+          const app = { id: "quench-note-config", form, document: memoryNote({}) };
+          addAiTooltipField(app, form);
+          addAiTooltipField(app, form);
+          const boxes = form.querySelectorAll('[name="flags.carl-rpg.aiTooltip"]');
+          assert.lengthOf(boxes, 1, "once, however often it renders");
+          const box = boxes[0];
+          assert.isFalse(box.checked);
+          assert.equal(group.nextElementSibling, box.closest(".form-group"), "under the icon");
+          box.checked = true;
+          box.dispatchEvent(new Event("change"));
+          assert.equal(select.value, AI_TOOLTIP_ICON);
+          box.checked = false;
+          box.dispatchEvent(new Event("change"));
+          assert.equal(select.value, BOOK_ICON);
+        });
+
+        it("a journal marked as AI Text: its sidebar menu marks and unmarks it", async function () {
+          const journal = await JournalEntry.create({ name: "Quench AI Journal" });
+          try {
+            const options = [];
+            addAiJournalOptions(null, options);
+            const [mark, unmark] = options;
+            const li = { dataset: { entryId: journal.id } };
+            assert.isFalse(isAiJournal(journal));
+            assert.isTrue(mark.visible(li));
+            assert.isFalse(unmark.visible(li));
+            await mark.onClick(null, li);
+            assert.isTrue(isAiJournal(journal));
+            assert.isFalse(mark.visible(li));
+            assert.isTrue(unmark.visible(li));
+            await unmark.onClick(null, li);
+            assert.isFalse(isAiJournal(journal));
+          } finally {
+            await journal.delete();
+          }
+        });
+
+        it("a journal marked as AI Text: pins linked to it start ticked", async function () {
+          const marked = await JournalEntry.create({
+            name: "Quench AI Journal",
+            flags: { "carl-rpg": { aiText: true } },
+          });
+          const plain = await JournalEntry.create({ name: "Quench Plain Journal" });
+          try {
+            // Made without its settings (Foundry's dialog, a macro).
+            const fresh = memoryNote({ entryId: marked.id });
+            applyAiJournalDefault(fresh, { entryId: marked.id });
+            assert.isTrue(isAiPin(fresh));
+            assert.equal(fresh.texture.src, AI_TOOLTIP_ICON, "the book traded for the AI icon");
+            const door = memoryNote({ entryId: marked.id, texture: { src: "icons/svg/door.svg" } });
+            applyAiJournalDefault(door, { entryId: marked.id });
+            assert.isTrue(isAiPin(door));
+            assert.equal(door.texture.src, "icons/svg/door.svg", "a picked icon stays");
+            const unticked = memoryNote({
+              entryId: marked.id,
+              flags: { "carl-rpg": { aiTooltip: false } },
+            });
+            applyAiJournalDefault(unticked, {
+              entryId: marked.id,
+              flags: { "carl-rpg": { aiTooltip: false } },
+            });
+            assert.isFalse(isAiPin(unticked), "unticked by hand stays unticked");
+            const other = memoryNote({ entryId: plain.id });
+            applyAiJournalDefault(other, { entryId: plain.id });
+            assert.isFalse(isAiPin(other));
+
+            // In a pin's settings: the journal list and icon list, as
+            // Foundry lays them out.
+            const settings = (entryId) => {
+              const form = document.createElement("form");
+              const entry = document.createElement("select");
+              entry.name = "entryId";
+              for (const id of ["", marked.id, plain.id]) entry.append(new Option(id, id));
+              entry.value = entryId;
+              const group = document.createElement("div");
+              group.className = "form-group";
+              const icon = document.createElement("select");
+              icon.name = "icon.selected";
+              for (const src of [BOOK_ICON, AI_TOOLTIP_ICON]) icon.append(new Option(src, src));
+              icon.value = BOOK_ICON;
+              group.append(icon);
+              form.append(entry, group);
+              return { form, entry, icon };
+            };
+            const boxIn = (form) => form.querySelector('[name="flags.carl-rpg.aiTooltip"]');
+
+            // A new pin dropped from the marked journal.
+            const dropped = settings(marked.id);
+            addAiTooltipField(
+              {
+                id: "quench-new",
+                form: dropped.form,
+                document: memoryNote({ entryId: marked.id }),
+              },
+              dropped.form,
+            );
+            assert.isTrue(boxIn(dropped.form).checked, "a new pin from it starts ticked");
+            assert.equal(dropped.icon.value, AI_TOOLTIP_ICON);
+
+            // An existing plain pin: only picking the marked journal ticks it.
+            const existing = settings(plain.id);
+            const saved = { id: "quench-pin", collection: { has: () => true } };
+            addAiTooltipField(
+              {
+                id: "quench-old",
+                form: existing.form,
+                document: saved,
+                _preview: memoryNote({ entryId: plain.id }),
+              },
+              existing.form,
+            );
+            assert.isFalse(
+              boxIn(existing.form).checked,
+              "an existing pin isn't changed on opening",
+            );
+            existing.entry.value = marked.id;
+            existing.entry.dispatchEvent(new Event("change"));
+            assert.isTrue(boxIn(existing.form).checked, "picking the marked journal ticks it");
+            assert.equal(existing.icon.value, AI_TOOLTIP_ICON);
+            boxIn(existing.form).checked = false;
+            boxIn(existing.form).dispatchEvent(new Event("change"));
+            existing.entry.value = plain.id;
+            existing.entry.dispatchEvent(new Event("change"));
+            assert.isFalse(boxIn(existing.form).checked, "an unmarked journal leaves it alone");
+          } finally {
+            await marked.delete();
+            await plain.delete();
           }
         });
       });
