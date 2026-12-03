@@ -35,7 +35,7 @@ import {
   findSkillLikeItem,
   learnSkillLike,
 } from "./race-class-grants.mjs";
-import { skillRankCap, unlockedTiers } from "./modifiers.mjs";
+import { sameSkillName, skillRankCap, unlockedTiers } from "./modifiers.mjs";
 import { buildConditionEntry, changeConditions, conditionOps } from "./conditions.mjs";
 import { durationSeconds } from "./expiry.mjs";
 import { buildScrollCast } from "./scroll-cast.mjs";
@@ -49,6 +49,8 @@ import { refuseOutsideHotlist } from "./hotlist.mjs";
 import { isInCombat, noteUndo, takeAction } from "./actions.mjs";
 import { esc } from "./html.mjs";
 import { fightStamp } from "./fights.mjs";
+import { earlyUseNote, passCooldown, startCooldown } from "./cooldowns.mjs";
+import { isInherentCopy } from "./inherent-copy.mjs";
 
 /** Every Injury a "mends all Injuries" potion ends (Table 11). */
 const ALL_INJURIES = ["minorInjury", "majorInjury", "longTermMinorInjury", "longTermMajorInjury"];
@@ -182,7 +184,7 @@ async function chooseRecipient(item, actor, target) {
 /** "Choose a Skill and gain 3 Ranks in it" - pick one of the recipient's own. */
 async function chooseSkill(recipient, item) {
   const owned = recipient.items
-    .filter((i) => i.type === "skill" || i.type === "spell")
+    .filter((i) => (i.type === "skill" || i.type === "spell") && !isInherentCopy(i))
     .sort((a, b) => a.name.localeCompare(b.name));
   const options = owned
     .map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`)
@@ -238,14 +240,20 @@ export async function useConsumable(actor, item, { skipDialog = false } = {}) {
     const actionKind = kind === "scroll" && (await scrollIsAttack(item)) ? "attack" : "other";
     const label = game.i18n.format("CARLRPG.Actions.Label.UseItem", { item: item.name });
     return await takeAction(actor, actionKind, label, async (ctx) => {
-      if (kind === "scroll") return await useScroll(actor, item, { skipDialog, within: ctx });
-      if (kind === "spellbook") {
+      // Its cooldown (issue #33 - helpers/cooldowns.mjs): asked about before
+      // it's used; started after (gone with the last one used).
+      const cooldown = await passCooldown(item);
+      if (!cooldown.ok) return null;
+      let used;
+      if (kind === "scroll") used = await useScroll(actor, item, { skipDialog, within: ctx });
+      else if (kind === "spellbook") {
         // A Spell learned can't simply be unlearned: no undo (helpers/action-undo.mjs).
-        const learned = await readSpellbook(actor, item, { skipDialog });
-        if (learned) noteUndo(actor, { t: "blocked", reason: "Learned" });
-        return learned;
-      }
-      return await drinkOrUse(actor, item, { skipDialog });
+        used = await readSpellbook(actor, item, { skipDialog });
+        if (used) noteUndo(actor, { t: "blocked", reason: "Learned" });
+      } else used = await drinkOrUse(actor, item, { skipDialog });
+      if (used) await startCooldown(item);
+      if (used && cooldown.early) await noteEarlyUse(used);
+      return used;
     });
   } finally {
     inUse.delete(item.uuid);
@@ -256,6 +264,18 @@ export async function useConsumable(actor, item, { skipDialog = false } = {}) {
 async function scrollIsAttack(item) {
   const { source } = await resolveConsumableSpell(item);
   return !!source?.system.castingKeywords?.includes("attack");
+}
+
+/**
+ * "Used before cooldown." on a used consumable's card (ruling Q3), under
+ * its header - its card was made before the use was known to be early.
+ * @param {ChatMessage|*} message
+ */
+async function noteEarlyUse(message) {
+  if (!(message instanceof ChatMessage) || !message.isOwner) return;
+  const content = String(message.content ?? "");
+  if (!content.includes("</header>")) return;
+  await message.update({ content: content.replace("</header>", `</header>${earlyUseNote()}`) });
 }
 
 // Items being used on this client right now (by uuid).
@@ -693,6 +713,20 @@ async function runConsumableEffects(recipient, effects, { itemName, isPotion, dr
   return lines;
 }
 
+/**
+ * Learning a Spell that an item has switched on: the item's copy goes
+ * (inherent-copy.mjs) - the actor knows it now, and two would share one
+ * Skill entry.
+ * @param {Actor} actor
+ * @param {string} name
+ */
+async function dropInherentCopies(actor, name) {
+  const ids = actor.items
+    .filter((i) => isInherentCopy(i) && sameSkillName(i.name, name))
+    .map((i) => i.id);
+  if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+}
+
 /** Whether the actor's own copy of this Skill is already at its ceiling. */
 function skillAtCap(actor, skillName) {
   const owned = findOwnedSkillLike(actor, skillName);
@@ -733,6 +767,7 @@ async function raiseSkill(actor, skillName, value) {
     };
   }
   const rank = Math.min(cap, value);
+  await dropInherentCopies(actor, skillName);
   const created = await learnSkillLike(actor, skillName, rank);
   return {
     line: game.i18n.format("CARLRPG.Consumable.Result.Skill", {
@@ -768,6 +803,7 @@ export async function learnSpell(actor, source, rank) {
     await owned.update({ "system.rank": rank });
     return { line: game.i18n.format("CARLRPG.Consumable.Result.SpellRaised", data), changed: true };
   }
+  await dropInherentCopies(actor, source.name);
   await actor.createEmbeddedDocuments("Item", [cleanSkillLikeCopy(source, rank)]);
   return { line: game.i18n.format("CARLRPG.Consumable.Result.SpellLearned", data), changed: true };
 }

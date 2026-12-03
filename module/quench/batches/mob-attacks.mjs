@@ -292,14 +292,14 @@ export default function register(quench) {
         const rerendered = (sheet, check, message) =>
           waitFor(() => sheet.rendered && check(sheet.element), { message });
 
-        it("tabs: Combat, Inventory, Boons, Debuffs, Notes - no Skills tab", async function () {
+        it("tabs: Combat, Inventory, Benefits, Debuffs, Notes - no Skills tab", async function () {
           const sheet = await open();
           const labels = [...sheet.element.querySelectorAll("nav [data-tab]")].map((el) =>
             el.textContent.trim(),
           );
           assert.deepEqual(
             labels,
-            ["Combat", "Inventory", "Boons", "Debuffs", "Notes"].map((k) =>
+            ["Combat", "Inventory", "Benefits", "Debuffs", "Notes"].map((k) =>
               game.i18n.localize(`CARLRPG.Tab.${k}`),
             ),
           );

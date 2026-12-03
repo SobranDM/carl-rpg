@@ -8,7 +8,6 @@
     "description": "<p>Permanent. Choose a Skill and gain 1 Rank in it.</p><p><em>Each crawler may only consume two Skill potions during the entirety of their short life.</em></p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "potion",

@@ -266,6 +266,20 @@
       }
     }
 
+    // GM only: the label takes the room, the checkbox sits on the right
+    // like the inputs above it.
+    // (As specific as .carl-crawler-box's label width, which it overrides.)
+    .carl-crawler-box .carl-sheet-line.carl-hide-achievements {
+      > span:first-child {
+        flex: 1 1 auto;
+      }
+
+      input[type="checkbox"] {
+        flex: 0 0 auto;
+        margin: 0 0 0 auto;
+      }
+    }
+
     // Tier and Size side by side.
     .carl-personal-space-fields {
       gap: $padding-md;
@@ -386,9 +400,13 @@
       font-size: 12px;
     }
 
+    .carl-deity-notes-label {
+      display: block;
+      margin-top: 6px;
+    }
+
     prose-mirror {
-      min-height: 70px;
-      margin-top: 4px;
+      min-height: 40px;
     }
   }
 
@@ -412,6 +430,12 @@
     flex: 1 1 10em;
     min-width: 8em;
     font-weight: 700;
+  }
+
+  // Sized to their longest choice ("Not worshipping", "2nd offense ...").
+  .carl-deity-select {
+    flex: 0 0 auto;
+    width: auto;
   }
 
   .carl-deity-tithe {
@@ -483,6 +507,11 @@
 
   .carl-deity-benefits,
   .carl-perks {
+    // Room for "+ New Benefit" on one line; the rows match the header.
+    .item-controls {
+      flex-basis: 130px;
+    }
+
     .carl-benefit-unreached {
       opacity: 0.5;
     }

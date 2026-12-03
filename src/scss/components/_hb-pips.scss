@@ -59,7 +59,10 @@
     font-weight: bold;
   }
 
+  // The label right beside its box, not spread across the row.
   .carl-hb-edit {
+    display: flex;
+    align-items: center;
     gap: 4px;
     font-size: 11px;
     opacity: 0.8;

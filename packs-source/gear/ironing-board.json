@@ -8,7 +8,6 @@
     "description": "<p>A folding ironing board, swung two-handed. The cover is scorched in the shape of a shirt. Its Attacks use the Quarterstaff Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Quarterstaff",
     "slots": [

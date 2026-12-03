@@ -31,7 +31,7 @@ import { actorFromUuid, resolveCombatantFor } from "../helpers/token-resolution.
 import { updateCardMessage } from "../helpers/chat-socket.mjs";
 import { vehicleSeatOf } from "../helpers/vehicle-state.mjs";
 import { cardFight, fightHelpers } from "./check-revision.mjs";
-import { fightStamp } from "../helpers/fights.mjs";
+import { fightStamp, fightStillOn } from "../helpers/fights.mjs";
 
 const SCOPE = "carl-rpg";
 const GREAT_EVADE = ["criticalHit", "amazingSuccess"];
@@ -85,6 +85,41 @@ export function rowInjury(row) {
   if (degree === "majorFail") return "minorInjury";
   if (degree === "criticalFail") return "majorInjury";
   return null;
+}
+
+/**
+ * Whether a row's Injury is the fight's to add, not the row's button: its
+ * deciding Evade was rolled in a fight that is still on or still being
+ * ended (fights.mjs fightStillOn), and it isn't added yet. Once the fight's
+ * end is done it has marked the rows it added; a row it didn't (a fight
+ * ended before 0.8.6, or an Injury it couldn't add) gets its button back.
+ * @param {object} row
+ * @returns {boolean}
+ */
+export function rowInjuryFromFight(row) {
+  return !!(
+    rowInjury(row) &&
+    !row.injuryAdded &&
+    fightStillOn(decidingRowCheck(row)?.fight?.combatId)
+  );
+}
+
+/**
+ * The fight a row's Injury waits for: the started combat its deciding Evade
+ * was rolled in, while it lasts - its end adds the Injury
+ * (module/helpers/combat-injuries.mjs), so the row's button is hidden till
+ * then. Null with no Injury, one already added, or an Evade made outside a
+ * fight - the button is the only way then. Not round-bound like an
+ * Intervene (check-revision.mjs cardFight): the whole fight. (Ruled
+ * 2026-11-27.)
+ * @param {object} row
+ * @returns {Combat|null}
+ */
+export function rowInjuryFight(row) {
+  if (!rowInjury(row) || row.injuryAdded) return null;
+  const id = decidingRowCheck(row)?.fight?.combatId;
+  const combat = id ? game.combats.get(id) : null;
+  return combat?.started ? combat : null;
 }
 
 /**
@@ -339,8 +374,10 @@ export async function clearRowEvade(attack, rowId, checkId, which = "evade") {
 }
 
 /**
- * Add the injury a row's Evade called for (its band-aid icon) - never
- * automatic. The row is marked, so its Evade can't change after.
+ * Add the injury a row's Evade called for (its band-aid icon) - for an
+ * Evade made outside a fight; one made in a fight is added when it ends
+ * (rowInjuryFight). The row is marked, so its Evade can't change after,
+ * and the fight's end doesn't add it again.
  * @param {ChatMessage} attack
  * @param {string} rowId
  * @returns {Promise<boolean>}
@@ -349,6 +386,8 @@ export async function addRowInjury(attack, rowId) {
   const row = rowAt(attack, rowId);
   const key = rowInjury(row);
   if (!key || row.injuryAdded) return false;
+  // A fight's Evade: its end adds the Injury (rowInjuryFromFight).
+  if (rowInjuryFromFight(row)) return false;
   const target = await resolveRowTarget(row);
   if (!target) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Evade.NoActor"));

@@ -14,9 +14,10 @@
           <label class="resource-label">{{localize "CARLRPG.Item.Quantity"}}</label>
           <input type="text" class="carl-w-tiny" name="system.quantity" value="{{system.quantity}}" data-dtype="Number" />
         </div>
+        {{!-- Used again only after this (module/helpers/cooldowns.mjs). --}}
         <div>
-          <label class="resource-label">{{localize "CARLRPG.Item.Weight"}}</label>
-          <input type="text" class="carl-w-tiny" name="system.weight" value="{{system.weight}}" data-dtype="Number" />
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.Item.CooldownHint'}}">{{localize "CARLRPG.Cooldown.Label"}}</label>
+          <input type="text" class="carl-w-medium" name="system.cooldown" value="{{system.cooldown}}" />
         </div>
         {{#unless gear.isConsumable}}
         <label class="carl-check-field">
@@ -33,6 +34,20 @@
             {{#each weaponSkillNames as |name|}}<option value="{{name}}"></option>{{/each}}
           </datalist>
         </div>
+        {{#unless gear.isConsumable}}
+        {{!-- A light source (p.69): feet of bright light, then dim past it.
+              Held in a hand, it lights its holder's tokens (module/helpers/
+              held-light.mjs). --}}
+        <div class="carl-light-field">
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.Light.GearHint'}}">{{localize "CARLRPG.Light.Label"}}</label>
+          <span class="carl-inline-fields">
+            <input type="text" class="carl-w-tiny" name="system.light.bright" value="{{system.light.bright}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Bright'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Bright"}}</span>
+            <input type="text" class="carl-w-tiny" name="system.light.dim" value="{{system.light.dim}}" data-dtype="Number" aria-label="{{localize 'CARLRPG.Light.Dim'}}" />
+            <span class="carl-light-unit">{{localize "CARLRPG.Light.Dim"}}</span>
+          </span>
+        </div>
+        {{/unless}}
         {{#if (or gear.isWeapon system.armorPiercing)}}
         <label class="carl-check-field" data-tooltip="{{localize 'CARLRPG.ArmorPiercing.WeaponHint'}}">
           <input type="checkbox" name="system.armorPiercing" {{checked system.armorPiercing}} />
@@ -283,6 +298,33 @@
     </div>
     {{/if}}
 
+    {{!-- Its one Inherent Spell (module/helpers/inherent-spells.mjs). --}}
+    {{#if gear.showInherent}}
+    <div class="carl-item-group carl-inherent-spell">
+      <span class="carl-item-group-title" data-tooltip="{{localize 'CARLRPG.InherentSpell.Hint'}}">{{localize "CARLRPG.InherentSpell.Label"}}
+        <span class="carl-item-group-summary">{{localize "CARLRPG.ItemSheet.WhileHeld"}}</span>
+        <a class="carl-item-group-remove" data-action="removeInherent" data-tooltip-text="{{localize 'CARLRPG.InherentSpell.Remove'}}"><i class="fas fa-times"></i></a></span>
+      <div class="carl-field-grid">
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.InherentSpell.Spell"}}</label>
+          <input type="text" class="carl-w-medium" name="system.inherentSpell.name" value="{{system.inherentSpell.name}}" list="carl-inherent-spells-{{item.id}}"
+            placeholder="{{localize 'CARLRPG.InherentSpell.SpellPlaceholder'}}" />
+          <datalist id="carl-inherent-spells-{{item.id}}">
+            {{#each spellNames as |name|}}<option value="{{name}}"></option>{{/each}}
+          </datalist>
+        </div>
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.InherentSpell.Rank"}}</label>
+          <input type="text" class="carl-w-tiny" name="system.inherentSpell.rank" value="{{system.inherentSpell.rank}}" data-dtype="Number" />
+        </div>
+        <div>
+          <label class="resource-label" data-tooltip="{{localize 'CARLRPG.InherentSpell.CooldownHint'}}">{{localize "CARLRPG.InherentSpell.Cooldown"}}</label>
+          <input type="text" class="carl-w-medium" name="system.inherentSpell.cooldown" value="{{system.inherentSpell.cooldown}}" placeholder="{{gear.inherentCooldownPlaceholder}}" />
+        </div>
+      </div>
+    </div>
+    {{/if}}
+
     {{#if gear.addBar}}
     <div class="carl-add-bar">
       <span class="carl-add-bar-label">{{localize "CARLRPG.ItemSheet.AddBar"}}</span>
@@ -298,6 +340,10 @@
       <button type="button" data-action="revealPart" data-reveal="consumable">
         <i class="fas fa-plus"></i> {{localize "CARLRPG.ItemSheet.ConsumableUse"}}</button>
       {{/unless}}
+      {{#if gear.offerInherent}}
+      <button type="button" data-action="revealPart" data-reveal="inherent">
+        <i class="fas fa-plus"></i> {{localize "CARLRPG.InherentSpell.Label"}}</button>
+      {{/if}}
     </div>
     {{/if}}
   </div>

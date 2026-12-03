@@ -98,6 +98,21 @@
         number (a Spell Rank, a size class) - sets the Difficulty above. --}}
   {{{opposedHtml}}}
   {{/if}}
+  {{#if evadeModeChoices}}
+  {{!-- A Mob Attack (CarlDice.rollMobAttack): Advantage or Disadvantage on
+        the target's Evade against it, set from the Attack
+        (helpers/evade-mode.mjs) - a pre-ticked row in their Evade dialog. --}}
+  <div class="form-group carl-dialog-evade-mode">
+    <label data-tooltip="{{localize 'CARLRPG.MobAttack.EvadeModeHint'}}">{{localize "CARLRPG.MobAttack.EvadeMode"}}</label>
+    <div class="form-fields">
+      <select name="evadeMode">
+        {{#each evadeModeChoices as |opt|}}
+        <option value="{{opt.value}}" {{#if opt.selected}}selected{{/if}}>{{opt.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+  </div>
+  {{/if}}
   {{#if areaTargets.length}}
   {{!-- Area Attack (p.83): one roll, damage to everyone in the area; Splash
         targets take half. Pre-ticked when the Skill/Spell/Attack reads as an
@@ -133,6 +148,11 @@
   {{!-- Active Debuffs that change this roll (module/helpers/debuff-effects.mjs),
         pre-ticked per row.defaultOn - untick one the fiction says doesn't
         apply (e.g. Blinded on a Check that doesn't need sight). --}}
+  {{#if sizeNote}}
+  {{!-- Size (p.85): targets whose sizes don't all give the same Advantage
+        or Disadvantage give none (ruled 2026-11-27) - say why. --}}
+  <p class="carl-dialog-hint carl-dialog-size-note"><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i> {{sizeNote}}</p>
+  {{/if}}
   {{#if debuffRows.length}}
   <div class="form-group carl-dialog-conditions carl-dialog-debuffs">
     <label>{{localize "CARLRPG.Dialog.Debuffs"}}</label>

@@ -81,6 +81,28 @@ The GM starts a session with **Open Loot** in the Toolbox. Everyone watches, one
 
 ![Opening loot boxes together](images/opening-session.png)
 
+## Treasure Chests
+
+A Treasure Chest is loot the party finds in the world: a chest in a dungeon room, or the stash on a body. Unlike a loot box, it isn't bonded to one crawler. The party opens it together and shares it out.
+
+Make one in the Actors sidebar as a **Treasure Chest**, then drag it onto the map.
+
+### Filling a Chest (GM)
+
+- Set its **Tier**, **Theme** and **Size**. Size is how many boxes' worth it holds.
+- **Prepare Contents** rolls it in the Loot Forge, ready to change before you save.
+- Magic items come out finished, aimed at your party: a Skill bonus goes to a Skill someone in the party has, and a percentage Stat is worked out from the party's average.
+- You can change any of it in the Forge, or drop items onto the chest to add them.
+- Players can't see what's in a closed chest.
+
+### Opening and Sharing
+
+- Anyone who can see the chest can **Open** it. Everyone sees what was inside on the chat card.
+- Players take items with **Take**, or by dragging them onto their sheet. Items arrive exactly as the GM made them, so give each one to whoever it suits best.
+- The gold stays in the chest. **Take Gold** takes some of it. **Split Evenly** shares it between the crawlers you pick, and what doesn't divide stays in the chest.
+- The GM can change how much gold is left in an open chest.
+- Once a chest is empty, the GM can **Close Chest** to fill it again. Any gold left in it stays.
+
 ## Using Your Own Tables
 
 You can change what boxes hold by making your own copy of a box table, with exactly the same name. The system uses yours instead of its own. The easiest way is to import the system's table from the **Roll Tables** compendium and edit your copy.

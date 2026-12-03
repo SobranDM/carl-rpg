@@ -155,6 +155,14 @@
         "CheckMove": "(base Move {move} ft, Step {step} ft were typed in by hand: check they don't already include what these now add)",
         "ItemsDirectory": "Items directory"
       },
+      "InherentSpells": {
+        "Title": "Inherent Spells",
+        "Body": "Gear now has an Inherent Spell field, cast from the From Items list under Spells while the item is worn or held. These rolled magic items had theirs filled in from what the Loot Generator rolled (nothing else on them changed):"
+      },
+      "HeldLight": {
+        "Title": "Torches and Lanterns Give Light",
+        "Body": "A held Torch or Lantern now lights its holder's token, and so does the Torch Spell while it's switched on. These copies were given the compendium's Light (and the Torch Spell its Switched On and Off box); nothing else on them changed:"
+      },
       "OpposedStats": {
         "Title": "Skills and Spells that are Opposed",
         "Body": "These Skills and Spells are Opposed in the book (\"Make an Int-Opposed Skill Check\"), so a Check with them now opens Opposed against a targeted creature. Each copy below was given the Stat it's Opposed by (nothing else on it changed):"
@@ -189,7 +197,7 @@
       },
       "DeityTier": {
         "Title": "Deity Tiers filled in",
-        "Body": "Characters now have a church Tier in their Deity block, and a Boon tagged with a Tier only applies at or below it. These Characters had no Tier yet, so each was given the highest Tier among its Boons, to keep them working. Check them on the Benefits tab:",
+        "Body": "Characters now have a church Tier in their Deity block, and a Benefit tagged with a Tier only applies at or below it. These Characters had no Tier yet, so each was given the highest Tier among its Benefits, to keep them working. Check them on the Benefits tab:",
         "Line": "{name}: {tier}"
       },
       "AiText": {
@@ -449,6 +457,7 @@
       "NoClassOrRace": "Pets don't have a Class or Race.",
       "Owner": "Crawler",
       "NoOwner": "None",
+      "MissingOwner": "Missing crawler",
       "OpenOwner": "Open the crawler's sheet",
       "NoOwnerSet": "No crawler",
       "SetInDetails": "Set its crawler on the Details tab.",
@@ -539,26 +548,49 @@
       }
     },
     "Stat": {
-      "Str": { "long": "Strength", "abbr": "STR" },
-      "Dex": { "long": "Dexterity", "abbr": "DEX" },
-      "Con": { "long": "Constitution", "abbr": "CON" },
-      "Int": { "long": "Intelligence", "abbr": "INT" },
-      "Cha": { "long": "Charisma", "abbr": "CHA" }
+      "Str": {
+        "long": "Strength",
+        "abbr": "STR"
+      },
+      "Dex": {
+        "long": "Dexterity",
+        "abbr": "DEX"
+      },
+      "Con": {
+        "long": "Constitution",
+        "abbr": "CON"
+      },
+      "Int": {
+        "long": "Intelligence",
+        "abbr": "INT"
+      },
+      "Cha": {
+        "long": "Charisma",
+        "abbr": "CHA"
+      }
     },
     "SheetLabels": {
       "Box": "CarlRPG Box Sheet",
       "Achievement": "CarlRPG Achievement Sheet",
       "Actor": "CarlRPG Actor Sheet",
       "Item": "CarlRPG Item Sheet",
-      "LootBox": "CarlRPG Loot Box Sheet"
+      "LootBox": "CarlRPG Treasure Chest Sheet"
     },
     "AiText": {
       "Label": "AI Text",
       "Badge": "AI",
       "Setting": {
-        "Name": "Show AI Text on Token Hover",
-        "Hint": "When anyone hovers over a Mob's token, show its AI Text beside it."
+        "Name": "Show AI Text on Hover",
+        "Hint": "When anyone hovers over a Mob's token or an AI Tooltip map pin, show its AI Text beside it. AI Tooltip pins show to everyone only while this is on."
       }
+    },
+    "AiTooltip": {
+      "Field": "AI Tooltip",
+      "Hint": "Hovering this pin shows its journal page's text as AI Text, to everyone - the page needn't be shared. Players see the tooltip, not the pin's label.",
+      "Tool": "Create AI Tooltip",
+      "Icon": "AI Tooltip",
+      "MarkJournal": "Mark as AI Text",
+      "UnmarkJournal": "Unmark AI Text"
     },
     "Tab": {
       "Main": "Main",
@@ -576,7 +608,6 @@
       "Notes": "Notes",
       "Vehicle": "Vehicle",
       "Cargo": "Cargo",
-      "Boons": "Boons",
       "Benefits": "Benefits",
       "Conditions": "Conditions",
       "Defenses": "Defenses",
@@ -694,7 +725,9 @@
       "RealWorldTimer": "Real-World Play Timer",
       "StartTimer": "Start Timer",
       "StopTimer": "Stop Timer",
-      "ResolveTwoHour": "Resolve 2-Hour Tick (+1 Level)",
+      "TimerHint": "Real-world play time: every 2 hours of it is a 2-Hour Tick.",
+      "ResolveTwoHour": "Resolve 2-Hour Tick",
+      "ResolveTwoHourHint": "Pick who was playing: each gains 1 Level, and their marked Skills at Rank 4 or lower roll Advancement Checks. Then stops and resets the timer.",
       "ResolveTwoHourTitle": "Resolve 2-Hour Tick",
       "ResolveTwoHourPickerPrompt": "Choose who is eligible. Each gains 1 Level and their marked Skills at Rank 4 or lower roll Advancement Checks.",
       "TwoHourResultsTitle": "2-Hour Tick Results",
@@ -717,9 +750,9 @@
         "Boxes": "Fan Box for high performers (one per Floor); a Benefactor Box if they have a Sponsor (once per Floor).",
         "RaceClass": "Race/Class end-of-floor features, e.g. Human's or Hobgoblin's extra Advancement Check with Advantage.",
         "Collapse": "Floor {floor}'s collapse timer is running: {days} days (30-hour days). Announce it.",
-        "CollapseCustom": "Floor {floor} has no collapse timer: set one with the GM Toolbox's Collapse Timer, and announce it."
+        "CollapseCustom": "Floor {floor} has no collapse timer: set one with the GM Toolbox's Collapse button, and announce it."
       },
-      "BossKilled": "Boss Killed",
+      "BossKilled": "Boss Kill",
       "BossKilledHint": "Award Levels for a Boss kill by its tier (p.170), and a Boss Box (p.22).",
       "GiveBossBox": "Give each a Boss Box of its tier (p.22)",
       "BossKilledTitle": "Boss Killed",
@@ -753,6 +786,7 @@
       "Rest": {
         "Title": "Rest",
         "Button": "Rest",
+        "Hint": "A Short, Long or Full Day's Rest for the characters you pick (p.94), optionally moving the world clock forward.",
         "ShortTitle": "Short Rest",
         "LongTitle": "Long Rest",
         "FullDayTitle": "Full Day's Rest",
@@ -795,6 +829,7 @@
       "NewSceneHint": "Start a new scene: every \"Once per scene\" cooldown ends, for every actor.",
       "NewSceneDone": "New scene: \"Once per scene\" cooldowns are cleared.",
       "Grind": "Grind",
+      "GrindHint": "Hours spent grinding a Skill toward its next Rank, for the characters you pick.",
       "GrindTitle": "Grinding",
       "GrindPickerPrompt": "Who's grinding? Everyone picked grinds the same hours, each on a Skill of their own.",
       "GrindHours": "Hours Grinding",
@@ -810,7 +845,34 @@
       "LootItemType": "Item Type: {name}",
       "LootMundane": "Mundane item - no enchantment rolls.",
       "LootSomethingUnique": "Something Unique ({multiplier}× power): {result}",
-      "LootXValues": "X Values: {values}"
+      "LootXValues": "X Values: {values}",
+      "CrawlerKill": {
+        "Button": "Crawler Kill",
+        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170), and maybe a Savage Box (p.88).",
+        "Title": "Crawler Killed",
+        "Subtitle": "{killer} killed {victim}",
+        "Rule": "The killer rolls 1d6 for Levels. If they're a lower Level than the victim, add the difference (15 Levels at most). If they're the same Level or higher, subtract it (1 Level at least). (p.170)",
+        "Killer": "Killer",
+        "Victim": "Victim",
+        "ActorOption": "{name} (Level {level})",
+        "SameCrawler": "The killer and the victim have to be different crawlers.",
+        "GiveSavageBox": "Also give a Savage Box",
+        "SavageTier": "Savage Box tier",
+        "SavageHint": "The book gives a Savage Box for a crawler's first kill, and for maiming another crawler: Silver, or Gold if the victim was in the top ten. (p.88)",
+        "SavageBoxName": "{tier} Savage Box",
+        "Confirm": "Roll 1d6",
+        "Rolled": "Rolled 1d6: {roll}.",
+        "SameLevel": "Same Level as the victim: the roll stands.",
+        "LowerKiller": "Level {killer} killed Level {victim}: +{difference} for being lower.",
+        "HigherKiller": "Level {killer} killed Level {victim}: -{difference} for being higher.",
+        "Capped": "Capped at 15 Levels for one kill.",
+        "Floored": "Raised to the minimum of 1 Level.",
+        "OtherVictim": "Someone else (enter their Level)",
+        "VictimName": "Victim's Name",
+        "VictimNamePlaceholder": "Optional",
+        "VictimLevel": "Victim's Level",
+        "UnnamedVictim": "a Level {level} crawler"
+      }
     },
     "Actor": {
       "HealthBar": "Health Bar",
@@ -947,13 +1009,13 @@
       "AttackType": "Attack Type",
       "HandToHand": "Hand-to-Hand",
       "HandToHandHint": "A hand-to-hand Combat Skill (p.179): needs no weapon. One with No Damage Effects (Unarmed Combat) drops off the Combat tab's Attacks once another of these outranks it.",
-      "NoWeapon": "Needs no weapon",
+      "NoWeapon": "Needs No Weapon",
       "NoWeaponHint": "This Attack needs no weapon in hand or in the Hotlist: Improvised Weapons (p.178) and natural attacks like Bite. Hand-to-Hand Skills need none either.",
       "NoDamageEffects": "No Damage Effects",
       "NoDamageEffectsHint": "This Attack can't choose a Damage Effect (Unarmed Combat, p.179). A Hand-to-Hand one drops off the Combat tab's Attacks once another Hand-to-Hand Skill outranks it.",
-      "CommandsPets": "Commands pets",
+      "CommandsPets": "Commands Pets",
       "CommandsPetsHint": "Command Pet rolls this Skill (Animal Handling, p.232); with several, the highest Rank. With none, it rolls Animal Handling, untrained if the crawler hasn't got it.",
-      "Mounted": "Mounted weapon",
+      "Mounted": "Mounted Weapon",
       "MountedHint": "A mounted-only weapon (Lance): a vehicle's driver attacks with it without the driving Disadvantage (p.72).",
       "Range": "Range",
       "AiFavor": "AI Favor",
@@ -962,6 +1024,7 @@
       "EditDetails": "Edit Skill / Add Ranks"
     },
     "Spell": {
+      "CastAtRank": "Cast at Rank {rank}",
       "ManaCost": "Mana Cost",
       "Range": "Range",
       "Duration": "Duration",
@@ -972,6 +1035,8 @@
       "EditDetails": "Edit Spell / Add Ranks",
       "ShieldSlots": "Shield slots",
       "ShieldSlotsHint": "The extra Health Bar slots this Spell grants while it's switched on (a Shield-type Spell). 0: none.",
+      "IsToggled": "Switched On and Off",
+      "IsToggledHint": "Casting this Spell switches it on or off, rather than rolling for it (Torch, a Shield). Its Light and Shield slots only count while it's on.",
       "ShieldSlotsTierHint": "From this Rank on (0: unchanged)."
     },
     "DamageEffect": {
@@ -984,9 +1049,9 @@
     },
     "Item": {
       "Quantity": "Quantity",
-      "Weight": "Weight",
       "Equipped": "Equipped",
-      "Changes": "Bonuses"
+      "Changes": "Bonuses",
+      "CooldownHint": "How long before it can be used again, once rolled to chat or used (\"Once per day\", \"1 hour\"). Using it sooner asks first and is noted on its card."
     },
     "Feature": {
       "Tier": "Tier"
@@ -1005,7 +1070,7 @@
     },
     "SkillChoice": {
       "Legend": "Skill of Your Choice Grants",
-      "Hint": "\"+X in a [category] Skill of your choice\" - authored here without a fixed target; the owner picks a real Skill below, which materializes a permanent Change on this item.",
+      "Hint": "For \"+X to a [category] Skill of your choice\": type the kind of Skill and the bonus. Once a crawler has this, they pick the Skill here, and it becomes a Bonus on this item.",
       "Category": "Category Hint",
       "CategoryPlaceholder": "e.g. crafting, Weapon, Reach Weapon",
       "Amount": "Amount",
@@ -1053,6 +1118,7 @@
       "Suspended": "Worship benefits are lost until the missed offering is made or the penance is paid (pp.163, 312).",
       "TierBenefits": "Church Benefits",
       "NoTierBenefits": "Add Benefits with a Tier for the deity's Acolyte, Devotee and Zealot benefits.",
+      "Notes": "Notes",
       "TierNotReached": "Your church Tier is below this benefit's Tier, so it doesn't apply.",
       "BenefitSuspended": "Worship is suspended, so this benefit doesn't apply.",
       "BoonNotAvailable": "No Boon is due: it takes five consecutive days of worship, a church Tier, and no missed offering, Shunning or Fall from Grace.",
@@ -1067,6 +1133,7 @@
       "Rank5": "Rank 5",
       "Rank10": "Rank 10",
       "Rank15": "Rank 15",
+      "NoSpells": "No Spells. Drop one here, or use + New Spell.",
       "Marked": "Marked",
       "AdvancementGate": "Advancement Gate",
       "BaseDamage": "Base Damage",
@@ -1133,7 +1200,9 @@
       "Label": "Label",
       "Stacks": "Stacks",
       "Remaining": "Remaining",
-      "Source": "Source"
+      "Source": "Source",
+      "Remove": "Remove this Condition",
+      "Empty": "No Conditions. Add one above, or they arrive from Debuffs and Buffs."
     },
     "Bonus": {
       "Add": "Add Bonus",
@@ -1198,7 +1267,7 @@
         "Rolling": "Rolling it",
         "Damage": "Damage",
         "Healing": "Healing",
-        "Debuffs": "On-hit Debuffs",
+        "Debuffs": "On-Hit Debuffs",
         "Upgrades": "Upgrades",
         "Bonuses": "Bonuses"
       },
@@ -1232,7 +1301,7 @@
       "MarkedHint": "Marked for an Advancement Check",
       "WhileHeld": "while held or worn",
       "AlsoBar": "Also:",
-      "ConsumableUse": "Consumable use",
+      "ConsumableUse": "Consumable Use",
       "WeaponChip": "Weapon · {skill}",
       "KindChip": {
         "potion": "Potion",
@@ -1259,11 +1328,15 @@
       "feet": "Feet",
       "accessory": "Accessory"
     },
-    "AccessoryKind": { "other": "Other", "belt": "Belt", "cape": "Cape" },
+    "AccessoryKind": {
+      "other": "Other",
+      "belt": "Belt",
+      "cape": "Cape"
+    },
     "Gear": {
       "WornOn": "Worn on",
       "AnySlot": "Any slot",
-      "TwoHanded": "Two-handed",
+      "TwoHanded": "Two-Handed",
       "TwoHandedHint": "\"Limitation: Two-Handed\": held in both hands, so nothing else can be held (p.98).",
       "AccessoryKind": "Kind",
       "HeldByWeapon": "A weapon is always held.",
@@ -1504,7 +1577,7 @@
       "ManaAmount": "Restore Mana",
       "ManaFull": "Full Mana",
       "Cures": "Cures",
-      "PermanentLabel": "Permanent boost",
+      "PermanentLabel": "Permanent Boost",
       "Permanent": {
         "none": "None",
         "stat": "Stat",
@@ -1785,6 +1858,40 @@
       "Active": "Active",
       "Ended": "{name}: {spell} has ended."
     },
+    "Inventory": {
+      "Empty": "Nothing carried. Drop items here, or use + New Item."
+    },
+    "InventoryFolder": {
+      "New": "New Folder",
+      "DefaultName": "New Folder",
+      "Name": "Folder Name",
+      "Save": "Save",
+      "Rename": "Rename Folder",
+      "Delete": "Delete Folder",
+      "DeleteConfirm": "Delete the folder <strong>{name}</strong>? Its items stay in the Inventory, out of any folder.",
+      "Expand": "Open folder",
+      "Collapse": "Close folder"
+    },
+    "EvadeMode": {
+      "Row": "{mob}'s Attack"
+    },
+    "InherentSpell": {
+      "Label": "Inherent Spell",
+      "Hint": "The one Spell this item holds (p.219-221), cast from the From Items list under Spells while it's worn or held: at this Rank, with no Mana.",
+      "Spell": "Spell",
+      "SpellPlaceholder": "Spell name",
+      "Remove": "Remove the Inherent Spell",
+      "TooltipLine": "Inherent Spell: {spell} (Rank {rank})",
+      "Rank": "Rank",
+      "Cooldown": "Cooldown",
+      "CooldownHint": "Added to the Spell's own cooldown when it's cast from this item; once per round or per scene works as a Skill's does. Blank: 2 hours per Rank.",
+      "CooldownDefault": "{hours} hours",
+      "FromItems": "From Items",
+      "FromItem": "From {item}",
+      "Cast": "Cast {spell} from {item}",
+      "NotWorn": "{item} has to be worn or held to cast its Spell.",
+      "KnownAlready": "You know {spell} yourself: switch on your own."
+    },
     "Cooldown": {
       "Label": "Cooldown",
       "Chip": {
@@ -1797,7 +1904,9 @@
       "AskTitle": "{name} is cooling down",
       "AskBody": "{name} is still cooling down ({left}). Use it anyway?",
       "UseAnyway": "Use anyway",
-      "UsedEarly": "Used before cooldown."
+      "UsedEarly": "Used before cooldown.",
+      "DeclaredEarly": "{name} was declared before its cooldown was over.",
+      "Ready": "{name}: {items} ready again."
     },
     "DamageType": {
       "Acid": "Acid",
@@ -1818,7 +1927,12 @@
       "None": "None",
       "Resist": "Resistant (half damage)",
       "Vulnerable": "Vulnerable (double damage)",
-      "Immune": "Immune (no damage, no secondary effects)"
+      "Immune": "Immune (no damage, no secondary effects)",
+      "Short": {
+        "Resist": "Resistant",
+        "Vulnerable": "Vulnerable",
+        "Immune": "Immune"
+      }
     },
     "ChangeMode": {
       "Add": "Add",
@@ -1887,26 +2001,74 @@
       "Floor": "Floor Boss"
     },
     "LootBox": {
-      "Tier": "Loot Box Tier",
-      "Crawlers": "Crawlers",
-      "Generate": "Generate Loot",
-      "Reroll": "Reroll",
+      "Tier": "Tier",
+      "Theme": "Theme",
+      "ThemePlaceholder": "None",
+      "ThemeHint": "A box theme, as in a box's title (Weapon, Goblin, Crafter's): its loot tables, and a Weapon theme's enchanted weapon.",
+      "Crawlers": "Size",
+      "CrawlersHint": "How many boxes' worth Prepare Contents rolls.",
+      "Party": "the party",
+      "Prepare": "Prepare Contents",
+      "PrepareTitle": "Prepare {name}",
+      "Open": "Open",
+      "OpenHint": "Open the chest: everyone sees what's inside, and the party can take it.",
+      "Closed": "This chest is closed.",
+      "ClosedGM": "Closed. Players can't see what's inside until it's opened.",
+      "EmptyClosedGM": "Empty. Click Prepare Contents to roll it for the party, or drop items here.",
+      "OpenedTitle": "{name} opened {chest}",
+      "MissingContents": "Something in {name} can't be found any more, so it stayed closed. Check its contents with Prepare Contents.",
+      "NotOpen": "Open the chest first.",
+      "TakeGold": "Take Gold",
+      "TakeGoldHint": "Put some of this gold on your Character.",
+      "TakeGoldPrompt": "How much gold does {name} take? ({gold} in the chest)",
+      "SplitGold": "Split Evenly",
+      "SplitGoldHint": "Share this gold evenly between the crawlers you pick. What doesn't divide stays in the chest.",
+      "SplitPrompt": "Split {gold} gold evenly between:",
+      "SplitConfirm": "Split",
+      "GoldTaken": "{actor} took {gold} gold from {box}.",
+      "GoldSplit": "{gold} gold from {box} was split between {names}: {share} each.",
+      "GoldLeft": "{gold} gold is left in the chest.",
+      "NoCharacterGold": "You have no assigned Character to take the gold.",
       "Take": "Take",
       "TakeHint": "Give this item to {name}. You can also drag it onto any sheet you own.",
       "View": "View item",
-      "Empty": "This box is empty.",
-      "EmptyGM": "Empty. Pick a tier and click Generate Loot, or drop items here.",
+      "Empty": "This chest is empty.",
+      "EmptyGM": "Empty. Drop items here to add them.",
       "Taken": "{actor} took {item} from {box}.",
-      "TakeFailed": "{item} couldn't be given out, so it stayed in the box.",
+      "TakeFailed": "{item} couldn't be given out, so it stayed in the chest.",
       "NoCharacter": "You have no assigned Character. Drag the item onto your sheet instead.",
       "NotYourActor": "You don't own {name}.",
       "NoGMOnline": "A GM needs to be online to hand out loot.",
-      "Bronze": { "Label": "Bronze" },
-      "Silver": { "Label": "Silver", "XValues": "+1 Skill Rank or +2 Stat" },
-      "Gold": { "Label": "Gold", "XValues": "+1–3 Skill Rank or +3–5 Stat" },
-      "Platinum": { "Label": "Platinum", "XValues": "+2–4 Skill Rank or +5% Stat" },
-      "Legendary": { "Label": "Legendary", "XValues": "+5 Skill Rank or +10% Stat" },
-      "Celestial": { "Label": "Celestial", "XValues": "+6 Skill Rank or +20% Stat" }
+      "GoldLabel": "gold",
+      "GoldHint": "The gold left in the chest. Only the GM can change it.",
+      "Close": "Close Chest",
+      "CloseHint": "Close this empty chest again, to prepare new contents and hide them. Any gold stays in it.",
+      "CloseNotEmpty": "Take everything out of the chest before closing it.",
+      "AlreadyOpened": "{name} has been opened since, so these contents weren't saved.",
+      "NoBoxes": "A loot box can't go in a Treasure Chest: boxes belong to a crawler. Use Give Box in the GM Toolbox instead.",
+      "Bronze": {
+        "Label": "Bronze"
+      },
+      "Silver": {
+        "Label": "Silver",
+        "XValues": "+1 Skill Rank or +2 Stat"
+      },
+      "Gold": {
+        "Label": "Gold",
+        "XValues": "+1–3 Skill Rank or +3–5 Stat"
+      },
+      "Platinum": {
+        "Label": "Platinum",
+        "XValues": "+2–4 Skill Rank or +5% Stat"
+      },
+      "Legendary": {
+        "Label": "Legendary",
+        "XValues": "+5 Skill Rank or +10% Stat"
+      },
+      "Celestial": {
+        "Label": "Celestial",
+        "XValues": "+6 Skill Rank or +20% Stat"
+      }
     },
     "Loot": {
       "Enchantment": {
@@ -2062,7 +2224,7 @@
       "CollapsedNotice": "System message: the floor has collapsed.",
       "Warning": "System message: less than 24 hours until the floor collapses! Get to a stairwell.",
       "Hint": "Time until this floor collapses (30-hour days). Drag to move it; double-click to put it back.",
-      "Button": "Collapse Timer",
+      "Button": "Collapse",
       "ButtonHint": "Set the time until this floor collapses, or stop the timer.",
       "DialogTitle": "Floor Collapse Timer",
       "DialogHint": "Time left before Floor {floor} collapses. A dungeon day is 30 hours.",
@@ -2191,7 +2353,29 @@
       "ActorGone": "The grinding character no longer exists.",
       "LevelTitle": "Level from Grinding",
       "LevelBody": "{name}'s grinding hours have reached their Level: they gain a Level (now Level {level}).",
-      "LevelBodyLowest": "{name}'s grinding hours have reached their Level. As the lowest Level grinding, they roll 1d2 and get {roll}: they gain {gained} Level(s) (now Level {level}, p.171)."
+      "LevelBodyLowest": "{name}'s grinding hours have reached their Level. As the lowest Level grinding, they roll 1d2 and get {roll}: they gain {gained} Level(s) (now Level {level}, p.171).",
+      "SkillsAndMapsTitle": "Grinding: Skills and Maps",
+      "LevelOnly": "No Skill to grind: these hours count toward their Level.",
+      "MapLabel": "Map",
+      "MapOption": {
+        "none": "No map",
+        "map": "Neighborhood Map (+1 hour)",
+        "guide": "Borough Field Guide (+2 hours)"
+      },
+      "MapName": {
+        "map": "Neighborhood Map",
+        "guide": "Borough Field Guide"
+      },
+      "MapHint": "Grinding 5 hours or more, a Neighborhood Map adds 1 hour and a Borough Field Guide adds 2, toward both the Skill and the Level. (p.170)",
+      "EnduranceRule": "Each hour past 5 needs an Unopposed Endurance Check (Difficulty {difficulty}). On a Fail, that hour doesn't count and the crawler gains Fatigued. (p.170)",
+      "FatiguedSource": "Grinding",
+      "SummaryCountedSkill": "{name}: {hours} hour(s) count toward {skill} and their next Level.",
+      "SummaryCountedLevel": "{name}: {hours} hour(s) count toward their next Level.",
+      "SummaryEndurance": "Endurance Checks (Difficulty {difficulty}): {successes} of {checks} passed ({totals}).",
+      "SummaryFatigued": "Gained Fatigued {count} time(s); those hours don't count.",
+      "SummaryNotRolled": "{count} Endurance Check(s) couldn't be rolled; those hours don't count.",
+      "SummaryMap": "{item}: +{bonus} hour(s).",
+      "SummarySubtitle": "{hours} hour(s)"
     },
     "DebuffRow": {
       "Difficulty": "Difficulty {value}",
@@ -2203,7 +2387,11 @@
       "NoteTitle": "Debuffs"
     },
     "MobAttack": {
+      "EvadeMode": "Target's Evade",
+      "CooldownHint": "How long before this Attack can be used again (\"Once per day\", \"Once per round\"). Using it sooner asks first and is noted on its card.",
+      "EvadeModeHint": "Advantage or Disadvantage on the target's Evade against this Attack, when its stat block gives one. It's a pre-ticked row in their Evade dialog. Not the Mob's own Advantage, which moves its to-hit.",
       "CountWithArea": "{n} · {area} Area",
+      "CountHint": "How many Attacks this Mob has, and how many of them are Area Attacks.",
       "Unnamed": "Attack",
       "New": "New Attack",
       "Add": "Add Attack",
@@ -2220,10 +2408,9 @@
       "Range": "Range",
       "Area": "Area",
       "Splash": "Splash",
-      "GroupHitDamage": "To hit and damage",
-      "GroupRange": "Range and Area",
+      "GroupHitDamage": "To Hit and Damage",
+      "GroupRange": "Range, Area and Cooldown",
       "GroupDebuffs": "On-hit Debuffs",
-      "GroupDescription": "Description",
       "DebuffsHint": "Applied to each defender it lands on when its damage is rolled: not on an Evade, not on a full Immunity, not to a Catcher at Rank 15.",
       "AddDebuff": "Add Debuff",
       "When": "When",
@@ -2245,12 +2432,14 @@
         "criticalFail": "Critical Fail"
       },
       "DialogTitle": "Mob Attack: {name}",
-      "ToHitLabel": "To Hit (target's Evade Difficulty)",
+      "ToHitLabel": "To Hit (Evade Difficulty)",
       "Subtitle": "To hit {difficulty}",
       "NoToHit": "No to-hit value",
       "RollHint": "Attack the targeted token(s)",
       "BadDamage": "Couldn't roll the damage formula \"{formula}\".",
-      "FreeEvadeNote": "Disadvantaged Attack: the target gets a free Evade Check. If it fails, they may still spend an Action to Evade again."
+      "FreeEvadeNote": "Disadvantaged Attack: the target gets a free Evade Check. If it fails, they may still spend an Action to Evade again.",
+      "TypicalDice": "Typical main Attack: {dice}d (Table 51)",
+      "TypicalDiceHint": "The damage dice a Mob's main Attack usually gets at this Level (a Boss uses the next row down the table). Area Attacks and Attacks with extra effects usually lose 1d."
     },
     "Phase": {
       "Setting": {
@@ -2500,7 +2689,10 @@
         "Label": "Dying",
         "Effect": "Can't act. CON Mod = rounds until death; further damage just ticks the countdown."
       },
-      "Enraged": { "Label": "Enraged", "Effect": "May only perform Attack and Move Actions." },
+      "Enraged": {
+        "Label": "Enraged",
+        "Effect": "May only perform Attack and Move Actions."
+      },
       "Fatigued": {
         "Label": "Fatigued",
         "Effect": "-1 penalty to all Checks; Move halved. Stackable.",
@@ -2530,13 +2722,19 @@
         "Effect": "-2 penalty to all Checks. A 2nd Minor Injury upgrades to Long-Term Minor Injury.",
         "MobEffect": "-2 to this Mob's Difficulties (Evade, Attacks, Stat Difficulties). A 2nd Minor Injury upgrades to Long-Term Minor Injury."
       },
-      "Muted": { "Label": "Muted", "Effect": "Can't speak or cast Spells." },
+      "Muted": {
+        "Label": "Muted",
+        "Effect": "Can't speak or cast Spells."
+      },
       "Poisoned": {
         "Label": "Poisoned",
         "Effect": "1d8+Floor Poison damage/round. Stackable.",
         "MobEffect": "1d8+Floor Poison damage, applied at end of round. Stackable."
       },
-      "Paralyzed": { "Label": "Paralyzed", "Effect": "Can't take any Actions." },
+      "Paralyzed": {
+        "Label": "Paralyzed",
+        "Effect": "Can't take any Actions."
+      },
       "Queasy": {
         "Label": "Queasy",
         "Effect": "Next Action requiring a roll is made with Disadvantage.",
@@ -2552,7 +2750,10 @@
         "Effect": "All Checks made with Disadvantage.",
         "MobEffect": "All of this Mob's Difficulties (Evade, Attacks, Stat Difficulties) drop by 5."
       },
-      "Shocked": { "Label": "Shocked", "Effect": "Lose your next Action." },
+      "Shocked": {
+        "Label": "Shocked",
+        "Effect": "Lose your next Action."
+      },
       "SoreAsShit": {
         "Label": "Sore as Shit",
         "Effect": "-1 penalty to all rolls.",
@@ -2563,7 +2764,10 @@
         "Effect": "Next Action can't be a Move; if it's an Attack, made with Disadvantage; can't take a 10ft Step.",
         "MobEffect": "Next Action can't be a Move; if it's an Attack, its Difficulty drops by 5 (target gets a free Evade Check); can't take a 10ft Step."
       },
-      "StiffLegs": { "Label": "Stiff Legs", "Effect": "Can't take 10ft Steps." },
+      "StiffLegs": {
+        "Label": "Stiff Legs",
+        "Effect": "Can't take 10ft Steps."
+      },
       "Stunned": {
         "Label": "Stunned",
         "Effect": "Next Check made with Disadvantage.",
@@ -2578,26 +2782,62 @@
         "Effect": "Can't take Move Actions or 10ft Steps; Attacks made with Disadvantage.",
         "MobEffect": "Can't take Move Actions or 10ft Steps; this Mob's Attack Difficulties drop by 5 (target gets a free Evade Check)."
       },
-      "TheTaint": { "Label": "The Taint", "Effect": "Can't be healed." },
+      "TheTaint": {
+        "Label": "The Taint",
+        "Effect": "Can't be healed."
+      },
       "Woozy": {
         "Label": "Woozy",
         "Effect": "Can't add DEX Mod to Attack or Evade Checks.",
         "MobEffect": "This Mob's Evade (and any DEX-based Attack) Difficulty doesn't include its DEX Mod."
       }
+    },
+    "SizeAttack": {
+      "Larger": "Target 4+ sizes larger",
+      "Smaller": "Target 4+ sizes smaller",
+      "SmallerMelee": "Target 4+ sizes smaller (a Melee hit adds your size, +{size}, to damage)",
+      "MixedNote": "No size Advantage or Disadvantage: your targets' sizes don't all give the same one.",
+      "UnknownNote": "No size Advantage or Disadvantage: a target's size isn't set.",
+      "NoteTitle": "Size",
+      "DamageLabel": "Size"
+    },
+    "Light": {
+      "Label": "Light (ft)",
+      "Bright": "bright",
+      "Dim": "dim past that",
+      "GearHint": "Feet of bright light, then feet of dim light past that (a torch: 20 and 20). Held in a hand, it lights the holder's token. 0 and 0 for none.",
+      "SpellHint": "Feet of bright light, then feet of dim light past that (Torch: 20 and 20). While the Spell is on, it lights the caster's token. 0 and 0 for none."
+    },
+    "Injury": {
+      "Title": "Injuries",
+      "Gained": "Gains a {injury}: {effect}",
+      "LongTerm": "A second {from} makes it a {injury}: {effect}",
+      "Heals": "Heals after {rest}, or sooner with {cures}.",
+      "AfterCombat": "{injury} after combat",
+      "Rest": {
+        "short": "a short rest",
+        "long": "a long rest",
+        "fullDay": "a full day's rest (30 hours)"
+      },
+      "Cures": {
+        "minorInjury": "First Aid (Rank 5), Heal Self or Heal Critter (Rank 5), or a Gold Standard, Supreme or Heal Severe Injury Potion",
+        "majorInjury": "First Aid (Rank 15), Heal Self or Heal Critter (Rank 10), or a Supreme or Heal Severe Injury Potion",
+        "longTermMinorInjury": "First Aid (Rank 10) or a Heal Severe Injury Potion",
+        "longTermMajorInjury": "a Heal Severe Injury Potion"
+      }
     }
   },
-
   "TYPES": {
     "Actor": {
       "character": "Character",
       "mob": "Mob",
-      "lootBox": "Loot Box (Map)",
+      "lootBox": "Treasure Chest",
       "pet": "Pet",
       "vehicle": "Vehicle"
     },
     "Item": {
       "item": "Item",
-      "feature": "Boon",
+      "feature": "Benefit",
       "skill": "Skill",
       "damageEffect": "Damage Effect",
       "spell": "Spell",

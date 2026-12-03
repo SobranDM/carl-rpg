@@ -1290,7 +1290,7 @@ export function aggregateActorBonuses(actorSystem) {
     if (RANKED_TYPES.has(item.type)) seedSkillFromItem(skills, item);
   }
 
-  // A Character's church benefits (Boons with a Tier) apply only at or
+  // A Character's church benefits (Benefits with a Tier) apply only at or
   // below its worship Tier and not while worship is suspended (pp.163,
   // 312) - module/helpers/worship.mjs. Only a Character has a deity.
   const deity = actorSystem.deity;

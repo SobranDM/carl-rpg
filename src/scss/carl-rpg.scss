@@ -128,6 +128,30 @@
     display: block;
     margin-bottom: 0.3em;
   }
+
+  // A gear item cooling down, under its description (helpers/cooldowns.mjs).
+  .carl-tooltip-cooldown {
+    margin-top: 0.4em;
+    font-style: italic;
+  }
+
+  // A From Items row (inherent-spells.mjs addInherentSpellDetails): the
+  // item it comes from, then the Spell's name over its text.
+  .carl-tooltip-from {
+    font-style: italic;
+    opacity: 0.8;
+  }
+
+  h3.carl-tooltip-spell {
+    margin: 0.2em 0 0.4em;
+    border: none;
+    font-size: 1.15em;
+  }
+
+  // A gear item's Inherent Spell, under its description (helpers/inherent-spells.mjs).
+  .carl-tooltip-inherent {
+    margin-top: 0.4em;
+  }
   p:last-child {
     margin-bottom: 0;
   }

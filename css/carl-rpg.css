@@ -1898,6 +1898,12 @@
   margin: 0;
   line-height: 1;
 }
+.carl-rpg prose-mirror[toggled]:not(.active) .editor-content {
+  padding-right: 30px;
+}
+.carl-rpg .carl-dialog-difficulty > label {
+  white-space: nowrap;
+}
 .carl-rpg .carl-dialog-opposed {
   align-items: center;
 }
@@ -2044,6 +2050,7 @@
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .carl-rpg .items-list .carl-item-name-toggle {
   display: flex;
@@ -2065,6 +2072,12 @@
   font-size: 12px;
   text-align: center;
   margin: 0 6px;
+}
+.carl-rpg .items-list.carl-inventory-list .item-controls {
+  flex-basis: 140px;
+}
+.carl-rpg .items-list .carl-list-empty {
+  padding: 6px 8px;
 }
 .carl-rpg .items-list .item {
   align-items: center;
@@ -2119,6 +2132,55 @@
 .carl-rpg .items-list .items-header .item-controls a,
 .carl-rpg .items-list .items-header .effect-controls a {
   color: var(--carl-accent);
+  white-space: nowrap;
+}
+.carl-rpg .items-list .carl-inventory-folder {
+  border-bottom: 1px solid var(--color-border-light-primary);
+}
+.carl-rpg .items-list .carl-inventory-folder:last-child {
+  border-bottom: none;
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-header {
+  align-items: center;
+  min-height: 30px;
+  padding: 0 2px;
+  background: var(--carl-panel-bg);
+  border-radius: 3px;
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 5px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-name i {
+  color: var(--carl-accent);
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-name h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-name:hover h4 {
+  color: var(--carl-accent);
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--carl-text-muted);
+}
+.carl-rpg .items-list .carl-inventory-folder .carl-inventory-folder-items {
+  margin-left: 10px;
+  padding-left: 4px;
+  border-left: 2px solid var(--carl-accent-dim);
 }
 .carl-rpg .item-formula {
   flex: 0 0 200px;
@@ -2143,6 +2205,13 @@
 .carl-rpg .carl-cooldown-chip i {
   margin-right: 2px;
 }
+.carl-rpg .carl-inherent-spells {
+  margin-top: 0.5rem;
+}
+.carl-rpg .carl-inherent-spells > h4 {
+  color: var(--carl-hazard);
+  margin: 0 0 4px;
+}
 .carl-rpg .carl-hint {
   font-size: 11px;
   font-style: italic;
@@ -2159,6 +2228,7 @@
 .carl-rpg fieldset.carl-base-heal,
 .carl-rpg fieldset.carl-changes,
 .carl-rpg fieldset.carl-string-list,
+.carl-rpg fieldset.carl-skill-choice-editor,
 .carl-rpg fieldset.carl-defenses {
   border: 1px solid var(--carl-border-soft);
   border-radius: 4px;
@@ -2170,6 +2240,7 @@
 .carl-rpg fieldset.carl-base-heal legend,
 .carl-rpg fieldset.carl-changes legend,
 .carl-rpg fieldset.carl-string-list legend,
+.carl-rpg fieldset.carl-skill-choice-editor legend,
 .carl-rpg fieldset.carl-defenses legend {
   font-weight: 700;
   font-size: 11px;
@@ -2218,9 +2289,6 @@
 .carl-rpg .carl-string-list-row select {
   flex: 1;
 }
-.carl-rpg .carl-skill-choice-editor {
-  margin-bottom: 8px;
-}
 .carl-rpg .carl-skill-choice-row {
   align-items: center;
   gap: 6px;
@@ -2251,8 +2319,23 @@
   gap: 6px;
   margin-bottom: 8px;
 }
-.carl-rpg .carl-conditions-list .item-name input[type=text] {
+.carl-rpg .carl-conditions-list .item-name input[type=text],
+.carl-rpg .carl-conditions-list .carl-col-source input[type=text] {
   width: 100%;
+}
+.carl-rpg .carl-conditions-list .carl-col-stacks {
+  flex: 0 0 4.5em;
+}
+.carl-rpg .carl-conditions-list .carl-col-remaining {
+  flex: 0 0 7em;
+}
+.carl-rpg .carl-conditions-list .carl-col-source {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 2px;
+}
+.carl-rpg .carl-conditions-list .item-controls {
+  flex: 0 0 32px;
 }
 .carl-rpg .carl-abilities-layout {
   display: flex;
@@ -2384,6 +2467,10 @@
   background: var(--carl-header-bg);
   border-radius: 3px;
   padding: 1px 5px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
 }
 .carl-rpg .carl-banked-stat-points-row {
   display: flex;
@@ -2471,6 +2558,10 @@
 .carl-rpg .carl-defense-field input {
   height: 24px;
   text-align: center;
+}
+.carl-rpg .carl-defense-field .carl-defense-wide {
+  flex: 0 0 auto;
+  width: 3.75rem;
 }
 .carl-rpg .carl-defense-field .carl-stat-value {
   font-size: 13px;
@@ -2574,6 +2665,13 @@
 .carl-rpg .carl-attacks-list .carl-attack-effect {
   flex: 3;
 }
+.carl-rpg .carl-mob-attacks-head .carl-mob-attacks-dice {
+  margin-left: 8px;
+  font-size: 11px;
+  font-style: italic;
+  opacity: 0.85;
+  cursor: help;
+}
 .carl-rpg .carl-drawer {
   border: 1px solid var(--carl-border-soft);
   border-radius: 4px;
@@ -2619,19 +2717,6 @@
 }
 .carl-rpg .carl-drawer .carl-drawer-lock-toggle:hover {
   color: var(--carl-accent);
-}
-.carl-rpg .carl-drawer .carl-drawer-add-spell {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--carl-header-text);
-  text-transform: none;
-  letter-spacing: normal;
-}
-.carl-rpg .carl-drawer .carl-drawer-add-spell:hover {
-  color: var(--carl-accent);
-}
-.carl-rpg .carl-drawer .carl-drawer-add-spell + .carl-drawer-lock-toggle {
-  margin-left: 10px;
 }
 .carl-rpg .carl-drawer .carl-drawer-body {
   display: grid;
@@ -2749,6 +2834,8 @@
   font-weight: bold;
 }
 .carl-rpg .carl-hb-edit {
+  display: flex;
+  align-items: center;
   gap: 4px;
   font-size: 11px;
   opacity: 0.8;
@@ -2786,8 +2873,11 @@
   margin: 4px 0;
 }
 .carl-rpg .carl-toolbox-row button {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .carl-rpg .carl-toolbox-floor-row {
   justify-content: center;
@@ -3081,6 +3171,13 @@
   flex: 0 0 auto;
   text-align: right;
 }
+.carl-rpg .carl-details-grid .carl-crawler-box .carl-sheet-line.carl-hide-achievements > span:first-child {
+  flex: 1 1 auto;
+}
+.carl-rpg .carl-details-grid .carl-crawler-box .carl-sheet-line.carl-hide-achievements input[type=checkbox] {
+  flex: 0 0 auto;
+  margin: 0 0 0 auto;
+}
 .carl-rpg .carl-details-grid .carl-personal-space-fields {
   gap: 10px;
   margin-bottom: 4px;
@@ -3173,9 +3270,12 @@
   letter-spacing: 0.04em;
   font-size: 12px;
 }
+.carl-rpg .carl-deity .carl-deity-notes-label {
+  display: block;
+  margin-top: 6px;
+}
 .carl-rpg .carl-deity prose-mirror {
-  min-height: 70px;
-  margin-top: 4px;
+  min-height: 40px;
 }
 .carl-rpg .carl-deity-line {
   display: flex;
@@ -3194,6 +3294,10 @@
   flex: 1 1 10em;
   min-width: 8em;
   font-weight: 700;
+}
+.carl-rpg .carl-deity-select {
+  flex: 0 0 auto;
+  width: auto;
 }
 .carl-rpg .carl-deity-tithe {
   font-weight: 700;
@@ -3250,6 +3354,10 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--carl-hazard);
+}
+.carl-rpg .carl-deity-benefits .item-controls,
+.carl-rpg .carl-perks .item-controls {
+  flex-basis: 130px;
 }
 .carl-rpg .carl-deity-benefits .carl-benefit-unreached,
 .carl-rpg .carl-perks .carl-benefit-unreached {
@@ -3325,8 +3433,60 @@
 .carl-rpg .carl-loot-controls select {
   min-width: 120px;
 }
-.carl-rpg .carl-loot-generate {
+.carl-rpg .carl-loot-controls input[type=text] {
+  min-width: 110px;
+}
+.carl-rpg .carl-loot-gold {
   flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--carl-border-soft);
+  border-radius: 4px;
+  background: var(--carl-panel-bg);
+}
+.carl-rpg .carl-loot-gold i {
+  flex: 0 0 auto;
+  color: var(--carl-gold);
+}
+.carl-rpg .carl-loot-gold .carl-loot-gold-amount {
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+}
+.carl-rpg .carl-loot-gold .carl-loot-gold-amount input {
+  flex: 0 0 auto;
+}
+.carl-rpg .carl-loot-gold button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.carl-rpg .carl-loot-closed {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.carl-rpg .carl-loot-closed-note {
+  margin: 0;
+  text-align: center;
+  color: var(--carl-text-muted);
+}
+.carl-rpg .carl-loot-contents {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--carl-border-soft);
+  border-radius: 4px;
+  background: var(--carl-panel-bg);
+}
+.carl-rpg .carl-loot-closed-actions {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.carl-rpg .carl-loot-closed-actions button {
   white-space: nowrap;
 }
 .carl-rpg .carl-loot-list {
@@ -3350,6 +3510,7 @@
   border: none;
 }
 .carl-rpg .carl-loot-card-head {
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
 }
@@ -3360,6 +3521,8 @@
 }
 .carl-rpg .carl-loot-name {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: bold;
   color: var(--carl-gold);
 }
@@ -3471,12 +3634,70 @@
 .carl-rpg .carl-pet-int-warning {
   color: var(--carl-hazard);
 }
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.flexrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5em 6.5em 8em 5em 56px;
+  grid-template-areas: "name tohit damage type range ctrl" "effect effect effect skill stat ctrl";
+  column-gap: 4px;
+  row-gap: 2px;
+  padding: 3px 2px;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.items-header {
+  height: auto;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.items-header .carl-attack-effect {
+  text-align: left;
+  padding-left: 5px;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-name {
+  grid-area: name;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-tohit {
+  grid-area: tohit;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-damage {
+  grid-area: damage;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-damage-type {
+  grid-area: type;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-range {
+  grid-area: range;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-effect {
+  grid-area: effect;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-skill {
+  grid-area: skill;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-stat {
+  grid-area: stat;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-controls {
+  grid-area: ctrl;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-prop {
+  border: none;
+}
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle input[type=text],
+.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle select {
+  width: 100%;
+  min-width: 0;
+}
 .carl-rpg .carl-vehicle-model {
   font-style: italic;
 }
 .carl-rpg .carl-pet-chip.moving {
   border-color: var(--carl-accent);
   font-weight: bold;
+}
+.carl-rpg .carl-vehicle-statblock {
+  align-items: flex-start;
+}
+.carl-rpg .carl-vehicle-statblock .carl-stat-value {
+  display: flex;
+  align-items: center;
+  min-height: 1.6rem;
 }
 .carl-rpg .carl-vehicle-statblock .carl-vehicle-move {
   font-size: 1.4em;
@@ -3545,6 +3766,8 @@
 .carl-rpg .carl-hotlist {
   margin-bottom: 6px;
   border-width: 2px;
+  min-width: 0;
+  min-inline-size: 0;
 }
 .carl-rpg .carl-hotlist legend {
   display: flex;
@@ -4078,6 +4301,12 @@
   gap: 5px;
   align-self: end;
 }
+.carl-rpg.item .tab[data-tab=description].active {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
 .carl-rpg .carl-row-chip {
   display: inline-flex;
   align-items: center;
@@ -4140,9 +4369,12 @@
 }
 .carl-rpg .carl-item-page > prose-mirror {
   min-height: 200px;
+  max-height: 260px;
 }
 .carl-rpg .carl-item-page > prose-mirror .editor-content {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .carl-rpg .carl-item-group-title {
   display: flex;
@@ -4160,9 +4392,38 @@
   text-transform: none;
   color: var(--carl-text-muted);
 }
+.carl-rpg .carl-casting-keywords {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 2px 12px;
+}
+.carl-rpg .carl-casting-keywords label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.carl-rpg .carl-item-group-remove {
+  flex: 0 0 auto;
+  color: var(--carl-text-muted);
+}
+.carl-rpg .carl-item-group-remove:hover {
+  color: var(--carl-hazard);
+}
 .carl-rpg .carl-check-field {
   font-size: 12px;
   white-space: nowrap;
+}
+.carl-rpg .carl-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+.carl-rpg .carl-check-row .carl-check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .carl-rpg .carl-edit-row-grow {
   flex: 1 1 100%;
@@ -4441,6 +4702,14 @@
   display: inline-flex;
   gap: 4px;
 }
+.carl-rpg .carl-light-field .carl-inline-fields {
+  align-items: center;
+}
+.carl-rpg .carl-light-unit {
+  margin-right: 4px;
+  font-size: 11px;
+  opacity: 0.85;
+}
 .carl-rpg .carl-consumable .carl-hint {
   margin: 0;
 }
@@ -4482,6 +4751,7 @@
 }
 .carl-rpg .carl-worn-on-pills {
   display: flex;
+  flex: 0 0 100%;
   flex-wrap: wrap;
   gap: 4px;
 }
@@ -5265,6 +5535,22 @@
 #tooltip.carl-item-tooltip .carl-tooltip-name {
   display: block;
   margin-bottom: 0.3em;
+}
+#tooltip.carl-item-tooltip .carl-tooltip-cooldown {
+  margin-top: 0.4em;
+  font-style: italic;
+}
+#tooltip.carl-item-tooltip .carl-tooltip-from {
+  font-style: italic;
+  opacity: 0.8;
+}
+#tooltip.carl-item-tooltip h3.carl-tooltip-spell {
+  margin: 0.2em 0 0.4em;
+  border: none;
+  font-size: 1.15em;
+}
+#tooltip.carl-item-tooltip .carl-tooltip-inherent {
+  margin-top: 0.4em;
 }
 #tooltip.carl-item-tooltip p:last-child {
   margin-bottom: 0;

@@ -620,6 +620,8 @@ export function buildReactionState(combat, declarations) {
       floor: d.floor,
       mobBase: d.mobBase,
       mobOwnRows: d.mobOwnRows ?? [],
+      // Its "Target's Evade", for a Taunt's re-aimed row (helpers/evade-mode.mjs).
+      evadeMode: d.evadeMode ?? "",
       effect: d.effect,
       range: d.range,
       // Its Debuffs, each with its trigger - landed at Resolution

@@ -7,8 +7,10 @@
  *
  * Used to prepare a Box's contents (its sheet; an achievement's box for one
  * crawler, the Achievements window) and to Reforge one magic item (`single`).
- * Save hands the draft to `onSave`. The recipient - the crawler it's for -
- * is fixed by the caller: auto-fill and percentage Stats use them.
+ * Save hands the draft to `onSave`. The recipient - the crawler it's for, or
+ * the party (helpers/loot.mjs partyRecipient: a Treasure Chest) - is fixed
+ * by the caller: auto-fill and percentage Stats use them. A Treasure Chest
+ * also rolls its own way (`rollAll`: its size).
  *
  * A magic item also takes the GM's own description and an image, and - a
  * weapon - Two-Handed, Armor-Piercing and on-hit Debuffs (ruled
@@ -26,9 +28,11 @@ import {
   MAGIC_ITEM_IMG,
   magicItemUpdate,
   ownDescription,
+  partyRecipient,
   rerollEnchantment,
 } from "../helpers/loot.mjs";
 import { labelChoices } from "../helpers/html.mjs";
+import { PACKS } from "../helpers/packs.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -36,6 +40,29 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const VALUE_KINDS = ["stat", "skill", "passiveSkill", "dr", "inherentSpell"];
 /** Enchantments that are their own words. */
 const TEXT_KINDS = ["buff", "externalBuff", "text", "unique"];
+
+/** The system compendium's Skill and Spell names, read once (compendiumSkillNames). */
+let compendiumSkills = null;
+
+/**
+ * The Skills and Spells in the system compendium: what a Skill bonus is
+ * suggested from when the loot is no one crawler's (ruled 2026-12-02).
+ * @returns {Promise<string[]>}
+ */
+async function compendiumSkillNames() {
+  compendiumSkills ??= (async () => {
+    const pack = game.packs.get(PACKS.skillsAndSpells);
+    const index = pack ? await pack.getIndex({ fields: ["type"] }) : [];
+    return [
+      ...new Set([...index].filter((e) => ["skill", "spell"].includes(e.type)).map((e) => e.name)),
+    ];
+  })().catch((err) => {
+    console.error("CarlRPG | Loot Forge: couldn't read the Skills compendium", err);
+    compendiumSkills = null;
+    return [];
+  });
+  return compendiumSkills;
+}
 
 /**
  * A description with nothing in it - no words, no picture - as "": an
@@ -59,6 +86,9 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
    * @param {((draft: object) => Promise<void>)|null} [config.onSave]  Save.
    * @param {boolean} [config.single]  One magic item: no tier, gold or other entries.
    * @param {string|null} [config.title]
+   * @param {((draft: object) => Promise<object|null>)|null} [config.rollAll]
+   *   Reroll All's fresh draft from the current one, in place of one box of
+   *   its tier (a Treasure Chest's size).
    */
   constructor({
     draft,
@@ -66,6 +96,7 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
     onSave = null,
     single = false,
     title = null,
+    rollAll = null,
     ...options
   } = {}) {
     super(options);
@@ -75,6 +106,7 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
     this.onSave = onSave;
     this.single = single;
     this.customTitle = title;
+    this.rollAll = rollAll;
     /** True while Save runs: a second click does nothing. */
     this.busy = false;
   }
@@ -137,14 +169,18 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
       armorPiercing: !!sys.armorPiercing,
       targetEffects: foundry.utils.deepClone(item._source.system.targetEffects ?? []),
     };
-    const owner = item.parent?.type === "character" ? item.parent : null;
+    // In a Treasure Chest, it's the party's (partyRecipient).
+    let owner = null;
+    if (item.parent?.type === "character") owner = item.parent;
+    else if (item.parent?.type === "lootBox") owner = partyRecipient();
     return LootForge.open({
       draft: { tierKey: draft.tierKey, gold: 0, entries: [draft] },
       single: true,
       recipient: owner,
       title: game.i18n.format("CARLRPG.Loot.Forge.ReforgeTitle", { name: item.name }),
       onSave: async (saved) => {
-        if (saved.entries[0]) await item.update(magicItemUpdate(saved.entries[0]));
+        if (saved.entries[0])
+          await item.update(magicItemUpdate(saved.entries[0], { previous: stored }));
       },
     });
   }
@@ -187,10 +223,13 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
   async _prepareContext(options) {
     const loc = (key) => game.i18n.localize(key);
     const cfg = CONFIG.CARLRPG;
-    const skillNames = (this.recipient?.items ?? [])
-      .filter((i) => ["skill", "spell"].includes(i.type))
-      .map((i) => i.name)
-      .sort((a, b) => a.localeCompare(b));
+    // A crawler's own Skills; loot that's no one crawler's yet (the party's,
+    // or Roll Loot's), the system compendium's.
+    const skillNames = (
+      this.recipient instanceof Actor
+        ? this.recipient.items.filter((i) => ["skill", "spell"].includes(i.type)).map((i) => i.name)
+        : await compendiumSkillNames()
+    ).sort((a, b) => a.localeCompare(b));
     // A weapon's Skill: the book's weapon Skills and the recipient's own
     // Attack Skills, as the item sheet offers.
     const weaponSkillNames = [
@@ -474,10 +513,12 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
   }
 
   static async #onRerollAll() {
-    const fresh = await generateLoot(this.draft.tierKey, {
-      recipient: this.recipient,
-      theme: this.draft.theme ?? "",
-    });
+    const fresh = this.rollAll
+      ? await this.rollAll(this.draft)
+      : await generateLoot(this.draft.tierKey, {
+          recipient: this.recipient,
+          theme: this.draft.theme ?? "",
+        });
     if (fresh) this.draft = fresh;
     this.#redraw();
   }

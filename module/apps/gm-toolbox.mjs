@@ -32,12 +32,14 @@ import { injectBloodSplatter } from "../helpers/window-chrome.mjs";
 import AchievementGrid from "./achievement-grid.mjs";
 import OpeningSessionApp from "./opening-session.mjs";
 import {
+  GRIND_MAP_BONUS,
+  GRIND_SAFE_HOURS,
+  grindEnduranceChecks,
   isGrindTarget,
   grindTargetOptions,
-  addGrindLevelHours,
-  lowestGrinder,
 } from "../helpers/grinding.mjs";
-import { grindAndOfferSurplus } from "../chat/grind-surplus-card.mjs";
+import { runGrind } from "../helpers/grind-session.mjs";
+import { awardCrawlerKill, gainLevels, SAVAGE_BOX_TIERS } from "../helpers/crawler-kills.mjs";
 import { queueForActor } from "../helpers/actor-queue.mjs";
 import { dropExpiredConditions } from "../helpers/expiry.mjs";
 import {
@@ -119,6 +121,9 @@ function formatElapsed(ms) {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/** The Crawler Killed victim select's "someone with no actor" choice. */
+const OTHER_VICTIM = "__other";
+
 export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "carl-toolbox",
@@ -137,13 +142,14 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
     // repositions the window just above the connected-players list instead
     // of at this fixed guess, since the players list's own height (and thus
     // where "above it" actually is) depends on how many users are connected.
-    position: { width: 280, height: "auto", left: 20, top: 320 },
+    position: { width: 300, height: "auto", left: 20, top: 320 },
     actions: {
       toggleTimer: CarlToolbox.#onToggleTimer,
       resolveTwoHourTick: CarlToolbox.#onResolveTwoHourTick,
       endFloor: CarlToolbox.#onEndFloor,
       collapseTimer: CarlToolbox.#onCollapseTimer,
       bossKilled: CarlToolbox.#onBossKilled,
+      crawlerKilled: CarlToolbox.#onCrawlerKilled,
       giveBox: CarlToolbox.#onGiveBox,
       achievements: CarlToolbox.#onAchievements,
       openBoxes: CarlToolbox.#onOpenBoxes,
@@ -311,7 +317,7 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
         floorBonus: false,
       });
       digest.push(...CarlToolbox.#advancementLines(actor, results));
-      const level = await CarlToolbox.#gainLevels(actor, 1);
+      const level = await gainLevels(actor, 1);
       digest.push(
         game.i18n.format("CARLRPG.Toolbox.LevelGained", { name: esc(actor.name), level }),
       );
@@ -465,7 +471,7 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
 
     const lines = [];
     for (const actor of actors) {
-      const level = await CarlToolbox.#gainLevels(actor, tier.levels);
+      const level = await gainLevels(actor, tier.levels);
       lines.push(
         game.i18n.format("CARLRPG.Toolbox.LevelsGained", {
           name: esc(actor.name),
@@ -486,6 +492,117 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
       title: game.i18n.localize("CARLRPG.Toolbox.BossKilledTitle"),
       subtitle: game.i18n.localize(tier.label),
       body: `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`,
+    });
+  }
+
+  /**
+   * Crawler Killed (p.170): the killer gains 1d6 Levels, plus the Level
+   * difference if they were lower than the victim (at most 15), minus it if
+   * equal or higher (at least 1) - helpers/crawler-kills.mjs. And, if the GM
+   * ticks it, a Savage Box (p.88): Silver, or Gold if the victim was in the
+   * top ten - the GM's call. Any Character can be either side; a victim
+   * with no actor in the world is entered by Level (ruled 2026-11-27).
+   */
+  static async #onCrawlerKilled(event, target) {
+    if (!game.user.isGM) return;
+    const i18n = game.i18n;
+    const characters = game.actors
+      .filter((a) => a.type === "character")
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!characters.length) {
+      ui.notifications.warn(i18n.localize("CARLRPG.Toolbox.NoCharacters"));
+      return;
+    }
+    // The killer starts on the first and the victim on the second, so the
+    // dialog never opens on the same crawler twice.
+    const options = (selected) =>
+      characters
+        .map(
+          (a, i) =>
+            `<option value="${a.id}" ${i === selected ? "selected" : ""}>${esc(
+              i18n.format("CARLRPG.Toolbox.CrawlerKill.ActorOption", {
+                name: a.name,
+                level: a.system.attributes?.level?.value ?? 1,
+              }),
+            )}</option>`,
+        )
+        .join("");
+    const tiers = SAVAGE_BOX_TIERS.map(
+      (key) =>
+        `<option value="${key}">${esc(i18n.localize(CONFIG.CARLRPG.lootBoxTiers[key]?.label ?? key))}</option>`,
+    ).join("");
+    const choice = await showCarlDialog({
+      title: i18n.localize("CARLRPG.Toolbox.CrawlerKill.Title"),
+      classes: ["carl-crawler-kill"],
+      content: `<div class="carl-dialog-body">
+        <p class="carl-dialog-hint">${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.Rule"))}</p>
+        <div class="form-group">
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.Killer"))}</label>
+          <select name="killer">${options(0)}</select>
+        </div>
+        <div class="form-group">
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.Victim"))}</label>
+          <select name="victim">${options(1)}<option value="${OTHER_VICTIM}" ${characters.length < 2 ? "selected" : ""}>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.OtherVictim"))}</option></select>
+        </div>
+        <div class="form-group" data-other-victim hidden>
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.VictimName"))}</label>
+          <input type="text" name="victimName" placeholder="${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.VictimNamePlaceholder"))}" />
+        </div>
+        <div class="form-group" data-other-victim hidden>
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.VictimLevel"))}</label>
+          <input type="number" name="victimLevel" value="1" min="1" max="250" step="1" />
+        </div>
+        <p class="carl-dialog-hint" data-same-crawler hidden>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.SameCrawler"))}</p>
+        <div class="form-group">
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.GiveSavageBox"))}</label>
+          <input type="checkbox" name="savageBox" />
+        </div>
+        <div class="form-group">
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.SavageTier"))}</label>
+          <select name="savageTier" disabled>${tiers}</select>
+        </div>
+        <p class="carl-dialog-hint">${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.SavageHint"))}</p>
+      </div>`,
+      buttons: [rollButton({ label: "CARLRPG.Toolbox.CrawlerKill.Confirm" }), cancelButton()],
+      onRender: (event, dialog) => {
+        const root = dialog.element;
+        const killer = root.querySelector('select[name="killer"]');
+        const victim = root.querySelector('select[name="victim"]');
+        const same = root.querySelector("[data-same-crawler]");
+        const confirm = root.querySelector('button[data-action="roll"]');
+        // Killer and victim can't be the same crawler; "someone else" asks
+        // for their name and Level.
+        const others = root.querySelectorAll("[data-other-victim]");
+        const check = () => {
+          const clash = killer.value === victim.value;
+          same.hidden = !clash;
+          if (confirm) confirm.disabled = clash;
+          for (const row of others) row.hidden = victim.value !== OTHER_VICTIM;
+        };
+        killer.addEventListener("change", check);
+        victim.addEventListener("change", check);
+        const box = root.querySelector('input[name="savageBox"]');
+        const tier = root.querySelector('select[name="savageTier"]');
+        box.addEventListener("change", () => (tier.disabled = !box.checked));
+        check();
+      },
+    });
+    if (!choice) return;
+    const killer = game.actors.get(choice.killer ?? "");
+    const victim =
+      choice.victim === OTHER_VICTIM
+        ? {
+            name: choice.victimName ?? "",
+            level: Math.max(1, Math.floor(Number(choice.victimLevel) || 1)),
+          }
+        : game.actors.get(choice.victim ?? "");
+    if (!killer || !victim) return;
+    if (victim instanceof Actor && killer.id === victim.id) {
+      ui.notifications.warn(i18n.localize("CARLRPG.Toolbox.CrawlerKill.SameCrawler"));
+      return;
+    }
+    await awardCrawlerKill(killer, victim, {
+      savageBox: choice.savageBox ? (choice.savageTier ?? "silver") : null,
     });
   }
 
@@ -617,17 +734,6 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
           r.success ? `Rank ${r.newRank}` : game.i18n.localize("CARLRPG.Toolbox.NoChange")
         }`,
     );
-  }
-
-  /**
-   * Raise a character's Level (capped at 250). Stat points bank, and the
-   * grinding-toward-Level total resets, in CarlRPGActor#_preUpdate.
-   * @returns {Promise<number>} The new Level.
-   */
-  static async #gainLevels(actor, levels) {
-    const level = Math.min((actor.system.attributes?.level?.value ?? 1) + levels, 250);
-    await actor.update({ "system.attributes.level.value": level });
-    return level;
   }
 
   /**
@@ -935,13 +1041,15 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
   /**
    * Grinding (p.170): the GM picks who's grinding and for how long, then a
    * Skill for each that can take the hours (module/helpers/grinding.mjs's
-   * isGrindTarget). Once a Skill's accrued hours meet its Rank, the
-   * Advancement Check is rolled immediately, with Debuff penalties; hours
-   * beyond that go to a chat card offering them to another Skill
-   * (module/chat/grind-surplus-card.mjs). The same hours count toward each
-   * one's next Level - even one with no Skill to grind - and the lowest
-   * Level of those picked, if no one ties them, gains 1d2 Levels instead of
-   * 1 (p.171; ruled 2026-11-27).
+   * isGrindTarget) and, for a grind of 5 hours or more, whether they use a
+   * Neighborhood Map (+1 hour) or a Borough Field Guide (+2) - p.170. The
+   * rest is helpers/grind-session.mjs's runGrind: an Endurance Check for
+   * each hour past 5 (a Fail doesn't count, and adds Fatigued), the summary
+   * card, then the hours that count go into the Skill (its Advancement
+   * Check at the threshold, surplus to the chat card - module/chat/
+   * grind-surplus-card.mjs) and toward the next Level - even for one with
+   * no Skill to grind - with 1d2 Levels for the lowest Level, if no one
+   * ties them (p.171; ruled 2026-11-27).
    */
   static async #onGrind(event, target) {
     if (!game.user.isGM) return;
@@ -976,36 +1084,67 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
         );
     }
 
-    const withSkills = grinders.filter((g) => g.targets.length);
-    let skills = {};
-    if (withSkills.length) {
-      const rows = withSkills
+    // The second dialog: a Skill for those with one and, at 5 hours or more,
+    // a map for everyone - so it's needed even if no one has a Skill.
+    const withMaps = hours >= GRIND_SAFE_HOURS;
+    const shown = withMaps ? grinders : grinders.filter((g) => g.targets.length);
+    let choices = {};
+    if (shown.length) {
+      const mapOptions = Object.keys(GRIND_MAP_BONUS)
         .map(
-          ({ actor, targets }) => `<div class="form-group">
-          <label>${esc(actor.name)} <span class="carl-hint">${esc(i18n.format("CARLRPG.Toolbox.GrindLevel", { level: actor.system.attributes?.level?.value ?? 1 }))}</span></label>
-          <div class="form-fields"><select name="skill-${esc(actor.id)}">${grindTargetOptions(targets)}</select></div>
-        </div>`,
+          (key) =>
+            `<option value="${key}">${esc(i18n.localize(`CARLRPG.Grind.MapOption.${key}`))}</option>`,
         )
         .join("");
-      skills = await showCarlDialog({
-        title: i18n.localize("CARLRPG.Toolbox.GrindSkillsTitle"),
-        position: { width: 520 },
-        content: `<div class="carl-dialog-body">${rows}</div>`,
+      const rows = shown
+        .map(({ actor, targets }) => {
+          const skill = targets.length
+            ? `<select name="skill-${esc(actor.id)}">${grindTargetOptions(targets)}</select>`
+            : `<span class="carl-hint">${esc(i18n.localize("CARLRPG.Grind.LevelOnly"))}</span>`;
+          const map = withMaps
+            ? `<select name="map-${esc(actor.id)}" aria-label="${esc(i18n.localize("CARLRPG.Grind.MapLabel"))}">${mapOptions}</select>`
+            : "";
+          return `<div class="form-group">
+          <label>${esc(actor.name)} <span class="carl-hint">${esc(i18n.format("CARLRPG.Toolbox.GrindLevel", { level: actor.system.attributes?.level?.value ?? 1 }))}</span></label>
+          <div class="form-fields">${skill}${map}</div>
+        </div>`;
+        })
+        .join("");
+      const hints = [];
+      if (withMaps) hints.push(i18n.localize("CARLRPG.Grind.MapHint"));
+      if (grindEnduranceChecks(hours)) {
+        hints.push(
+          i18n.format("CARLRPG.Grind.EnduranceRule", {
+            difficulty: unopposedDifficulty(currentFloor()),
+          }),
+        );
+      }
+      choices = await showCarlDialog({
+        title: i18n.localize(
+          withMaps ? "CARLRPG.Grind.SkillsAndMapsTitle" : "CARLRPG.Toolbox.GrindSkillsTitle",
+        ),
+        position: { width: withMaps ? 640 : 520 },
+        content: `<div class="carl-dialog-body">${rows}${hints
+          .map((h) => `<p class="carl-dialog-hint">${esc(h)}</p>`)
+          .join("")}</div>`,
         buttons: [rollButton(), cancelButton()],
       });
-      if (!skills) return;
+      if (!choices) return;
     }
 
-    // Who's lowest is settled among everyone picked, before anyone levels up
-    // from this grind.
-    const lowestId = lowestGrinder(picked.actors);
-    for (const { actor } of grinders) {
-      const item = actor.items.get(skills[`skill-${actor.id}`] ?? "");
-      if (item && isGrindTarget(actor, item)) await grindAndOfferSurplus(actor, item, hours);
-      // The same hours also count toward the next Level (p.171).
-      await addGrindLevelHours(actor, hours, { lowest: actor.id === lowestId });
-    }
-    // Grinding takes that long, for everyone at once (docs/release-0.7.0.md §6).
+    const pick = (prefix) =>
+      Object.fromEntries(
+        picked.actors.map((a) => [a.id, String(choices[`${prefix}-${a.id}`] ?? "")]),
+      );
+    await runGrind({
+      actors: picked.actors,
+      hours,
+      skills: pick("skill"),
+      maps: pick("map"),
+      extraBody: clockLine(picked.data.advance, hours),
+    });
+    // Grinding takes that long, for everyone at once (docs/release-0.7.0.md
+    // §6) - the hours ground, not the map's bonus hours.
     if (picked.data.advance) await advanceWorldTime(hours * 3600);
   }
 

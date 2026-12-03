@@ -16,7 +16,9 @@
  * targeted by another crawler Evades (p.87).
  *
  * A row's Evade is kept on the row (module/chat/row-evade.mjs), with its
- * Intervene, AI Reroll and injury icons - no card of its own. Who can click:
+ * Intervene, AI Reroll and injury icons - no card of its own (the injury
+ * icon only for an Evade made outside a fight: a fight's end adds its
+ * Injuries, module/helpers/combat-injuries.mjs). Who can click:
  * a row's Evade, AI Reroll and injury belong to the GM and that target's
  * owner; its Apply to whoever owns what takes the hit; Intervene to the
  * other crawlers in the fight; Apply All to the GM.
@@ -49,6 +51,7 @@ import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { afterRamRowApplied } from "../helpers/vehicle-ram.mjs";
 import { evadeIsFree, hasSpent, noteUndo, takeAction } from "../helpers/actions.mjs";
 import { blockedDamage } from "../helpers/damage-pipeline.mjs";
+import { evadeModeRows } from "../helpers/evade-mode.mjs";
 import {
   attackIsMagical,
   BLOCK_TAG,
@@ -68,6 +71,8 @@ import {
   recordRowEvade,
   resolveRowTarget,
   rowInjury,
+  rowInjuryFight,
+  rowInjuryFromFight,
   rowInterveneOpen,
   rowInterveners,
   rowRerollSources,
@@ -360,6 +365,14 @@ function targetRow(message, row, flags, { status, check, which }) {
   if (row.evade?.pending || row.block?.pending)
     sub.push(i18n.localize("CARLRPG.Targets.EvadePending"));
   if (row.injuryAdded) sub.push(i18n.localize("CARLRPG.Targets.InjuryAdded"));
+  // In a fight, the Injury waits for its end (rowInjuryFight; ruled 2026-11-27).
+  const injuryWaits = !!rowInjuryFight(row);
+  if (injuryWaits)
+    sub.push(
+      i18n.format("CARLRPG.Injury.AfterCombat", {
+        injury: i18n.localize(CARLRPG.debuffs[rowInjury(row)]?.label ?? ""),
+      }),
+    );
   if (row.applied) sub.push(i18n.localize("CARLRPG.Targets.Applied"));
 
   let num = "";
@@ -439,7 +452,9 @@ function targetRow(message, row, flags, { status, check, which }) {
     );
   }
   const injury = rowInjury(row);
-  if (injury && !row.injuryAdded && mine) {
+  // Not while its fight is on or ending: the fight's end adds it
+  // (module/helpers/combat-injuries.mjs; rowInjuryFromFight).
+  if (injury && !row.injuryAdded && !rowInjuryFromFight(row) && mine) {
     acts.push(
       iconButton(
         "fa-band-aid",
@@ -698,6 +713,9 @@ export async function evadeRow(message, rowId, { skipDialog = false } = {}) {
           skipDialog,
           post: false,
           isAction: !free,
+          // A Mob Attack's Advantage/Disadvantage on Evades against it
+          // (helpers/evade-mode.mjs), named for the Mob that made it.
+          attackRows: evadeModeRows(row.evadeMode, message.speaker?.alias),
         });
         if (!rollData) return null;
         // Shown as done here until the GM's write of the row arrives.

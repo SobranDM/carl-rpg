@@ -96,6 +96,45 @@ export async function applyGrindHours(actor, item, hours) {
   return { rolled: true, accrued: rank, surplus: accrued - rank };
 }
 
+/** The safe grinding length (p.170): past it, each hour needs an Endurance Check. */
+export const GRIND_SAFE_HOURS = 5;
+
+/**
+ * Bonus grinding hours for a Neighborhood Map or Borough Field Guide
+ * (p.170), for a grind of 5 hours or more.
+ */
+export const GRIND_MAP_BONUS = { none: 0, map: 1, guide: 2 };
+
+/**
+ * How many Endurance Checks a grind of this length needs (p.170): one for
+ * each hour past 5. Only this grind's hours count - nothing tracks the day
+ * (ruled 2026-11-27).
+ * @param {number} hours
+ * @returns {number}
+ */
+export function grindEnduranceChecks(hours) {
+  return Math.max(0, Math.floor(Number(hours) || 0) - GRIND_SAFE_HOURS);
+}
+
+/**
+ * The hours of a grind that count (p.170), toward both the Skill and
+ * the Level: up to 5 hours count as they are; past 5, only the hours whose
+ * Endurance Check succeeded; then a Neighborhood Map's 1 or a Borough Field
+ * Guide's 2 bonus hours, when the grind was 5 hours or more (ruled
+ * 2026-11-27: the bonus counts toward the Level too).
+ * @param {number} hours  The hours ground.
+ * @param {number} [successes]  Endurance Checks passed (those past 5 hours).
+ * @param {string} [map]  A GRIND_MAP_BONUS key: "none", "map" or "guide".
+ * @returns {number}
+ */
+export function productiveGrindHours(hours, successes = 0, map = "none") {
+  const h = Math.max(0, Math.floor(Number(hours) || 0));
+  const passed = Math.min(grindEnduranceChecks(h), Math.max(0, Math.floor(Number(successes) || 0)));
+  const base = h <= GRIND_SAFE_HOURS ? h : GRIND_SAFE_HOURS + passed;
+  const bonus = h >= GRIND_SAFE_HOURS ? (GRIND_MAP_BONUS[map] ?? 0) : 0;
+  return base + bonus;
+}
+
 /**
  * Who among those grinding together is the lowest Level (p.171: "The party
  * member with the lowest Level gains 1d2 Levels when they level up this

@@ -411,15 +411,23 @@ export function passiveContext() {
  *  - `gear` {uuid, slots, equipped}: the crawler's slots, Hotlist and worn
  *    gear before it;
  *  - `item` {actorUuid, id, data}: one of a consumable it used;
+ *  - `cooldown` {uuid, path, prior, id}: a cooldown it started (the one
+ *    before put back while `id` is still the one there);
+ *  - `copy` {actorUuid, data}: a switched-on Inherent Spell's copy that went
+ *    with its item (helpers/inherent-copy.mjs);
  *  - `declaration` {combatId, id}; `reaction` {messageId, before, rev};
  *  - `intervene` {messageId, id}: an Intervene d6 on a Check card;
  *  - `blocked` {reason}: it can't be undone (a potion already drunk).
  * @param {Actor} actor  Whose Action it is.
  * @param {object} record
+ * @param {{undoneLast?: boolean}} [options]  undoneLast: taken back after
+ *   everything else (a copy that needs its item back on first).
  */
-export function noteUndo(actor, record) {
+export function noteUndo(actor, record, { undoneLast = false } = {}) {
   const scope = actor ? scopes.get(actor.uuid) : null;
-  if (scope) scope.undo.push(record);
+  if (!scope) return;
+  if (undoneLast) scope.undo.unshift(record);
+  else scope.undo.push(record);
 }
 
 /**

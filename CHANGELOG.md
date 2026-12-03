@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 0.8.6
+
+- **Treasure Chests:** The map Loot Box is now a Treasure Chest and its functionality has been brought closer in line with the way other loot works.
+- **Injuries After Combat:** Failed Evades now give their Injuries when combat ends (p.80).
+  - Injuries given should follow the rules given in the core rulebook, including converting to long-term injuries.
+  - A chat card lists each crawler's Injuries, what they do, and how to heal them.
+  - An Attack card's apply injury button now only shows for Evades made outside a fight.
+- **Size Matters:** Attacks now take size into account (p.85).
+  - Decided that melee should mean a range of 10' or less, so reach weapons like polearms count, but areas like a 10' cone don't.
+  - Size modifier has a checkbox in the roll dialog. If unchecked, it will not be applied.
+  - Against several targets, it only applies when they all give the same result. The rules aren't super clear about how this should work, so it will require GM ruling and having the player modify their rule.
+- **Crawler Kill:** A new GM Toolbox button for when one crawler kills another (p.170).
+  - The killer rolls 1d6 Levels, plus or minus the Level difference. If the victim has no actor, you can enter their Level instead.
+  - GM can award the killer a Silver or Gold Savage Box (p.88).
+- **More Grinding Rules:** The GM Toolbox's Grind now handles Endurance checks and adds checkboxes for map bonuses.
+- **Mob Building Help:** A few shortcuts from the book's Mob building rules (p.272).
+  - Stats and DR should have sensible defaults for Mobs and Bosses now.
+  - The Attacks list shows the typical damage dice for the Mob's Level (Table 51).
+- **Light From Held Gear:** A Torch or Lantern held in a hand now lights its holder's token (p.69).
+  - Gear and Spells have a new Light field.
+  - Torches, Lanterns and Torch Spells already in a world get their Light automatically.
+- **Inventory Folders:** Characters, Mobs, Pets and Vehicles can sort their Inventory into folders (#29).
+- **Spells With No Roll:** Spells like Puddle Jumper can now be cast. They spend their Mana, start their cooldown and post a card (#30).
+- **Inherent Spells:** Gear can now hold an Inherent Spell, cast from the Spells section's From Items list while it's worn or held (#31).
+  - Magic items rolled before this update have theirs filled in automatically.
+- **Weight Removed:** It had no use in this system (#32).
+- **Cooldowns:** Gear and Mob Attacks now have cooldowns too, and owners get a whispered message when a timed cooldown is over (#33).
+- **Target's Evade:** A Mob Attack can now give its target Advantage or Disadvantage on their Evade, for stat blocks that call for it (#34).
+- **Sheet Layout Fixes:** Clipped fields, misaligned columns, and a few misplaced or mislabeled fields across the sheets.
+- **AI Tooltips:** Map pins can show the AI's comment on a door or object when hovered, like a Mob's AI Text, to everyone without sharing its journal page (#22).
+  - Mark a journal as AI Text from its right-click menu, and pins linked to it start as AI Tooltips.
+- **Boons Are Now Benefits:** The item type for Race/Class perks, titles and church benefits is now called a Benefit, so it isn't confused with the Boon you get from worship (p.164).
+
 ## 0.8.5
 
 - **Degrees of Success on Combat Cards:** Every target row on Attack, Reaction and Damage cards now shows its Degree (Amazing, Success, Near Miss, Fail, Major Fail, Crit Fail, Crit Hit) as a tag under its status

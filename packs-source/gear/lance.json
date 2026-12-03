@@ -8,7 +8,6 @@
     "description": "<p>A basic lance. Its Attacks use the Lance Skill, which sets their damage, range and Stat. Can only be used while mounted.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Lance",
     "slots": [

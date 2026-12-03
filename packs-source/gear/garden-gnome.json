@@ -8,7 +8,6 @@
     "description": "<p>A smug ceramic gnome with a pointed hat that makes a fine handle. Its Attacks use the Club Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Club",
     "slots": [

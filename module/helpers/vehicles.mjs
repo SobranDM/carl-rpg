@@ -8,8 +8,8 @@
  *    treated like dismounting a mount, a Move Action (p.232).
  *  - Only one driver at a time; naming a new one moves the old to a seat.
  *  - Vehicle writes from someone who doesn't own it go to the active GM (the
- *    loot-box.mjs pattern), who re-checks them: only the paths players use
- *    in play, and only for actors the sender owns.
+ *    chat-socket.mjs pattern), who re-checks them: only the paths players
+ *    use in play, and only for actors the sender owns.
  */
 import CarlDice from "../dice/dice.mjs";
 import { isVehicle, rollsLikeCrawler } from "./actor-kinds.mjs";

@@ -8,7 +8,6 @@
     "description": "<p>Paper for writing Scrolls.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "other",

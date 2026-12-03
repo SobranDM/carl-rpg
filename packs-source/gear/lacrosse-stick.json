@@ -8,7 +8,6 @@
     "description": "<p>A lacrosse stick. The pocket can scoop up a rock - or something lit - and fling it. Its Attacks use the Quarterstaff Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Quarterstaff",
     "slots": [

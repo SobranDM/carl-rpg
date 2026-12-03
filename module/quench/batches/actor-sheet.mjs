@@ -508,24 +508,20 @@ export default function register(quench) {
           }
         });
 
-        it("the Spells section shows only when the crawler has a Spell", async function () {
+        it("the Spells section always shows, saying so when it's empty", async function () {
           const actor = await createTestCharacter("no spells");
           try {
             const sheet = await openSheet(actor);
             const skillsTab = () => sheet.element.querySelector('section.tab[data-tab="skills"]');
-            assert.notExists(skillsTab().querySelector('[data-section-id="spells"]'));
-            assert.exists(
-              skillsTab().querySelector(
-                '[data-section-id="skills"] .carl-drawer-add-spell[data-type="spell"]',
-              ),
-              "+ Spell link",
-            );
+            const spells = () => skillsTab()?.querySelector('[data-section-id="spells"]');
+            assert.exists(spells(), "Spells section with no Spells");
+            assert.exists(spells().querySelector('.item-create[data-type="spell"]'), "+ New Spell");
+            assert.exists(spells().querySelector(".carl-list-empty"), "says it's empty");
 
             await createTestItem(actor, "spell", "magic missile");
-            await waitFor(() => skillsTab()?.querySelector('[data-section-id="spells"]'), {
-              message: "Spells section never appeared",
+            await waitFor(() => !spells()?.querySelector(".carl-list-empty"), {
+              message: "the empty line never went",
             });
-            assert.notExists(skillsTab().querySelector(".carl-drawer-add-spell"));
             assert.notExists(
               skillsTab().querySelector(
                 '[data-section-id="spells"] input[name="system.mana.value"]',
@@ -736,7 +732,7 @@ export default function register(quench) {
             `section.tab[data-tab="items"] li.item[data-item-id="${itemId}"]`,
           );
 
-        it("Characters, Mobs and Loot Boxes use core ActorSheetV2, and the header offers Prototype Token", async function () {
+        it("Characters, Mobs and Treasure Chests use core ActorSheetV2, and the header offers Prototype Token", async function () {
           const crawler = await createTestCharacter("header");
           const mob = await createTestMob("header");
           const box = await createTestLootBox();
@@ -894,9 +890,9 @@ export default function register(quench) {
           }
         });
 
-        it("dropping a Loot Box item moves it out of the box", async function () {
+        it("dropping a Treasure Chest item moves it out of the chest", async function () {
           const actor = await createTestCharacter("looter");
-          const box = await createTestLootBox();
+          const box = await createTestLootBox({ opened: true });
           try {
             const loot = await createTestItem(box, "item", "loot");
             const sheet = await openSheet(actor);
@@ -913,8 +909,8 @@ export default function register(quench) {
           }
         });
 
-        it("the Loot Box sheet drags its cards and takes one copy of a dropped Item", async function () {
-          const box = await createTestLootBox();
+        it("an opened Treasure Chest's sheet drags its cards and takes one copy of a dropped Item", async function () {
+          const box = await createTestLootBox({ opened: true });
           const source = await worldItem("stock");
           try {
             const loot = await createTestItem(box, "item", "card");

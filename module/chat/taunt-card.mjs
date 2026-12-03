@@ -73,7 +73,8 @@ export function isTauntableAttack(message) {
 
 /**
  * The taunter's new target row: the Mob's Attack re-resolves its to-hit for
- * the taunter (their Held/Take Down).
+ * the taunter (their Held/Take Down), and keeps its "Target's Evade"
+ * (helpers/evade-mode.mjs).
  * @param {ChatMessage} message
  * @param {{actor: Actor, token: TokenDocument|null}} taunter
  * @returns {object}
@@ -85,6 +86,7 @@ function taunterRow(message, taunter) {
     target: { uuid: taunter.token?.uuid ?? taunter.actor.uuid, actor: taunter.actor },
     base: flags.mobBase ?? flags.targetDifficulty,
     ownRows: flags.mobOwnRows ?? [],
+    evadeMode: flags.evadeMode ?? "",
   }).row;
 }
 

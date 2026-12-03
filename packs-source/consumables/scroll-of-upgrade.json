@@ -8,7 +8,6 @@
     "description": "<p>Upgrades a crawler's signature weapon: roll or choose on Table 26, Scroll of Upgrade Weapon Effects (p.116).</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "other",

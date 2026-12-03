@@ -48,6 +48,7 @@ import { attackReadiness } from "./weapons.mjs";
 import { activeCooldown, cooldownLabel } from "./cooldowns.mjs";
 import { isInHand, isTwoHanded } from "./gear.mjs";
 import { esc } from "./html.mjs";
+import { isInherentCopy } from "./inherent-copy.mjs";
 
 export { refuseWhileSwapping };
 
@@ -89,6 +90,8 @@ function isWorn(actor, item) {
  */
 function hotlistRefusal(actor, item) {
   if (!isCrawler(actor) || item?.parent !== actor) return "CARLRPG.Hotlist.Refuse.Other";
+  // A switched-on Inherent Spell's copy is cast from its item (inherent-copy.mjs).
+  if (isInherentCopy(item)) return "CARLRPG.Hotlist.Refuse.Other";
   if (item.type === "spell")
     return ownedRank(actor, item) >= 1 ? null : "CARLRPG.Hotlist.Refuse.Untrained";
   if (item.type !== "item") return "CARLRPG.Hotlist.Refuse.Other";

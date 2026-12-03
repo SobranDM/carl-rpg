@@ -39,7 +39,7 @@
     <div class="carl-deity-line">
       <input type="text" class="carl-deity-name" name="system.deity.name" value="{{system.deity.name}}"
         placeholder="{{localize 'CARLRPG.Deity.NamePlaceholder'}}" />
-      <select class="carl-w-short" name="system.deity.tier" data-tooltip-text="{{localize 'CARLRPG.Deity.Tier'}}">
+      <select class="carl-deity-select" name="system.deity.tier" data-tooltip-text="{{localize 'CARLRPG.Deity.Tier'}}">
         {{selectOptions deity.tierChoices selected=system.deity.tier localize=true}}
       </select>
       {{#if deity.tithe}}
@@ -68,13 +68,13 @@
       </span>
       <label class="carl-deity-flag"><input type="checkbox" name="system.deity.shunned" {{checked system.deity.shunned}} /> {{localize "CARLRPG.Deity.Shunned"}}</label>
       <label class="carl-deity-flag"><input type="checkbox" name="system.deity.fallen" {{checked system.deity.fallen}} /> {{localize "CARLRPG.Deity.Fallen"}}</label>
-      <select class="carl-w-short" name="system.deity.penitence" data-dtype="Number" data-tooltip-text="{{localize 'CARLRPG.Deity.PenitenceHint'}}">
+      <select class="carl-deity-select" name="system.deity.penitence" data-dtype="Number" data-tooltip-text="{{localize 'CARLRPG.Deity.PenitenceHint'}}">
         {{selectOptions deity.penitenceChoices selected=system.deity.penitence localize=true}}
       </select>
     </div>
     {{#if deity.suspended}}<p class="carl-deity-warning">{{localize "CARLRPG.Deity.Suspended"}}</p>{{/if}}
 
-    {{!-- The deity's church benefits: Boon (feature) items with a Tier.
+    {{!-- The deity's church benefits: Benefit (feature) items with a Tier.
           One that doesn't apply (above the crawler's Tier, or worship
           suspended) is dimmed, not hidden, and grants nothing. --}}
     <ol class="items-list carl-deity-benefits">
@@ -95,12 +95,15 @@
       {{/each}}
     </ol>
 
+    {{!-- The editor shows no chrome until hovered: the label is the only
+          sign it's there while it's empty. --}}
+    <span class="resource-label carl-deity-notes-label">{{localize "CARLRPG.Deity.Notes"}}</span>
     <prose-mirror name="system.deity.notes" toggled value="{{system.deity.notes}}" data-document-uuid="{{actor.uuid}}" {{#unless editable}}disabled{{/unless}}>
       {{{deity.notesHTML}}}
     </prose-mirror>
   </fieldset>
 
-  {{!-- Everything else: titles, Patron perks and other untiered Boons. --}}
+  {{!-- Everything else: titles, Patron perks and other untiered Benefits. --}}
   <ol class="items-list carl-perks">
     <li class="item flexrow items-header">
       <div class="item-name">{{localize "CARLRPG.Benefits.Other"}}</div>

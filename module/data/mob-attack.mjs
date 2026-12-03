@@ -1,4 +1,5 @@
 import CarlRPGItemBase from "./item-base.mjs";
+import { EVADE_MODES } from "../helpers/evade-mode.mjs";
 
 /**
  * A Mob's Attack (docs/mob-sheet.md): one line of a stat block (p.267) -
@@ -9,6 +10,9 @@ import CarlRPGItemBase from "./item-base.mjs";
  *  - `range`: as printed ("30ft range", "20ft Cone") - nothing reads its shape.
  *  - `isArea` / `splash`: an Area Attack (p.83), and whether it has a Splash zone.
  *  - `armorPiercing`: its damage ignores DR, but Anti-Piercing gear's (p.225).
+ *  - `evadeMode`: the target's Evade against it, when the stat block gives
+ *    them Advantage or Disadvantage on it - "" (Normal), "advantage" or
+ *    "disadvantage" (helpers/evade-mode.mjs). Not the Mob's own (p.60).
  *  - `targetEffects`: the Debuffs it gives, each with the moment it lands
  *    (`trigger`, CONFIG.CARLRPG.mobAttackTriggers): on a hit, on an Evade
  *    Major Fail or worse, or on a Critical Fail - "often when crawlers fail
@@ -31,11 +35,21 @@ export default class CarlRPGMobAttack extends CarlRPGItemBase {
       choices: ["", ...Object.keys(CONFIG.CARLRPG.damageTypes)],
     });
     schema.range = new fields.StringField({ required: true, blank: true, initial: "" });
+    // How long before it can be used again (issue #33 - module/helpers/
+    // cooldowns.mjs), free text ("Once per day", "Once per round").
+    schema.cooldown = new fields.StringField({ required: true, blank: true, initial: "" });
     schema.isArea = new fields.BooleanField({ required: true, initial: false });
     schema.splash = new fields.BooleanField({ required: true, initial: false });
     // "..., Armor-Piercing" in the stat block: ignores DR, except DR from
     // gear marked Anti-Piercing (p.95, p.225).
     schema.armorPiercing = new fields.BooleanField({ required: true, initial: false });
+    // The target's Evade against it: a pre-ticked row in their Evade dialog.
+    schema.evadeMode = new fields.StringField({
+      required: true,
+      blank: true,
+      initial: "",
+      choices: ["", ...EVADE_MODES],
+    });
     schema.targetEffects = new fields.ArrayField(
       new fields.SchemaField({
         id: new fields.StringField({

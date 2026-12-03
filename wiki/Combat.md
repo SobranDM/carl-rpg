@@ -39,6 +39,15 @@ Good to know:
 - The sliders button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
 - **Area Attacks always open the dialog,** so you can pick which crawlers only take Splash damage.
 - Declared Attacks are listed under the Mob. The X withdraws one.
+- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it, for stat blocks that say so. It starts at the Attack's setting and can be changed in the dialog. Crawlers see it as a ticked row in their Evade dialog; unticking it there unticks it for all their Evades that round.
+
+### Building Mobs
+
+A few shortcuts from the book's Mob building rules (p.272):
+
+- A new Mob starts with DR equal to the current Floor.
+- Making a Mob a Boss raises its Stats to the Boss base of 5, unless you've already set them.
+- The Attacks list shows the typical main Attack dice for the Mob's Level (Table 51).
 
 ## Reacting: the Reaction Card
 
@@ -71,6 +80,15 @@ Crawlers attack from the **Attack!** button on the Combat tab of their sheet, or
 
 ![An Attack card with a row per target](images/attack-card.png)
 
+## Size
+
+A crawler's or Pet's Attack takes size into account (p.85). The roll dialog shows a ticked **Size** row when it applies; untick it to leave size out.
+
+- **A target 4+ sizes larger:** Advantage.
+- **A target 4+ sizes smaller:** Disadvantage, but a Melee hit adds the attacker's size to the damage.
+- **Melee** means a range of 10ft or less, so reach weapons count. An area, like a 10ft Cone, doesn't.
+- **Several targets:** size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
+
 ## The Roll Dialog in Combat
 
 For an Attack, Evade or Shield Block, the dialog shows the Difficulty the rules give it, but you can't change it.
@@ -96,6 +114,42 @@ Damage goes through DR, Resistances, Vulnerabilities and Immunities, then comes 
 - **Shields** are a second pool that soaks up non-magical damage first.
 - **Armor-Piercing** damage ignores DR, except from Anti-Piercing gear (p.95, p.225).
 - The GM sees a **Damage Applied** note on the card, with the math for each target and the slots lost.
+
+## Injuries
+
+A failed Evade in a fight gives its Injury when combat ends (p.80): a Minor Injury for failing by 10 or more, a Major Injury for a Natural 1.
+
+- A second Injury of the same kind becomes a Long-Term one.
+- A chat card lists each crawler's Injuries, what they do, and how to heal them.
+- Outside a fight, the Attack card has a button to add the Injury instead.
+
+## Cooldowns
+
+Skills, Spells, Damage Effects, gear and Mob Attacks can have a Cooldown ("5 minutes", "Once per round", "Once per day").
+
+- While it runs, a Skill's, Spell's or Mob Attack's row shows how long is left. Gear shows it in its tooltip, in the Inventory and on the Equipment Doll.
+- A Mob Attack declared before its cooldown is over warns the GM.
+- Using it sooner asks first, and the card says it was used before its cooldown.
+- When a cooldown measured in minutes, hours or days ends, its owners and the GM get a whispered chat message.
+
+## Spells With No Roll
+
+Spells that don't roll a Check, like Puddle Jumper, are cast by clicking them as usual: they spend their Mana, start their cooldown and post a card with what they do at your Rank.
+
+## Inherent Spells
+
+An item can hold one Inherent Spell, set on the item's sheet with its Rank.
+
+- While the item is worn or held (or ticked Equipped, for a Mob or Pet), the Spell shows under **From Items**, at the foot of the Spells section. Casting it costs no Mana.
+- Its cooldown is the item's Inherent Spell cooldown (2 hours per Rank unless set) plus the Spell's own. An item cooldown of "Once per round" or "Once per scene" works as it does for a Skill.
+- A Spell you switch on and off switches off when the item is taken off.
+
+## Light From Held Gear
+
+A Torch or Lantern held in a hand lights its holder's token (p.69), and the Torch Spell does while it's switched on.
+
+- Gear and Spells have a **Light** field: feet of bright light, then feet of dim light past that. A torch is 20 and 20.
+- Holding several, the brightest wins. Putting them all away gives the token its own light back.
 
 ## Debuffs
 

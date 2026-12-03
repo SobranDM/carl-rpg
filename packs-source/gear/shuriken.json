@@ -8,7 +8,6 @@
     "description": "<p>A basic shuriken. Its Attacks use the Shuriken Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Shuriken",
     "slots": [

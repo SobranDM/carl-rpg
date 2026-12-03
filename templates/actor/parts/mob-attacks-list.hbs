@@ -8,7 +8,10 @@
 <div class="carl-mob-attacks">
   <header class="carl-mob-attacks-head">
     <span class="carl-mob-attacks-title">{{localize "CARLRPG.MobAttack.Section"}}</span>
-    <span class="carl-mob-attacks-count">{{mobAttackSummary}}</span>
+    {{!-- Table 51 (p.271-272): the main Attack's typical damage dice for
+          this Level, a Boss one row on - a hint, never enforced. --}}
+    <span class="carl-mob-attacks-dice" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.TypicalDiceHint'}}">{{mobTypicalDice}}</span>
+    <span class="carl-mob-attacks-count" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.CountHint'}}">{{mobAttackSummary}}</span>
   </header>
   <ol class="carl-mob-attack-list">
     {{#each mobAttacks as |attack|}}
@@ -20,6 +23,7 @@
           </span>
           <span class="carl-mob-attack-what">
             <strong{{itemTooltip (lookup @root.itemTooltips attack.id)}}>{{attack.name}}</strong>
+            {{{attack.cooldownChip}}}
             <span class="carl-mob-attack-notes">
               {{#each attack.notes as |note|}}<span>{{note}}</span>{{/each}}
               {{#each attack.effects as |effect|}}

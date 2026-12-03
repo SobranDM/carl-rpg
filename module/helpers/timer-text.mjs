@@ -8,7 +8,8 @@
  * Time follows the book: "Each round lasts for 10 seconds" (p.62).
  *
  * What it reads:
- *  - "N rounds/seconds/minutes/hours" (a number or a word: "two"), summed
+ *  - "N rounds/seconds/minutes/hours/days" (a number or a word: "two"),
+ *    summed; a day is 24 hours on the world clock;
  *    ("5 minutes + 1 minute per Rank");
  *  - "... per Rank" (`perRank`, seconds per Rank);
  *  - "A number of seconds equal to your/the caster's Intelligence (xN)"
@@ -20,7 +21,8 @@
  *    and `seconds` - the same span, in and out of a fight);
  *  - ", or until the caster chooses to end the effect" (`casterMayEnd`:
  *    the time is still the upper bound);
- *  - "Once per round", "Once per scene" (cooldowns).
+ *  - "Once per round", "Once per scene" (cooldowns); "Once per day" (or
+ *    "a day") is 1 day.
  * Anything else with no time in it is `manual`. Text with a time and words
  * it can't read ("1 hour, once per 50ft-square area") keeps the time and
  * is marked `partial`.
@@ -49,12 +51,21 @@ const NUMBER_WORDS = {
   thirty: 30,
 };
 
-const UNIT_SECONDS = { second: 1, sec: 1, minute: 60, min: 60, hour: 3600, hr: 3600 };
+const UNIT_SECONDS = {
+  second: 1,
+  sec: 1,
+  minute: 60,
+  min: 60,
+  hour: 3600,
+  hr: 3600,
+  day: 86400,
+};
 
 /** Phrases read whole, before the time segments. Each removes its own text. */
 const PHRASES = [
   { re: /^once per round$/, set: { perRound: true } },
   { re: /^once per scene$/, set: { perScene: true } },
+  { re: /^once (?:per|a) day$/, set: { seconds: UNIT_SECONDS.day } },
   {
     re: /,?\s*or until the caster chooses to end (?:the|this) effect/,
     set: { casterMayEnd: true },
@@ -136,7 +147,7 @@ export function parseTimerText(text) {
 
   // Time segments, each maybe "per Rank": "5 minutes + 1 minute per Rank".
   rest = rest.replace(
-    /(\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour|hr)s?\b(\s+per\s+rank)?/g,
+    /(\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour|hr|day)s?\b(\s+per\s+rank)?/g,
     (_, n, unit, perRank) => {
       const seconds = Number(n) * UNIT_SECONDS[unit];
       if (perRank) result.perRank = (result.perRank ?? 0) + seconds;

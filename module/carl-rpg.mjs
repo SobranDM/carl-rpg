@@ -27,6 +27,13 @@ import {
   registerAiTextTooltipHooks,
   registerAiTextTooltipSetting,
 } from "./apps/ai-text-tooltip.mjs";
+import {
+  addAiJournalOptions,
+  addAiTooltipField,
+  addAiTooltipTool,
+  applyAiJournalDefault,
+  extendNoteClasses,
+} from "./apps/ai-tooltip-pins.mjs";
 import { registerOpeningSessionSetting, resumeSession } from "./helpers/opening-session.mjs";
 import { preloadHandlebarsTemplates } from "./helpers/templates.mjs";
 import { CARLRPG } from "./helpers/config.mjs";
@@ -41,10 +48,12 @@ import { registerChatListener } from "./chat/chat-listener.mjs";
 import { registerChatSocket } from "./helpers/chat-socket.mjs";
 import { registerLootBoxSocket } from "./helpers/loot-box.mjs";
 import { registerVehicleHooks, registerVehicleSocket } from "./helpers/vehicles.mjs";
+import { registerHeldLight } from "./helpers/held-light.mjs";
 import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
 import { registerCooldowns } from "./helpers/cooldowns.mjs";
+import { registerInherentSpells } from "./helpers/inherent-spells.mjs";
 import { commandPet } from "./helpers/pet-command.mjs";
 import { bakeItemGrants } from "./helpers/race-class-grants.mjs";
 import { importCrawlerForgeCrawler } from "./helpers/crawlerforge-import.mjs";
@@ -195,6 +204,9 @@ Hooks.once("init", function () {
   // Cooldowns (module/helpers/cooldowns.mjs): the "New scene" counter, the
   // sheets' cooldown chip, and redrawing the chips as time moves.
   registerCooldowns();
+  // Inherent Spells (module/helpers/inherent-spells.mjs): a switched-on one
+  // goes off with its item.
+  registerInherentSpells();
 
   // Command Pet results (module/helpers/pet-command.mjs) as token status
   // icons - shown on the token and in the combat tracker, offered on a
@@ -295,6 +307,8 @@ Hooks.once("init", function () {
 // tool, so it never becomes the active tool; each click just checks the
 // toolbox's own `.rendered` state.
 Hooks.on("getSceneControlButtons", (controls) => {
+  // The AI Tooltip pin tool, in Journal Notes (apps/ai-tooltip-pins.mjs).
+  addAiTooltipTool(controls);
   if (!game.user.isGM || !controls.tokens) return;
   // A tool in Token Controls, after Foundry's own (not a category of its own).
   const tools = controls.tokens.tools;
@@ -498,6 +512,15 @@ Handlebars.registerHelper(
   },
 );
 
+// AI Tooltip map pins (apps/ai-tooltip-pins.mjs): Foundry's pin and Notes
+// layer extended at `setup` - after every module's `init`, so a module's own
+// classes stay underneath - and the AI Tooltip box in a pin's settings.
+Hooks.once("setup", extendNoteClasses);
+Hooks.on("renderNoteConfig", addAiTooltipField);
+// A journal marked as AI Text: pins linked to it start as AI Tooltips.
+Hooks.on("getJournalEntryContextOptions", addAiJournalOptions);
+Hooks.on("preCreateNote", applyAiJournalDefault);
+
 Hooks.once("ready", function () {
   // Relays a player's chat-card button click (Apply Damage, Roll Evade,
   // etc.) to the active GM's client when the clicking user lacks direct
@@ -510,17 +533,20 @@ Hooks.once("ready", function () {
   registerSoundHooks();
   // The floor-collapse bar, on everyone's screen.
   FloorClockHud.init();
-  // A Mob's AI Text when its token is hovered.
+  // A Mob's AI Text when its token is hovered, and an AI Tooltip pin's.
   registerAiTextTooltipHooks();
   // A box-opening session under way: its window, and (GM) a box left
   // mid-opening by a reload.
   OpeningSessionApp.sync();
   resumeSession();
-  // Players taking items out of a Loot Box they only observe (see
-  // module/helpers/loot-box.mjs).
+  // Players opening a Treasure Chest, and taking items and gold out of one
+  // they only observe (see module/helpers/loot-box.mjs).
   registerLootBoxSocket();
   registerVehicleSocket();
   registerVehicleHooks();
+  // Held Torches and Lanterns (and a Torch Spell that's on) light their
+  // holder's tokens - written by the active GM (helpers/held-light.mjs).
+  registerHeldLight();
   // Mob Action Declaration (docs/combat-phases.md): the GM's Declare HUD and
   // the check marks on Mob tokens that have declared.
   registerDeclareHud();

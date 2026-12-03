@@ -22,6 +22,25 @@
             {{selectOptions config.attackTypes selected=system.attackType localize=true}}
           </select>
         </div>
+        {{/if}}
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.Skill.Range"}}</label>
+          <input type="text" class="carl-w-short" name="system.range" value="{{system.range}}" placeholder="5 ft" />
+        </div>
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.Skill.Cooldown"}}</label>
+          <input type="text" class="carl-w-short" name="system.cooldown" value="{{system.cooldown}}" />
+        </div>
+        {{#if isAttackFlavored}}
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.Skill.AiFavor"}}</label>
+          <input type="text" class="carl-w-tiny" name="system.aiFavor" value="{{system.aiFavor}}" data-dtype="Number" />
+        </div>
+        {{/if}}
+      </div>
+      {{!-- The tick boxes on a row of their own, under the fields. --}}
+      <div class="carl-check-row">
+        {{#if isAttackFlavored}}
         <label class="carl-check-field" data-tooltip="{{localize 'CARLRPG.Skill.HandToHandHint'}}">
           <input type="checkbox" name="system.isHandToHand" {{checked system.isHandToHand}} />
           {{localize "CARLRPG.Skill.HandToHand"}}
@@ -43,20 +62,6 @@
           <input type="checkbox" name="system.commandsPets" {{checked system.commandsPets}} />
           {{localize "CARLRPG.Skill.CommandsPets"}}
         </label>
-        <div>
-          <label class="resource-label">{{localize "CARLRPG.Skill.Range"}}</label>
-          <input type="text" class="carl-w-short" name="system.range" value="{{system.range}}" placeholder="5 ft" />
-        </div>
-        <div>
-          <label class="resource-label">{{localize "CARLRPG.Skill.Cooldown"}}</label>
-          <input type="text" class="carl-w-short" name="system.cooldown" value="{{system.cooldown}}" />
-        </div>
-        {{#if isAttackFlavored}}
-        <div>
-          <label class="resource-label">{{localize "CARLRPG.Skill.AiFavor"}}</label>
-          <input type="text" class="carl-w-tiny" name="system.aiFavor" value="{{system.aiFavor}}" data-dtype="Number" />
-        </div>
-        {{/if}}
       </div>
       <div class="carl-edit-row-grow">
         <label class="resource-label">{{localize "CARLRPG.Skill.Limitations"}}</label>

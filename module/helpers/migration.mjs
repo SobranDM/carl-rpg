@@ -59,6 +59,7 @@ import {
 } from "./gear.mjs";
 import { freeSlotFor, isItemWorn, placeInFreeSlot } from "./equip-slots.mjs";
 import { PACKS, withUnlockedPack } from "./packs.mjs";
+import { inherentSpellData } from "./loot.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { unlinkedTokenActors } from "./token-resolution.mjs";
@@ -107,6 +108,11 @@ export const OPPOSED_STATS_MIGRATION_ID = "0.8.0-opposed-stats";
 // Not a change to any data: a card telling the GM Mobs now have AI Text,
 // and to re-import the books for it (ruled 2026-11-21).
 export const AI_TEXT_NOTICE_ID = "0.8.2-ai-text-notice";
+
+/** Id of the 0.8.6 migration filling rolled items' Inherent Spells. */
+export const INHERENT_SPELLS_MIGRATION_ID = "0.8.6-inherent-spells";
+/** 0.8.6: the Torch, Lantern and Torch Spell's light, on existing copies (migrateHeldLight). */
+export const HELD_LIGHT_MIGRATION_ID = "0.8.6-held-light";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -305,7 +311,7 @@ export async function eachDocument(documents, fn, onFail) {
 function migrationTally(fail) {
   const tally = { changed: 0, errors: 0 };
   tally.failed = (label, err, message = `couldn't update ${label}`) => {
-    console.error(`carl-rpg | 0.7.0 migration: ${message}`, err);
+    console.error(`carl-rpg | migration: ${message}`, err);
     tally.errors += 1;
     fail(label, err);
   };
@@ -781,12 +787,12 @@ export async function persistDeityBlock(actor) {
 }
 
 /* -------------------------------------------------- */
-/*  0.7.0: the Deity Tier, from the Boons owned       */
+/*  0.7.0: the Deity Tier, from the Benefits owned     */
 /* -------------------------------------------------- */
 
 /**
- * The church Tier a Character's Boons imply: the highest Tier among its
- * tiered Boons (features), for a Character whose Deity block has no Tier
+ * The church Tier a Character's Benefits imply: the highest Tier among its
+ * tiered Benefits (features), for a Character whose Deity block has no Tier
  * yet. "" when there's nothing to fill in.
  * @param {Actor} actor
  * @returns {string}
@@ -802,7 +808,7 @@ export function inferDeityTier(actor) {
 }
 
 /**
- * Fill in one Character's Deity Tier from its Boons (inferDeityTier), saving
+ * Fill in one Character's Deity Tier from its Benefits (inferDeityTier), saving
  * the block whole as persistDeityBlock does.
  * @param {Actor} actor
  * @returns {Promise<string>}  The Tier set, or "" if none was.
@@ -820,10 +826,10 @@ export async function backfillDeityTier(actor) {
 }
 
 /**
- * 0.7.0 gave the Deity block a Tier, and a tiered Boon now applies only at or
- * below it (worship.mjs deityBenefitApplies, pp.163-164). Before, a Boon's
- * Tier was only a label and every Boon applied. So a Character keeps its
- * Boons, its Tier is set to the highest Tier among them - only where no Tier
+ * 0.7.0 gave the Deity block a Tier, and a tiered Benefit now applies only at or
+ * below it (worship.mjs deityBenefitApplies, pp.163-164). Before, a Benefit's
+ * Tier was only a label and every Benefit applied. So a Character keeps its
+ * Benefits, its Tier is set to the highest Tier among them - only where no Tier
  * is set yet. The GM gets a whispered list of who was given which Tier, to
  * check.
  * @returns {Promise<{changed: number, errors: number}>}
@@ -2614,6 +2620,159 @@ async function migrateOpposedStats({ fail = NO_FAIL } = {}) {
 }
 
 /* -------------------------------------------------- */
+/*  0.8.6: rolled items' Inherent Spells              */
+/* -------------------------------------------------- */
+
+/**
+ * The update a rolled magic item needs for 0.8.6's Inherent Spell field
+ * (issue #31): the Spell and Rank its stored draft (`magicDraft`, the Loot
+ * Generator's and Loot Forge's) rolled - only where the field is blank, so
+ * one the GM filled in is kept. Hand-made items, with the Spell only in
+ * their text, are left to the GM.
+ * @param {Item|object} item
+ * @returns {object|null}  {_id, "system.inherentSpell.*"}, or null.
+ */
+export function inherentSpellUpdate(item) {
+  if (item?.type !== "item" || item.system?.inherentSpell?.name) return null;
+  const draft = foundry.utils.getProperty(item, `flags.${SCOPE}.magicDraft`);
+  const spell = inherentSpellData(draft);
+  if (!spell.name) return null;
+  return {
+    _id: item.id,
+    "system.inherentSpell.name": spell.name,
+    "system.inherentSpell.uuid": spell.uuid,
+    "system.inherentSpell.rank": spell.rank,
+  };
+}
+
+/**
+ * 0.8.6 gave gear an Inherent Spell field, cast from the Spells tab while
+ * the item is worn or held. Magic items rolled before had it only in their
+ * text: this fills the field from each one's stored draft - on world
+ * Actors, unlinked tokens, the Items directory and world compendiums - and
+ * whispers the GM the list.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateInherentSpells({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  await forEachItemHolder(
+    async (label, items, write) => {
+      try {
+        const updates = [...items].map(inherentSpellUpdate).filter(Boolean);
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: names.map(esc).join(", "),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.8.6 migration: couldn't update the items of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.8.6", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("InherentSpells", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
+/*  0.8.6: light from held gear and the Torch Spell   */
+/* -------------------------------------------------- */
+
+/**
+ * The update an owned copy of a system light source needs for 0.8.6's held
+ * light (p.69): its compendium original's Light - only where the copy gives
+ * none (a Light the GM set is kept) - and, for a Spell switched on and off
+ * like Torch, its Switched On and Off box. Nothing else on it changes.
+ * @param {Item|object} item
+ * @param {Item[]} sources  The system's gear and Spells that give light.
+ * @returns {object|null}  {_id, "system.light", "system.isToggled"?}, or null.
+ */
+export function heldLightUpdate(item, sources) {
+  if (!["item", "spell"].includes(item?.type)) return null;
+  const light = item.system?.light;
+  if (light?.bright || light?.dim) return null;
+  const source = refreshSourceFor(item, sources);
+  const wanted = source?.system?.light;
+  if (!wanted?.bright && !wanted?.dim) return null;
+  const update = {
+    _id: item.id,
+    "system.light": { bright: wanted.bright ?? 0, dim: wanted.dim ?? 0 },
+  };
+  if (item.type === "spell" && source.system.isToggled && !item.system?.isToggled)
+    update["system.isToggled"] = true;
+  return update;
+}
+
+/**
+ * 0.8.6 gave the system's Torch and Lantern, and the Torch Spell, a Light,
+ * so a held one (or the Spell switched on) lights its holder's tokens.
+ * Every copy made before has none: this fills it in on each - on world
+ * Actors, unlinked tokens with items of their own, in the Items directory
+ * and in world compendiums - and whispers the GM a list of what was written.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateHeldLight({ fail = NO_FAIL } = {}) {
+  const sources = [];
+  for (const name of ["gear", "skills-and-spells"]) {
+    const packId = `${SCOPE}.${name}`;
+    const pack = game.packs.get(packId);
+    if (!pack) {
+      console.error(`carl-rpg | 0.8.6 migration: the system compendium ${packId} is missing`);
+      fail(packId, missingPackError(packId));
+      return { changed: 0, errors: 1 };
+    }
+    for (const doc of await pack.getDocuments()) {
+      if (doc.system?.light?.bright || doc.system?.light?.dim) sources.push(doc);
+    }
+  }
+  let changed = 0;
+  let errors = 0;
+  if (!sources.length) return { changed, errors };
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  await forEachItemHolder(
+    async (label, items, write) => {
+      try {
+        const updates = [...items].map((i) => heldLightUpdate(i, sources)).filter(Boolean);
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: names.map(esc).join(", "),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.8.6 migration: couldn't update the items of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.8.6", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("HeldLight", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
 /*  The list                                          */
 /* -------------------------------------------------- */
 
@@ -2650,6 +2809,8 @@ export const MIGRATIONS = [
   { id: SKILL_SETTING_BOXES_ID, version: "0.7.0", run: migrateSkillSettingBoxes },
   { id: OPPOSED_STATS_MIGRATION_ID, version: "0.8.0", run: migrateOpposedStats },
   { id: AI_TEXT_NOTICE_ID, version: "0.8.2", run: announceAiText },
+  { id: INHERENT_SPELLS_MIGRATION_ID, version: "0.8.6", run: migrateInherentSpells },
+  { id: HELD_LIGHT_MIGRATION_ID, version: "0.8.6", run: migrateHeldLight },
 ];
 
 /**

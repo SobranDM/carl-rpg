@@ -55,6 +55,7 @@ import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { ownedSkill } from "../helpers/modifiers.mjs";
 import { currentPhase } from "../helpers/combat-phases.mjs";
 import { declaredAttacks } from "../helpers/declarations.mjs";
+import { evadeModeRows } from "../helpers/evade-mode.mjs";
 import {
   canAct,
   evadeIsFree,
@@ -155,6 +156,17 @@ function checkPayload(result) {
   };
 }
 
+/**
+ * The Evade dialog's row for a hit's Attack: its Advantage/Disadvantage on
+ * Evades against it (helpers/evade-mode.mjs), or none.
+ * @param {object} state
+ * @param {object} hit
+ * @returns {object[]}
+ */
+function hitEvadeRows(state, hit) {
+  return evadeModeRows(hit.row?.evadeMode, state.attacks?.[hit.attackId]?.mobName);
+}
+
 /** Show a roll's dice to everyone, if Dice So Nice is running. */
 function showDice(roll) {
   if (roll && game.dice3d) void game.dice3d.showForRoll(roll, game.user, true).catch(() => {});
@@ -221,11 +233,15 @@ async function rollFreeEvades(state, hits, { advantage = "normal" } = {}) {
   for (const hit of hits) {
     const actor = actorFromUuid(hit.targetUuid);
     if (!actor) continue;
+    // Their Evade this round unticked an Attack's "Target's Evade" row:
+    // off for this one too (helpers/evade-mode.mjs).
+    const off = !!state.crawlers?.[crawlerKey(hit.targetUuid)]?.evadePreset?.attackEvadeOff;
     const result = await CarlDice.rollEvadeCheck(actor, {
       difficulty: hit.row.difficulty,
       post: false,
       isAction: false,
       preset: { advantage },
+      attackRows: off ? [] : hitEvadeRows(state, hit),
     });
     if (!result) continue;
     showDice(result.roll);
@@ -507,6 +523,8 @@ function pullHit(state, taunt, actor, hit, { zone, tauntedBy, extra = {} }) {
     base: attack.mobBase,
     ownRows: attack.mobOwnRows ?? [],
     zone,
+    // Its "Target's Evade" stays with it (helpers/evade-mode.mjs).
+    evadeMode: attack.evadeMode ?? "",
   });
   Object.assign(hit, {
     row,
@@ -560,6 +578,7 @@ async function evadeArrivals(state, hits) {
       post: false,
       isAction: false,
       preset: presetFrom(crawler.evadePreset),
+      attackRows: hitEvadeRows(state, hit),
     });
     if (!result) continue;
     showDice(result.roll);
@@ -658,6 +677,8 @@ function presetData(preset) {
     modifier: Number(preset?.modifier) || 0,
     checked: list(preset?.checked) ?? [],
     checkedDebuffs: list(preset?.checkedDebuffs),
+    // The first Attack's "Target's Evade" row was unticked (helpers/evade-mode.mjs).
+    attackEvadeOff: !!preset?.attackEvadeOff,
   };
 }
 
@@ -898,8 +919,9 @@ async function payFor(state, uuid, labelKey, { tag = null } = {}) {
 
 /**
  * The undo records a roller's client sent with its op (rollForOp) that an
- * undo of its Action may run: Debuffs used up and fields put back
- * ("conditions", "set"), on the actor who acts or its own items only.
+ * undo of its Action may run: Debuffs used up, fields put back and a
+ * cooldown it started ("conditions", "set", "cooldown"), on the actor who
+ * acts or its own items only.
  * @param {object[]|undefined} records
  * @param {Actor} actor
  * @returns {object[]}
@@ -909,7 +931,7 @@ function rollRecords(records, actor) {
   const own = (uuid) =>
     typeof uuid === "string" && (uuid === actor.uuid || uuid.startsWith(`${actor.uuid}.Item.`));
   return records
-    .filter((r) => ["conditions", "set"].includes(r?.t) && own(r.uuid))
+    .filter((r) => ["conditions", "set", "cooldown"].includes(r?.t) && own(r.uuid))
     .map((r) => foundry.utils.deepClone(r));
 }
 
@@ -1101,7 +1123,11 @@ async function onCatch(message, state) {
  * A section's Evade: one Evade Action, a separate Check against each Attack
  * (p.81) - one dialog, then the same choices for the rest. Only the first
  * counts as the crawler's Action for "next Action" Debuffs. The choices go
- * to the card too, for Attacks that land on them later.
+ * to the card too, for Attacks that land on them later. An Attack's own
+ * Advantage/Disadvantage on Evades against it (helpers/evade-mode.mjs) is
+ * that Attack's alone: the dialog shows the first one's, and each of the
+ * rest is rolled with its own on top of the same choices - unless the
+ * first one's was unticked, which unticks them all.
  */
 async function onEvade(message, state, uuid) {
   const evader = evaderFor(state, uuid);
@@ -1126,6 +1152,9 @@ async function onEvade(message, state, uuid) {
           post: false,
           isAction: !preset,
           preset,
+          // Each Attack's own Advantage/Disadvantage on it, on top of the
+          // first dialog's choices (rollEvadeCheck's attackRows).
+          attackRows: hitEvadeRows(state, hit),
         });
         if (!result) {
           if (!preset) return null; // the dialog was cancelled

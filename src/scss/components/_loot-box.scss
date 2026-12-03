@@ -30,9 +30,73 @@
     }
   }
 
-  .carl-loot-generate {
+  .carl-loot-controls input[type="text"] {
+    min-width: 110px;
+  }
+
+  // Opened: the gold pile and its buttons.
+  .carl-loot-gold {
     flex: 0 0 auto;
-    white-space: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--carl-border-soft);
+    border-radius: 4px;
+    background: var(--carl-panel-bg);
+
+    i {
+      flex: 0 0 auto;
+      color: var(--carl-gold);
+    }
+
+    .carl-loot-gold-amount {
+      flex: 1 1 auto;
+      align-items: center;
+      gap: 6px;
+      font-weight: bold;
+
+      input {
+        flex: 0 0 auto;
+      }
+    }
+
+    button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+  }
+
+  // Closed: a note, the GM's view of the contents, and the buttons.
+  .carl-loot-closed {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .carl-loot-closed-note {
+    margin: 0;
+    text-align: center;
+    color: var(--carl-text-muted);
+  }
+
+  .carl-loot-contents {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 6px 8px;
+    border: 1px solid var(--carl-border-soft);
+    border-radius: 4px;
+    background: var(--carl-panel-bg);
+  }
+
+  .carl-loot-closed-actions {
+    flex: 0 0 auto;
+    gap: 8px;
+
+    button {
+      white-space: nowrap;
+    }
   }
 
   .carl-loot-list {
@@ -58,7 +122,9 @@
     }
   }
 
+  // A long name wraps beside its icon, not under it.
   .carl-loot-card-head {
+    flex-wrap: nowrap;
     align-items: center;
     gap: 6px;
 
@@ -71,6 +137,8 @@
 
   .carl-loot-name {
     flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-weight: bold;
     color: var(--carl-gold);
   }

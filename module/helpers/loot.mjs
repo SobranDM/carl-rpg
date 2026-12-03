@@ -17,10 +17,11 @@ const WEAPON_EFFECTS_TABLE_NAME = "Enchanted Mundane Item or Weapon";
 /**
  * What a loot box holds, rolled (docs/loot-and-achievements.md; Loot,
  * pp.215-220). One draft serves every way loot is made - the GM Toolbox's
- * Roll Loot, a Loot Box actor, a Box item's contents, opening a box:
+ * Roll Loot, a Box item's contents, opening a box, a Treasure Chest:
  *
  * LootDraft = {tierKey, gold, entries: LootEntry[]}, where a LootEntry is
- *  - {kind: "item", uuid, name, img, quantity}: a compendium or world item;
+ *  - {kind: "item", uuid, name, img, quantity, data?}: a compendium or world
+ *    item (`data`: a copy of it, kept by a chest - loot-box.mjs addChestEntry);
  *  - {kind: "spellScroll"|"spellbook", spellUuid, spellName, rank, img}: of a
  *    random Spell (Table 27);
  *  - {kind: "text", name, img, quantity, description}: a table row naming
@@ -422,8 +423,9 @@ export function uniqueMultiplier(rolls, rollNumber) {
  * Rank is the Floor; an Inherent Spell is a random Spell at the Skill X;
  * a name and where it's worn (CONFIG.CARLRPG.magicItemNames). A percentage
  * Stat is worked out from the recipient's Stat, rounded down (p.220); with
- * no recipient it stays a percentage for the GM to set. Choices already made
- * are kept.
+ * no recipient it stays a percentage for the GM to set. The recipient can be
+ * the whole party instead (partyRecipient: a Treasure Chest's loot). Choices
+ * already made are kept.
  * @param {object} draft  A magic draft (changed in place).
  * @param {{recipient?: Actor|null, floor?: number}} [options]
  * @returns {Promise<object>}  The draft.
@@ -498,9 +500,56 @@ export function statBonus(statX, recipient, statKey) {
   if (!statX.percent) return { value: randomIn(statX), percent: null };
   const stat = recipient?.system?.stats?.[statKey]?.value;
   if (!Number.isFinite(stat)) return { value: null, percent: statX.percent };
+  // The party's average (a Treasure Chest, ruled 2026-12-02): a plain
+  // number, since "of their Stat" would be no one's.
+  if (recipient?.isParty) {
+    return {
+      value: Math.max(statX.min ?? 1, Math.floor((stat * statX.percent) / 100)),
+      percent: null,
+    };
+  }
   return {
     value: Math.max(statX.min ?? 1, Math.floor((stat * statX.percent) / 100)),
     percent: statX.percent,
+  };
+}
+
+/**
+ * The party as one stand-in recipient, for loot no one crawler gets yet (a
+ * Treasure Chest, ruled 2026-12-02): every Skill a player's Character has,
+ * and each Stat as the party's average. autofillMagicDraft fills a Skill
+ * bonus from those Skills and works a percentage Stat out from the average
+ * (statBonus). Null with no player Characters: choices stay for the GM.
+ * @param {Actor[]} [actors]  Default: every Character a player owns.
+ * @returns {{isParty: true, name: string, items: object[], system: {stats: object}}|null}
+ */
+export function partyRecipient(
+  actors = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner),
+) {
+  if (!actors.length) return null;
+  const skills = new Map();
+  for (const actor of actors) {
+    for (const item of actor.items) {
+      if (item.type !== "skill" || skills.has(item.name)) continue;
+      skills.set(item.name, {
+        name: item.name,
+        type: "skill",
+        system: { category: item.system.category },
+      });
+    }
+  }
+  const stats = {};
+  for (const key of Object.keys(CONFIG.CARLRPG.stats)) {
+    const values = actors.map((a) => Number(a.system.stats?.[key]?.value)).filter(Number.isFinite);
+    stats[key] = {
+      value: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null,
+    };
+  }
+  return {
+    isParty: true,
+    name: game.i18n.localize("CARLRPG.LootBox.Party"),
+    items: [...skills.values()],
+    system: { stats },
   };
 }
 
@@ -571,6 +620,20 @@ export function enchantmentLine(e) {
 export const MAGIC_ITEM_IMG = "icons/svg/item-bag.svg";
 
 /**
+ * A magic draft's Inherent Spell (an item holds one at most, p.221) as the
+ * gear item's `inherentSpell` (module/data/item.mjs): its Spell, link and
+ * fixed Rank. None: a blank name and no Rank.
+ * @param {object} draft  A magic draft.
+ * @returns {{name: string, uuid: string, rank: number|null}}
+ */
+export function inherentSpellData(draft) {
+  const e = (draft?.enchantments ?? []).find((x) => x.kind === "inherentSpell" && x.target);
+  if (!e) return { name: "", uuid: "", rank: null };
+  const rank = Math.min(20, Math.max(1, Math.floor(Number(e.value) || 1)));
+  return { name: e.target, uuid: e.spellUuid ?? "", rank };
+}
+
+/**
  * A magic item's generated summary: its type, then every enchantment. Each
  * part carries a class, which the text editor keeps, so the GM's own words
  * can be told from it again (ownDescription).
@@ -630,6 +693,7 @@ export function ownDescription(html, draft) {
  */
 export function buildMagicItemData(draft) {
   const label = draft.name;
+  const inherent = inherentSpellData(draft);
   const changes = [];
   for (const e of draft.enchantments) {
     const v = Number(e.value);
@@ -679,6 +743,8 @@ export function buildMagicItemData(draft) {
       armorPiercing: weapon && !!draft.armorPiercing,
       targetEffects: weapon ? foundry.utils.deepClone(draft.targetEffects ?? []) : [],
       changes,
+      // Its Inherent Spell, castable while worn or held (helpers/inherent-spells.mjs).
+      inherentSpell: { ...inherent, cooldown: "" },
     },
     flags: {
       "carl-rpg": {
@@ -722,10 +788,17 @@ export async function entryItemData(entry) {
     case "magic":
       return buildMagicItemData(entry);
     case "item": {
-      const doc = await fromUuid(entry.uuid);
-      if (!doc) return null;
-      const data = copyData(doc);
-      if (entry.quantity > 1) foundry.utils.setProperty(data, "system.quantity", entry.quantity);
+      // A copy kept when it was put in (loot-box.mjs addChestEntry), else
+      // the Item it links to.
+      let data = entry.data ? foundry.utils.deepClone(entry.data) : null;
+      if (!data) {
+        const doc = await fromUuid(entry.uuid);
+        if (!doc) return null;
+        data = copyData(doc);
+      }
+      // The entry's quantity wins (the Loot Forge edits it), not the copy's.
+      const quantity = Math.floor(Number(entry.quantity));
+      if (quantity >= 1) foundry.utils.setProperty(data, "system.quantity", quantity);
       return data;
     }
     case "spellScroll":
@@ -884,15 +957,23 @@ export function postLootCard(draft, { actor = null, title = null } = {}) {
 
 /**
  * The update that makes an existing item a magic draft (the Loot Forge's
- * Reforge, a Loot Box's reroll): its name, Bonuses, description and where
+ * Reforge): its name, Bonuses, description and where
  * it's worn; a weapon's Two-Handed, Armor-Piercing and on-hit Debuffs (an
  * item that isn't one keeps whatever its sheet set); and its image when the
  * draft has one (cleared: the bag). Anything else is kept.
  * @param {object} draft  A magic draft.
+ * @param {{previous?: object|null}} [options]  previous: the draft the item
+ *   was made from. Its Inherent Spell is then written only if the Forge
+ *   changed it - one typed on the sheet since is kept otherwise.
  * @returns {object}  An Item update.
  */
-export function magicItemUpdate(draft) {
+export function magicItemUpdate(draft, { previous = null } = {}) {
   const data = buildMagicItemData(draft);
+  const spell = data.system.inherentSpell;
+  const before = previous ? inherentSpellData(previous) : null;
+  const spellChanged = before
+    ? before.name !== spell.name || before.rank !== spell.rank || before.uuid !== spell.uuid
+    : !!spell.name;
   return {
     name: data.name,
     "system.description": data.system.description,
@@ -907,6 +988,15 @@ export function magicItemUpdate(draft) {
         }
       : {}),
     "system.changes": data.system.changes,
+    // Its Spell and Rank follow the Forge's when it changed them (removed:
+    // none); otherwise - and its cooldown always - what the GM typed is kept.
+    ...(spellChanged
+      ? {
+          "system.inherentSpell.name": spell.name,
+          "system.inherentSpell.uuid": spell.uuid,
+          "system.inherentSpell.rank": spell.rank,
+        }
+      : {}),
     ...("img" in draft ? { img: draft.img || MAGIC_ITEM_IMG } : {}),
     "flags.carl-rpg.lootTier": draft.tierKey,
     // Every key is written (buildMagicItemData), and its arrays replaced

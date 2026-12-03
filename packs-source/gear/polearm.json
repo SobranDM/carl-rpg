@@ -8,7 +8,6 @@
     "description": "<p>A basic polearm. Its Attacks use the Polearm Skill, which sets their damage, range and Stat. Two-handed.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Polearm",
     "slots": [

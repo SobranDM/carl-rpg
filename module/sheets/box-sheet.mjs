@@ -60,6 +60,13 @@ export class CarlRPGBoxSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.descriptionHTML = await enrichDescription(item.system.description, item, {
       secrets: game.user.isGM,
     });
+    // Where it came from, as a link (the achievement it's the reward of).
+    const uuid = view.gm?.sourceUuid;
+    context.sourceLinkHTML = uuid
+      ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(`@UUID[${uuid}]`, {
+          relativeTo: item,
+        })
+      : "";
     return context;
   }
 

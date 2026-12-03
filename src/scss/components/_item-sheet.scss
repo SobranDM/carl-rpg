@@ -6,6 +6,15 @@
 // The rows take the combat cards' row shape (_status-rows.scss): a chip,
 // what it is with notes under it, a value right-aligned, then icons.
 @mixin styles {
+  // A tabbed item sheet's Description tab (Class, Race, ...): the editor
+  // fills the tab, not a 200px box with a scrollbar and space under it.
+  &.item .tab[data-tab="description"].active {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   // Chips: icon + word, never colour alone.
   .carl-row-chip {
     display: inline-flex;
@@ -81,11 +90,16 @@
     // The Description: room to see what's being typed (ruled 2026-11-21),
     // kept open or closed so clicking Edit doesn't push the page down
     // (ruled 2026-11-27).
+    // A long one scrolls inside its box (at most 260px), so what the item
+    // is and does still shows at the sheet's usual height.
     > prose-mirror {
       min-height: 200px;
+      max-height: 260px;
 
       .editor-content {
         flex: 1;
+        min-height: 0;
+        overflow-y: auto;
       }
     }
   }
@@ -109,9 +123,46 @@
     color: var(--carl-text-muted);
   }
 
+  // A Spell's Casting Keywords (attributes-spell.hbs): ticks in two columns.
+  .carl-casting-keywords {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 2px 12px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+  }
+
+  // A revealed group's remove control (the gear sheet's Inherent Spell).
+  .carl-item-group-remove {
+    flex: 0 0 auto;
+    color: var(--carl-text-muted);
+    &:hover {
+      color: var(--carl-hazard);
+    }
+  }
+
   .carl-check-field {
     font-size: 12px;
     white-space: nowrap;
+  }
+
+  // A section's tick boxes, on a row under its fields (attributes-skill.hbs).
+  .carl-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 6px;
+
+    .carl-check-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
   }
 
   // A field that takes the row's width (Limitations, a Bonus's label).
@@ -459,6 +510,18 @@
     gap: 4px;
   }
 
+  // A light source's two radii (attributes-item.hbs, attributes-spell.hbs):
+  // each number with its word after it.
+  .carl-light-field .carl-inline-fields {
+    align-items: center;
+  }
+
+  .carl-light-unit {
+    margin-right: 4px;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
   .carl-consumable .carl-hint {
     margin: 0;
   }
@@ -508,8 +571,11 @@
     }
   }
 
+  // The pills take their own line, so the tick boxes (Two-Handed,
+  // Anti-Piercing, Shield) always start on the line under them.
   .carl-worn-on-pills {
     display: flex;
+    flex: 0 0 100%;
     flex-wrap: wrap;
     gap: 4px;
   }

@@ -95,6 +95,14 @@ CARLRPG.resistanceStates = {
   vulnerable: "CARLRPG.ResistanceState.Vulnerable",
   immune: "CARLRPG.ResistanceState.Immune",
 };
+/** The same, short, for the Resistances dropdowns (resistances-grid.hbs),
+ * where the full text doesn't fit; the full one is the dropdown's tooltip. */
+CARLRPG.resistanceStatesShort = {
+  none: "CARLRPG.ResistanceState.None",
+  resist: "CARLRPG.ResistanceState.Short.Resist",
+  vulnerable: "CARLRPG.ResistanceState.Short.Vulnerable",
+  immune: "CARLRPG.ResistanceState.Short.Immune",
+};
 
 /**
  * Size categories, keyed by their numeric size value (the same 1-8 scale
@@ -387,6 +395,24 @@ CARLRPG.mobTiers = {
  */
 CARLRPG.mobBaseStat = 1;
 CARLRPG.mobStatPointsPerLevel = 3;
+
+/**
+ * Table 51: Mob Level, Floor & Damage Dice (p.271-272) - the damage dice a
+ * Mob's main Attack typically gets at its Level, lowest Level of each row
+ * first. A Boss reads one row further down (p.271). Shown as a hint by the
+ * Mob sheet's Attacks (helpers/mob-attacks.mjs typicalAttackDice) - never
+ * enforced.
+ */
+CARLRPG.mobDamageDice = [
+  { minLevel: 1, dice: 1 },
+  { minLevel: 5, dice: 2 },
+  { minLevel: 10, dice: 3 },
+  { minLevel: 30, dice: 5 },
+  { minLevel: 60, dice: 7 },
+  { minLevel: 100, dice: 9 },
+  { minLevel: 160, dice: 12 },
+  { minLevel: 250, dice: 15 },
+];
 
 /**
  * Pets (p.228-232) - see module/data/pet.mjs and docs/companions-and-vehicles.md.

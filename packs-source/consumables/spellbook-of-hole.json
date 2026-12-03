@@ -8,7 +8,6 @@
     "description": "<p>Reading it grants the Hole Spell before the book disappears. Its Rank is rolled when read (1d6-1, minimum 1).</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "consumable": {
       "kind": "spellbook",

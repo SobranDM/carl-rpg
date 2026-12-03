@@ -30,6 +30,7 @@ import { declaredAttacks, removeDeclaration } from "../../helpers/declarations.m
 import { placeInHotlist, useHotlistSlot } from "../../helpers/hotlist.mjs";
 import { applyOp, reactionCardFor, rollTaunt } from "../../chat/reaction-card.mjs";
 import { runRecords } from "../../helpers/action-undo.mjs";
+import { castInherentSpell, inherentCopyOf } from "../../helpers/inherent-spells.mjs";
 import { hitList } from "../../helpers/reaction-state.mjs";
 import {
   createTestCharacter,
@@ -308,6 +309,20 @@ export default function register(quench) {
           assert.isTrue(canAct(mob, "attack", { warn: false }), "refunded");
         });
 
+        it("a declared Mob Attack starts its cooldown; withdrawing it puts it back", async function () {
+          const [attack] = await mob.createEmbeddedDocuments("Item", [
+            { name: "Big Breath", type: "mobAttack", system: { toHit: "12", cooldown: "1 hour" } },
+          ]);
+          const state = () => mob.items.get(attack.id).getFlag("carl-rpg", "cooldown") ?? null;
+          await withFakeTargets([{ actor: pc }], () =>
+            CarlDice.rollMobAttack(mob, attack.id, { skipDialog: true }),
+          );
+          assert.lengthOf(declaredAttacks(combat), 1);
+          assert.equal(state()?.kind, "time", "started on declaring");
+          await removeDeclaration(combat, declaredAttacks(combat)[0].id);
+          assert.isNull(state(), "put back");
+        });
+
         it("the Reaction card's Evade spends one Action, however many Attacks", async function () {
           await mob.update({ "system.actionsPerRound": 2 });
           await withFakeTargets([{ actor: pc }], () =>
@@ -508,6 +523,58 @@ export default function register(quench) {
         const of = (actor) => combat.combatants.find((c) => c.actor === actor);
         const spentBy = (actor) => actionRecord(combat, of(actor).id).spent;
         const undoLast = (actor) => undoAction(combat, of(actor).id, spentBy(actor).at(-1).id);
+
+        it("undoing taking off an item brings its switched-on Inherent Spell back", async function () {
+          const spell = await Item.create({
+            name: `Quench Ward ${foundry.utils.randomID()}`,
+            type: "spell",
+            system: { rank: 1, isToggled: true },
+          });
+          try {
+            const hat = await createTestItem(pc, "item", "Ward Hat", {
+              system: {
+                equipped: true,
+                inherentSpell: { name: spell.name, uuid: spell.uuid, rank: 1, cooldown: "" },
+              },
+            });
+            await castInherentSpell(pc, hat);
+            assert.isTrue(inherentCopyOf(pc, hat)?.system.active, "switched on");
+            await resetActions(combat, of(pc).id);
+            await pc.items.get(hat.id).update({ "system.equipped": false });
+            await waitFor(() => !inherentCopyOf(pc, hat), { message: "goes with its item" });
+            await undoLast(pc);
+            await waitFor(() => inherentCopyOf(pc, hat)?.system.active, {
+              message: "back on with its item",
+            });
+            assert.isTrue(pc.items.get(hat.id).system.equipped);
+          } finally {
+            await spell.delete();
+          }
+        });
+
+        it("withdrawing one of two declarations of an Attack keeps the later one's cooldown", async function () {
+          const [attack] = await mob.createEmbeddedDocuments("Item", [
+            { name: "Big Breath", type: "mobAttack", system: { toHit: "12", cooldown: "1 hour" } },
+          ]);
+          const state = () => mob.items.get(attack.id).getFlag("carl-rpg", "cooldown") ?? null;
+          await withFakeTargets([{ actor: pc }], () =>
+            CarlDice.rollMobAttack(mob, attack.id, { skipDialog: true }),
+          );
+          const first = declaredAttacks(combat).at(-1);
+          await withDialog(
+            () =>
+              withFakeTargets([{ actor: pc }], () =>
+                CarlDice.rollMobAttack(mob, attack.id, { skipDialog: true }),
+              ),
+            (dialog) => pressDialog(dialog, "useAnyway"),
+            "carl-cooldown-confirm",
+          );
+          const second = state();
+          assert.exists(second);
+          assert.notEqual(second.id, first.cooldown.started.id, "a cooldown of its own");
+          await removeDeclaration(combat, first.id);
+          assert.equal(state()?.id, second.id, "the later one's cooldown stays");
+        });
 
         it("equipping over worn gear is one Retrieve, however many items it moves", async function () {
           const club = await createTestItem(pc, "item", "Club");

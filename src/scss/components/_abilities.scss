@@ -177,6 +177,12 @@
       background: var(--carl-header-bg);
       border-radius: 3px;
       padding: 1px 5px;
+      // A long one ("Stat Points Remaining") wraps inside the box rather
+      // than sticking out of it.
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.2;
     }
   }
 
@@ -290,6 +296,13 @@
     input {
       height: 24px;
       text-align: center;
+    }
+
+    // Move ("20+S") and Actions ("auto", with its spinner): room for the
+    // placeholder.
+    .carl-defense-wide {
+      flex: 0 0 auto;
+      width: 3.75rem;
     }
 
     .carl-stat-value {

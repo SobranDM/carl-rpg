@@ -13,6 +13,7 @@
 import { refundAction } from "./actions.mjs";
 import { queueOn } from "./actor-queue.mjs";
 import { changeConditions } from "./conditions.mjs";
+import { COOLDOWN_PATH } from "./cooldowns.mjs";
 
 const SCOPE = "carl-rpg";
 
@@ -37,12 +38,17 @@ const SCOPE = "carl-rpg";
  * @property {number|null} mobBase    The to-hit plus the dialog's modifier.
  * @property {object[]} mobOwnRows    The Mob's own applied Debuff rows.
  * @property {Record<string, object>} targetRows  One row per defender (helpers/attack-targets.mjs).
+ * @property {string} [evadeMode]  Advantage/Disadvantage on the target's Evade
+ *   against it, or "" - each row has it too (helpers/evade-mode.mjs).
  * @property {string} effect
  * @property {string} range
  * @property {object[]} targetEffects  The Debuffs it gives, each with its trigger
  *   (helpers/mob-attacks.mjs mobAttackData).
  * @property {object[]} spentConditions  One-shot Debuffs the Mob spent declaring it -
  *   restored if the declaration is withdrawn.
+ * @property {{uuid: string, prior: object|null, started: object}|null} [cooldown]
+ *   The Attack's cooldown it started, and the one before - put back if it's
+ *   withdrawn while the one it started is still there.
  * @property {{combatantId: string, id: string}|null} action  The Mob Action it spent
  *   (helpers/actions.mjs) - refunded if the declaration is withdrawn.
  * @property {number} createdAt
@@ -129,10 +135,28 @@ export function removeDeclaration(combat, id) {
       flags: { [SCOPE]: { declared: { attacks: { [id]: new ForcedDeletion() } } } },
     });
     await restoreSpentConditions(declaration);
+    // Its cooldown, as it was before (helpers/cooldowns.mjs) - if it's
+    // still the one this declaration started, not a later use's.
+    if (declaration.cooldown) {
+      const { uuid, prior, started } = declaration.cooldown;
+      const item = await fromUuid(uuid).catch(() => null);
+      const now = item ? foundry.utils.getProperty(item, COOLDOWN_PATH) : null;
+      if (item && sameCooldown(now, started)) await item.update({ [COOLDOWN_PATH]: prior ?? null });
+    }
     // And the Action it spent (helpers/actions.mjs).
     if (declaration.action)
       await refundAction(combat, declaration.action.combatantId, declaration.action.id);
   });
+}
+
+/**
+ * Is a stored cooldown the one a declaration started? (The same use.)
+ * @param {object|null|undefined} a
+ * @param {object|null|undefined} b
+ * @returns {boolean}
+ */
+function sameCooldown(a, b) {
+  return !!a?.id && a.id === b?.id;
 }
 
 /**

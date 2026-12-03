@@ -67,7 +67,7 @@ export function buildConditionEntry(key, { stacks = 1, source = "", label = "" }
 // "A 2nd Minor/Major Injury converts to the matching Long-Term version"
 // (Table 11, Debuffs) - the second application doesn't stack alongside the
 // first, it escalates into a single worse condition instead.
-const INJURY_UPGRADES = {
+export const INJURY_UPGRADES = {
   minorInjury: "longTermMinorInjury",
   majorInjury: "longTermMajorInjury",
 };

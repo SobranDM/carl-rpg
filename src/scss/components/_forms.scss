@@ -252,6 +252,18 @@
     line-height: 1;
   }
 
+  // The Edit button sits over the text's top-right corner: keep the text
+  // clear of it.
+  prose-mirror[toggled]:not(.active) .editor-content {
+    padding-right: 30px;
+  }
+
+  // The Difficulty's label on one line, however it's named (a Mob
+  // Attack's "To Hit (Evade Difficulty)"): the field gives up the room.
+  .carl-dialog-difficulty > label {
+    white-space: nowrap;
+  }
+
   // Opposed (dice/opposed.mjs): under a Difficulty field.
   .carl-dialog-opposed {
     align-items: center;

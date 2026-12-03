@@ -64,6 +64,10 @@ import registerArmorPiercing from "./batches/armor-piercing.mjs";
 import registerPartyCheck from "./batches/party-check.mjs";
 import registerShieldBlock from "./batches/shield-block.mjs";
 import registerTimers from "./batches/timers.mjs";
+import registerPassiveSpells from "./batches/passive-spells.mjs";
+import registerInventoryFolders from "./batches/inventory-folders.mjs";
+import registerMobEvadeMode from "./batches/mob-evade-mode.mjs";
+import registerInherentSpells from "./batches/inherent-spells.mjs";
 import registerSkillNames from "./batches/skill-names.mjs";
 import registerRefactorRulings from "./batches/refactor-rulings.mjs";
 import registerLootGenerator from "./batches/loot-generator.mjs";
@@ -72,6 +76,12 @@ import registerAchievements from "./batches/achievements.mjs";
 import registerOpeningSession from "./batches/opening-session.mjs";
 import registerFloorClock from "./batches/floor-clock.mjs";
 import registerAiText from "./batches/ai-text.mjs";
+import registerSizeAdvantage from "./batches/size-advantage.mjs";
+import registerMobBuilder from "./batches/mob-builder.mjs";
+import registerGearLight from "./batches/gear-light.mjs";
+import registerCrawlerKills from "./batches/crawler-kills.mjs";
+import registerGrindingExtras from "./batches/grinding-extras.mjs";
+import registerCombatInjuries from "./batches/combat-injuries.mjs";
 import registerOpposed from "./batches/opposed.mjs";
 import { withMessageCleanup } from "./helpers.mjs";
 
@@ -128,6 +138,10 @@ const BATCH_REGISTRARS = [
   registerPartyCheck,
   registerShieldBlock,
   registerTimers,
+  registerPassiveSpells,
+  registerInventoryFolders,
+  registerMobEvadeMode,
+  registerInherentSpells,
   registerSkillNames,
   registerRefactorRulings,
   registerLootGenerator,
@@ -137,6 +151,12 @@ const BATCH_REGISTRARS = [
   registerFloorClock,
   registerOpposed,
   registerAiText,
+  registerSizeAdvantage,
+  registerMobBuilder,
+  registerGearLight,
+  registerCrawlerKills,
+  registerGrindingExtras,
+  registerCombatInjuries,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

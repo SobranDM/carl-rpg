@@ -5,7 +5,7 @@ $padding-lg: 20px;
 // instead of ambient grid/flex sizing (see components/_forms.scss's
 // .carl-w-* utility classes).
 $width-tiny: 3em; // 1-3 digit numeric fields: stat value, rank, mana cost,
-// quantity, weight, aiFavor, HB value/max, banked stat
+// quantity, aiFavor, HB value/max, banked stat
 // points, condition stacks/remaining
 $width-short: 6em; // short text/codes and short-label selects: dice
 // notation, range, cooldown, duration, attackType,

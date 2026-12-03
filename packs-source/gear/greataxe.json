@@ -8,7 +8,6 @@
     "description": "<p>A basic greataxe. Its Attacks use the Axe Skill, which sets their damage, range and Stat. A two-handed axe: it uses the same Skill, and needs both hands.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Axe",
     "slots": [

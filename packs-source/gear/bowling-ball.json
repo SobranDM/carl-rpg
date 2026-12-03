@@ -8,7 +8,6 @@
     "description": "<p>A sixteen-pound bowling ball in a bag with a long strap. Swing the bag. Its Attacks use the Club Skill, which sets their damage, range and Stat.</p>",
     "changes": [],
     "quantity": 1,
-    "weight": 0,
     "equipped": false,
     "weaponSkill": "Club",
     "slots": [
