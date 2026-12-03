@@ -344,10 +344,9 @@ export default function register(quench) {
           assert.deepEqual(race.system.skillChoiceGrants, []);
         });
 
-        it("item.mjs (gear): quantity defaults to 1, weight to 0, equipped to false", async function () {
+        it("item.mjs (gear): quantity defaults to 1, equipped to false", async function () {
           const gear = await createTestItem(actor, "item");
           assert.equal(gear.system.quantity, 1);
-          assert.equal(gear.system.weight, 0);
           assert.isFalse(gear.system.equipped);
         });
       });

@@ -449,7 +449,7 @@ export default function register(quench) {
             assert.notExists(page.querySelector(".carl-gear-debuffs"));
             assert.notExists(page.querySelector(".carl-consumable"));
             const adds = page.querySelectorAll(":scope > .carl-add-bar button");
-            assert.lengthOf(adds, 3, "Bonuses, On-hit Debuffs, Consumable use");
+            assert.lengthOf(adds, 4, "Bonuses, On-hit Debuffs, Consumable use, Inherent Spell");
             await sheet.close();
           } finally {
             await item.delete();

@@ -25,8 +25,10 @@ import {
   cooldownLabel,
   sceneEpoch,
   startNewScene,
+  takeReadyCooldowns,
 } from "../../helpers/cooldowns.mjs";
 import { hotlistRows } from "../../helpers/hotlist.mjs";
+import { runRecords } from "../../helpers/action-undo.mjs";
 import CarlToolbox from "../../apps/gm-toolbox.mjs";
 import {
   createTestCharacter,
@@ -38,7 +40,10 @@ import {
   useQuenchTimeout,
   waitFor,
   withDialog,
+  withFakeTargets,
   withPinnedDice,
+  withSetting,
+  createTestMob,
   PIN_D20_MID,
 } from "../helpers.mjs";
 
@@ -96,6 +101,9 @@ export default function register(quench) {
           ["30 hours", { seconds: 108000 }, 108000],
           ["10 minutes", { seconds: 600 }, 600],
           ["1 hour, once per 50ft-square area", { seconds: 3600, partial: true }, 3600],
+          ["Once per day", { seconds: 86400 }, 86400],
+          ["once a day.", { seconds: 86400 }, 86400],
+          ["2 days", { seconds: 172800 }, 172800],
           // Durations
           ["2 rounds", { rounds: 2 }, 20],
           ["2 minutes", { seconds: 120 }, 120],
@@ -645,6 +653,121 @@ export default function register(quench) {
             assert.isNull(activeCooldown(skill), "the fight is over");
           } finally {
             await game.settings.set("carl-rpg", SCENE_EPOCH_SETTING, epoch);
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("undoing a use puts the old cooldown back only if a later use hasn't started another", async function () {
+          const actor = await createTestCharacter("cooldown undoer");
+          try {
+            const coin = await createTestItem(actor, "item", "Spare Coin", {
+              system: { cooldown: "1 hour" },
+            });
+            const path = "flags.carl-rpg.cooldown";
+            await coin.update({ [path]: { kind: "time", endsAt: 99, id: "later" } });
+            const undoFirst = { t: "cooldown", uuid: coin.uuid, path, prior: null, id: "first" };
+            await runRecords([undoFirst]);
+            assert.equal(cooldownOf(actor.items.get(coin.id))?.id, "later", "the later one stays");
+            await runRecords([{ ...undoFirst, id: "later" }]);
+            assert.isNull(cooldownOf(actor.items.get(coin.id)), "its own: put back");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a gear item's cooldown starts when it's rolled to chat, and its Inventory tooltip says so", async function () {
+          const actor = await createTestCharacter("coin flipper");
+          let message;
+          try {
+            const coin = await createTestItem(actor, "item", "Lucky Coin", {
+              system: { cooldown: "Once per day" },
+            });
+            const now = game.time.worldTime;
+            message = await coin.roll();
+            assert.exists(message);
+            assert.equal(cooldownOf(coin)?.kind, "time");
+            assert.approximately(cooldownOf(coin).endsAt, now + 86400, 1);
+            await actor.sheet.render({ force: true });
+            try {
+              await waitFor(
+                () =>
+                  actor.sheet.element
+                    ?.querySelector(`[data-item-id="${coin.id}"] .item-name`)
+                    ?.dataset.tooltipHtml?.includes("carl-tooltip-cooldown"),
+                { message: "the Inventory tooltip has no cooldown" },
+              );
+            } finally {
+              await actor.sheet.close();
+            }
+          } finally {
+            await message?.delete();
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a Mob Attack's cooldown starts when it's used at someone, not on a preview", async function () {
+          const mob = await createTestMob("cooling mob");
+          const pc = await createTestCharacter("cooling target");
+          const messages = [];
+          try {
+            const [attack] = await mob.createEmbeddedDocuments("Item", [
+              {
+                name: "Big Breath",
+                type: "mobAttack",
+                system: { toHit: "12", cooldown: "1 hour" },
+              },
+            ]);
+            messages.push(
+              await withSetting("currentFloor", 1, () =>
+                withFakeTargets([], () =>
+                  CarlDice.rollMobAttack(mob, attack.id, { skipDialog: true }),
+                ),
+              ),
+            );
+            assert.isNull(cooldownOf(mob.items.get(attack.id)), "a preview at no one");
+            messages.push(
+              await withSetting("currentFloor", 1, () =>
+                withFakeTargets([{ actor: pc }], () =>
+                  CarlDice.rollMobAttack(mob, attack.id, { skipDialog: true }),
+                ),
+              ),
+            );
+            assert.equal(cooldownOf(mob.items.get(attack.id))?.kind, "time");
+          } finally {
+            for (const m of messages) await m?.delete();
+            await deleteTestActor(mob);
+            await deleteTestActor(pc);
+          }
+        });
+
+        it("a cooldown on the clock is told once when it's over; round and scene ones never are", async function () {
+          const actor = await createTestCharacter("ready teller");
+          try {
+            const timed = await createTestItem(actor, "skill", "Zap", {
+              system: { rank: 1, cooldown: "5 minutes" },
+            });
+            const scene = await createTestItem(actor, "skill", "Bonk", {
+              system: { rank: 1, cooldown: "Once per scene" },
+            });
+            const now = game.time.worldTime;
+            await withPinnedDice(PIN_D20_MID, async () => {
+              await CarlDice.rollSkillCheck(actor, timed, { skipDialog: true });
+              await CarlDice.rollSkillCheck(actor, scene, { skipDialog: true });
+            });
+            assert.isTrue(cooldownOf(timed).notify, "a clock cooldown waits to be told");
+            assert.isFalse(cooldownOf(scene).notify, "a scene cooldown is never told");
+
+            assert.deepEqual(await takeReadyCooldowns(actor, now + 299), [], "not over yet");
+            assert.deepEqual(await takeReadyCooldowns(actor, now + 300), [timed.name]);
+            assert.equal(cooldownOf(timed).notified, cooldownOf(timed).endsAt, "marked told");
+            assert.deepEqual(await takeReadyCooldowns(actor, now + 900), [], "told only once");
+            // Used again meanwhile (a new end), with the old "told" left on
+            // it: that one is told too.
+            await actor.items
+              .get(timed.id)
+              .update({ "flags.carl-rpg.cooldown.endsAt": now + 1200 });
+            assert.deepEqual(await takeReadyCooldowns(actor, now + 1200), [timed.name]);
+          } finally {
             await deleteTestActor(actor);
           }
         });

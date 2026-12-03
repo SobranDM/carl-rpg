@@ -175,7 +175,7 @@ export default function register(quench) {
                 withFakeTargets([{ actor: mob }], () =>
                   CarlDice.rollAttack(actor, skill, {
                     skipDialog: true,
-                    damageEffectId: effect.id,
+                    damageEffectItem: effect,
                   }),
                 ),
               ),

@@ -64,6 +64,10 @@ import registerArmorPiercing from "./batches/armor-piercing.mjs";
 import registerPartyCheck from "./batches/party-check.mjs";
 import registerShieldBlock from "./batches/shield-block.mjs";
 import registerTimers from "./batches/timers.mjs";
+import registerPassiveSpells from "./batches/passive-spells.mjs";
+import registerInventoryFolders from "./batches/inventory-folders.mjs";
+import registerMobEvadeMode from "./batches/mob-evade-mode.mjs";
+import registerInherentSpells from "./batches/inherent-spells.mjs";
 import registerSkillNames from "./batches/skill-names.mjs";
 import registerRefactorRulings from "./batches/refactor-rulings.mjs";
 import registerLootGenerator from "./batches/loot-generator.mjs";
@@ -134,6 +138,10 @@ const BATCH_REGISTRARS = [
   registerPartyCheck,
   registerShieldBlock,
   registerTimers,
+  registerPassiveSpells,
+  registerInventoryFolders,
+  registerMobEvadeMode,
+  registerInherentSpells,
   registerSkillNames,
   registerRefactorRulings,
   registerLootGenerator,
