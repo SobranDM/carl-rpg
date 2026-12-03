@@ -11,7 +11,7 @@ A GM can import a book from the system's settings, under **Import Rulebook PDF**
 What you get:
 
 - **Gear and Spells.** Where this system's compendiums already have the item, that copy is used.
-- **Mobs,** with their Attacks, Debuffs and AI Text, filed by Floor and then by Neighborhood or Quest.
+- **Mobs,** with their Attacks, Debuffs, and AI Text, filed by Floor and then by Neighborhood or Quest.
 - **Achievements,** into the Achievements compendium, in a folder per book.
 - **Maps** as gridless Scenes. Pick which maps you want, or none. Map images are saved to `carl-rpg/<book>/maps/` in your Foundry Data folder.
 

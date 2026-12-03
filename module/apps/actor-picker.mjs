@@ -16,6 +16,7 @@
 import { isPet } from "../helpers/actor-kinds.mjs";
 import { petOwner } from "../helpers/pets.mjs";
 import { esc } from "../helpers/html.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 /** Does a connected, non-GM user own this actor? */
 export function ownedByActivePlayer(actor) {
@@ -35,7 +36,7 @@ export function playedBy(actor) {
     (u) => !u.isGM && actor.testUserPermission(u, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER),
   );
   return players.length
-    ? players.map((u) => u.name).join(", ")
+    ? formatList(players.map((u) => u.name))
     : game.i18n.localize("CARLRPG.Toolbox.ActorPicker.GmOnly");
 }
 

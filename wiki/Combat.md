@@ -11,8 +11,8 @@ You can turn phased combat off in the system's settings. Combat then uses Foundr
 Each round goes through these phases, in order. The tracker shows which one you're in, and the GM's button moves to the next.
 
 1. **Surprise Round** (optional): if the crawlers surprised their foes, each crawler gets one free Action before the Mobs act.
-2. **Mob Action Declaration:** the GM declares what each Mob is doing: its movement, its Attacks and their targets.
-3. **Crawler Reaction Phase:** crawlers answer the declared Attacks: Evade, Taunt, Shield Block, Catcher, Heal or Intervene.
+2. **Mob Action Declaration:** the GM declares what each Mob is doing: its movement, its Attacks, and their targets.
+3. **Crawler Reaction Phase:** crawlers answer the declared Attacks: Evade, Taunt, Shield Block, Catcher, Heal, or Intervene.
 4. **Mob Attack Resolution:** the Mobs' Attacks land on everyone who didn't avoid them.
 5. **Crawler Action Phase:** crawlers spend their remaining Actions, in any order.
 
@@ -66,13 +66,13 @@ Once a crawler reacts, their section of the card shows each Attack's result: whe
 
 ## Resolving: the Damage Card
 
-Once Reaction ends, the GM rolls each Mob Attack once on the **Damage card**. Area, Splash, Major Fail and Natural 1 damage are all worked out for you.
+Once Reaction ends, the GM rolls each Mob Attack once on the **Damage card**. Area, Splash, Major Fail, and Natural 1 damage are all worked out for you.
 
 ![The Damage card](images/damage-card.png)
 
 ## Making Attacks
 
-Crawlers attack from the **Attack!** button on the Combat tab of their sheet, or from a Skill, Spell or Hotlist slot.
+Crawlers attack from the **Attack!** button on the Combat tab of their sheet, or from a Skill, Spell, or Hotlist slot.
 
 1. Target the Mobs you're attacking.
 2. Make the Attack. The chat card gets one row per target, each with its own hit or miss.
@@ -86,12 +86,12 @@ A crawler's or Pet's Attack takes size into account (p.85). The roll dialog show
 
 - **A target 4+ sizes larger:** Advantage.
 - **A target 4+ sizes smaller:** Disadvantage, but a Melee hit adds the attacker's size to the damage.
-- **Melee** means a range of 10ft or less, so reach weapons count. An area, like a 10ft Cone, doesn't.
+- **Melee** means a range of 10ft or less, so reach weapons count. An area, like a 10ft Cone, doesn't count.
 - **Several targets:** size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
 
 ## The Roll Dialog in Combat
 
-For an Attack, Evade or Shield Block, the dialog shows the Difficulty the rules give it, but you can't change it.
+For an Attack, Evade, or Shield Block, the dialog shows the Difficulty the rules give it, but you can't change it.
 
 - Use the **Modifier** field for anything situational instead.
 - When one roll covers several Attacks or targets, the Modifier applies to every one of them.
@@ -101,7 +101,7 @@ For an Attack, Evade or Shield Block, the dialog shows the Difficulty the rules 
 
 ## Degrees of Success
 
-Every row on an Attack, Reaction or Damage card shows its Degree as a tag under its status: Amazing, Success, Near Miss, Fail, Major Fail, Crit Fail or Crit Hit.
+Every row on an Attack, Reaction, or Damage card shows its Degree as a tag under its status: Amazing, Success, Near Miss, Fail, Major Fail, Crit Fail, or Crit Hit.
 
 - Hover over the tag to see what that Degree does.
 - A Major or Critical Fail Evade shows even if a Shield Block worked, since that's the roll that decides the damage.
@@ -109,7 +109,7 @@ Every row on an Attack, Reaction or Damage card shows its Degree as a tag under 
 
 ## Damage
 
-Damage goes through DR, Resistances, Vulnerabilities and Immunities, then comes off in whole Health Bar slots.
+Damage goes through DR, Resistances, Vulnerabilities, and Immunities, then comes off in whole Health Bar slots.
 
 - **Shields** are a second pool that soaks up non-magical damage first.
 - **Armor-Piercing** damage ignores DR, except from Anti-Piercing gear (p.95, p.225).
@@ -125,16 +125,16 @@ A failed Evade in a fight gives its Injury when combat ends (p.80): a Minor Inju
 
 ## Cooldowns
 
-Skills, Spells, Damage Effects, gear and Mob Attacks can have a Cooldown ("5 minutes", "Once per round", "Once per day").
+Skills, Spells, Damage Effects, gear, and Mob Attacks can have a Cooldown ("5 minutes", "Once per round", "Once per day").
 
-- While it runs, a Skill's, Spell's or Mob Attack's row shows how long is left. Gear shows it in its tooltip, in the Inventory and on the Equipment Doll.
+- While it runs, a Skill's, Spell's, or Mob Attack's row shows how long is left. Gear shows it in its tooltip, in the Inventory, and on the Equipment Doll.
 - A Mob Attack declared before its cooldown is over warns the GM.
 - Using it sooner asks first, and the card says it was used before its cooldown.
-- When a cooldown measured in minutes, hours or days ends, its owners and the GM get a whispered chat message.
+- When a cooldown measured in minutes, hours, or days ends, its owners and the GM get a whispered chat message.
 
 ## Spells With No Roll
 
-Spells that don't roll a Check, like Puddle Jumper, are cast by clicking them as usual: they spend their Mana, start their cooldown and post a card with what they do at your Rank.
+Spells that don't roll a Check, like Puddle Jumper, are cast by clicking them as usual: they spend their Mana, start their cooldown, and post a card with what they do at your Rank.
 
 ## Inherent Spells
 
@@ -155,7 +155,7 @@ A Torch or Lantern held in a hand lights its holder's token (p.69), and the Torc
 
 Debuffs apply their own penalties, change Mob Difficulties, and wear off on their own when their time is up.
 
-- A weapon, Skill or Spell can inflict Debuffs on a hit, or only on a Critical Hit or an Amazing Success.
+- A weapon, Skill, or Spell can inflict Debuffs on a hit, or only on a Critical Hit or an Amazing Success.
 - A Mob's Debuffs land by their trigger: on a hit, on a bad Evade, or on a Critical Fail.
 
 ## Rerolls

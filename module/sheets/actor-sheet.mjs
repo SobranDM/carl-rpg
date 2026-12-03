@@ -36,7 +36,6 @@ import {
   typicalAttackDice,
 } from "../helpers/mob-attacks.mjs";
 import { isLootBoxItem, takeLootItem } from "../helpers/loot-box.mjs";
-import { useConsumable } from "../helpers/consumables.mjs";
 import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import {
   BLANK_ROUND,
@@ -66,7 +65,7 @@ import {
 } from "../helpers/hotlist.mjs";
 import { rollRam } from "../helpers/vehicle-ram.mjs";
 import { fireVehicleWeapon } from "../helpers/vehicle-weapons.mjs";
-import { damageEffectFits } from "../helpers/modifiers.mjs";
+import { damageEffectFits, effectiveRank } from "../helpers/modifiers.mjs";
 import { petOwner } from "../helpers/pets.mjs";
 import { commandPet, describePetCommand, petFight } from "../helpers/pet-command.mjs";
 import { showCarlDialog } from "../apps/carl-dialog.mjs";
@@ -80,7 +79,8 @@ import {
   worshipSuspended,
 } from "../helpers/worship.mjs";
 import { degreeLabel, evadeModifier } from "../helpers/rules.mjs";
-import { describeDefenses } from "../helpers/bonus-sources.mjs";
+import { describeDefenses, describeEvade, describeRanks } from "../helpers/bonus-sources.mjs";
+import { gearSkillSources } from "../helpers/gear-skills.mjs";
 import { keepStoredForBlankNumbers, mergeSystemSubmit } from "../helpers/form-arrays.mjs";
 import { attackDifficultyParts } from "../helpers/attack-targets.mjs";
 import { resolveDifficultyRows } from "../helpers/debuff-effects.mjs";
@@ -107,6 +107,7 @@ import {
   renameFolder,
 } from "../helpers/inventory-folders.mjs";
 import { effectiveManaCost } from "../helpers/mana-cost.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 /** Skill list order on the sheet (skill.mjs `category`); anything else sorts last. */
 const SKILL_CATEGORY_ORDER = ["attack", "utility", "passive"];
@@ -116,21 +117,35 @@ const skillCategoryRank = (category) =>
   SKILL_CATEGORY_ORDER.indexOf(category) + 1 || SKILL_CATEGORY_ORDER.length + 1;
 
 /**
- * "2 Resist · 1 Immune": a summary of an actor's effective Resistances
- * (the Resistances button, abilities.hbs / abilities-mob.hbs).
+ * A summary of an actor's effective Resistances for the Resistances button
+ * (abilities.hbs / abilities-mob.hbs): one kind in words ("Resist 2"),
+ * more than one as an icon and a count each, none as nothing.
  * @param {object} sys  The actor's system data.
- * @returns {string}
+ * @returns {{text?: string, parts?: {state: string, n: number, icon: string, tooltip: string}[]}}
  */
 function resistanceSummary(sys) {
   const counts = { resist: 0, immune: 0, vulnerable: 0 };
   for (const state of Object.values(sys.resistancesEffective ?? {})) {
     if (state in counts) counts[state] += 1;
   }
-  return Object.entries(counts)
-    .filter(([, n]) => n)
-    .map(([state, n]) => game.i18n.format(`CARLRPG.Actor.ResistSummary.${state}`, { n }))
-    .join(" · ");
+  const label = (state, n) => game.i18n.format(`CARLRPG.Actor.ResistSummary.${state}`, { n });
+  const kinds = Object.entries(counts).filter(([, n]) => n);
+  if (!kinds.length) return {};
+  if (kinds.length === 1) return { text: label(...kinds[0]) };
+  // More than one kind doesn't fit the Defenses row as words (issue #38):
+  // an icon and a count for each, named on hover.
+  return {
+    parts: kinds.map(([state, n]) => ({
+      state,
+      n,
+      icon: RESIST_ICONS[state],
+      tooltip: label(state, n),
+    })),
+  };
 }
+
+/** The Resistances chip's icon for each kind (resistanceSummary). */
+const RESIST_ICONS = { resist: "fa-shield", immune: "fa-ban", vulnerable: "fa-heart-crack" };
 
 /**
  * Extend the basic ActorSheet with some very simple modifications
@@ -139,6 +154,26 @@ function resistanceSummary(sys) {
  * @mixes {DragDropMixin}
  */
 export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+  /**
+   * A crawler's sheet: 8px wider than a Mob's or a Pet's, for its Defenses
+   * row's three kinds of Resistance (#38).
+   */
+  static CHARACTER_WIDTH = 708;
+
+  /**
+   * A crawler's sheet opens wider (one class draws every Actor type),
+   * unless the opener asked for a width.
+   * @override
+   */
+  _initializeApplicationOptions(options) {
+    const asked = options.position?.width;
+    options = super._initializeApplicationOptions(options);
+    if (options.document?.type === "character" && asked === undefined) {
+      options.position.width = CarlRPGActorSheet.CHARACTER_WIDTH;
+    }
+    return options;
+  }
+
   /** @override */
   static DEFAULT_OPTIONS = {
     classes: ["carl-rpg", "sheet", "actor"],
@@ -157,7 +192,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       rollStat: CarlRPGActorSheet.#onRollStat,
       toggleMark: CarlRPGActorSheet.#onToggleMark,
       toggleEquipped: CarlRPGActorSheet.#onToggleEquipped,
-      useItem: CarlRPGActorSheet.#onUseItem,
       castInherent: CarlRPGActorSheet.#onCastInherent,
       addCondition: CarlRPGActorSheet.#onAddCondition,
       addArrayItem: CarlRPGActorSheet.#onAddArrayItem,
@@ -360,8 +394,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * @type {Object<string, Object<string, string>>}
    */
   static LIST_SORT_KEYS = {
-    skills: { name: "name", category: "system.category", rank: "system.rank" },
-    spells: { name: "name", manaCost: "system.manaCost", rank: "system.rank" },
+    skills: { name: "name", category: "system.category", rank: "liveRank" },
+    spells: { name: "name", manaCost: "system.manaCost", rank: "liveRank" },
     gear: { name: "name", quantity: "system.quantity" },
   };
 
@@ -562,7 +596,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       );
     }
 
-    if (context.isPet) context.pet = this.#preparePetContext(actor, context.currentFloor);
+    if (context.isPet) {
+      context.pet = this.#preparePetContext(actor, context.currentFloor);
+      // Its Evade button, as a Character's (the Evade Action, p.81).
+      context.evadeTotal = evadeModifier(actor.system);
+      context.defenses = { evade: describeEvade(actor.system) };
+    }
     if (context.isVehicle)
       context.vehicle = this.#prepareVehicleContext(actor, context.currentFloor);
 
@@ -574,6 +613,11 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // _prepareItems sorts each list.
     context.items = Array.from(actor.items.values());
 
+    // Each Skill, Spell and Damage Effect's live Rank and its sum (issue
+    // #37), before _prepareItems sorts by it; a Skill copy from gear names
+    // its gear (helpers/gear-skills.mjs).
+    context.liveRanks = describeRanks(actor);
+    context.gearSkillFrom = gearSkillSources(actor);
     this._prepareItems(context);
     // Worn or held items' Inherent Spells, under the Spells list
     // (inherent-spells-list.hbs; helpers/inherent-spells.mjs).
@@ -996,7 +1040,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       // A switched-on Inherent Spell's copy is shown with its item, not here.
       else if (i.type === "spell" && !isInherentCopy(i)) spells.push(i);
       else if (i.type === "damageEffect") {
-        i.parentSkillsText = (i.system.parentSkills ?? []).join(", ");
+        // It works with any one of them.
+        i.parentSkillsText = formatList(i.system.parentSkills, { type: "disjunction" });
         damageEffects.push(i);
       }
       // Shown on the Benefits tab (features-list.hbs) alongside Features, so a
@@ -1115,6 +1160,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     const value = (item) => {
       // A Spell's Mana as the column shows it: this caster's cost.
       if (path === "system.manaCost") return effectiveManaCost(item, this.actor);
+      // A Rank as the column shows it: live, gear's "+1" included.
+      if (path === "liveRank") return effectiveRank(item);
       const v = foundry.utils.getProperty(item, path);
       return path === "system.category" ? skillCategoryRank(v) : v;
     };
@@ -1454,18 +1501,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       return unwearItem(this.actor, item);
     // Equipping takes it out of the Hotlist (CarlRPGItem#_preUpdate).
     return item.update({ "system.equipped": !item.system.equipped });
-  }
-
-  /**
-   * Use a consumable - a Potion, Scroll, Spellbook... (module/helpers/
-   * consumables.mjs) - from its inventory row or its Hotlist slot.
-   * @private
-   */
-  static #onUseItem(event, target) {
-    event.preventDefault();
-    const item = itemFor(this.actor, target);
-    if (!item) return;
-    return useConsumable(this.actor, item);
   }
 
   /**

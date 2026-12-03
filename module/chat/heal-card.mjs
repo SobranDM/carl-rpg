@@ -29,6 +29,7 @@ import { askGM, registerAskHandler, updateCardMessage } from "../helpers/chat-so
 import { isVehicle } from "../helpers/actor-kinds.mjs";
 import { queueForCard } from "../helpers/actor-queue.mjs";
 import { ownsUuid } from "../helpers/token-resolution.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 const SCOPE = "carl-rpg";
 const FOOTER_TEMPLATE = "systems/carl-rpg/templates/chat/heal-footer.hbs";
@@ -50,7 +51,7 @@ export async function buildHealFooter({
   names = [],
 } = {}) {
   const { renderTemplate } = foundry.applications.handlebars;
-  const who = names.join(", ");
+  const who = formatList(names);
   let summary;
   if (!who) {
     summary = full
@@ -319,7 +320,9 @@ export async function onMendDebuff(event, message) {
   );
   if (!choices.length) {
     ui.notifications.warn(
-      game.i18n.format("CARLRPG.Heal.NoConditions", { name: actors.map((a) => a.name).join(", ") }),
+      game.i18n.format("CARLRPG.Heal.NoConditions", {
+        name: formatList(actors.map((a) => a.name)),
+      }),
     );
     return;
   }

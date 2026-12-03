@@ -11,9 +11,10 @@
       {{!-- Defenses used every round: the Evade roll (DEX Mod + Evade
             bonuses, shown as +N, then any dice such as +1d4), then DR - only
             what the Race, Class, gear and Buffs give (a crawler's base DR is
-            0, character.mjs) - and Move and Step, each an editable base that
-            shows "= N" when items or Buffs change it. Hovering names the
-            sources (bonus-sources.mjs).
+            0, character.mjs) - and Move and Step: the total, read-only (a
+            crawler's base is the human 20/10; a Race, Class, gear, Skills
+            and Buffs change it - issue #38). Hovering names the sources
+            (bonus-sources.mjs).
             A Move or Step a Debuff blocks (Held...) is struck through.
             Resistances come from the Race, Class, gear and Buffs - the button
             lists them, read-only. --}}
@@ -31,21 +32,15 @@
           </label>
           <label class="carl-defense-field{{#if defenses.move.blocked}} carl-defense-blocked{{/if}}" data-tooltip-text="{{defenses.move.tooltip}}">
             <span class="resource-label">{{localize "CARLRPG.Actor.Move"}}</span>
-            <input type="text" class="carl-w-tiny" name="system.details.move" value="{{system.details.move}}" data-dtype="Number" />
-            {{#if defenses.move.shown}}
-            <span class="carl-stat-value">= {{system.moveEffective}} ft</span>
-            {{/if}}
+            <input type="text" class="carl-w-tiny" value="{{system.moveEffective}}" disabled />
           </label>
           <label class="carl-defense-field{{#if defenses.step.blocked}} carl-defense-blocked{{/if}}" data-tooltip-text="{{defenses.step.tooltip}}">
             <span class="resource-label">{{localize "CARLRPG.Actor.Step"}}</span>
-            <input type="text" class="carl-w-tiny" name="system.details.step" value="{{system.details.step}}" data-dtype="Number" />
-            {{#if defenses.step.shown}}
-            <span class="carl-stat-value">= {{system.stepEffective}} ft</span>
-            {{/if}}
+            <input type="text" class="carl-w-tiny" value="{{system.stepEffective}}" disabled />
           </label>
           <button type="button" class="carl-resistances-button" data-action="showResistances">
             {{localize "CARLRPG.Actor.Resistances"}}
-            <span class="carl-resistances-summary">{{#if resistanceSummary}}{{resistanceSummary}}{{else}}{{localize "CARLRPG.Actor.ResistNone"}}{{/if}}</span>
+            <span class="carl-resistances-summary">{{#if resistanceSummary.parts.length}}{{#each resistanceSummary.parts as |part|}}<span class="carl-resist-count carl-resist-{{part.state}}" data-tooltip-text="{{part.tooltip}}" aria-label="{{part.tooltip}}"><i class="fa-solid {{part.icon}}" inert></i>{{part.n}}</span>{{/each}}{{else if resistanceSummary.text}}{{resistanceSummary.text}}{{else}}{{localize "CARLRPG.Actor.ResistNone"}}{{/if}}</span>
           </button>
         </div>
       </fieldset>

@@ -1,6 +1,6 @@
 {{!-- Pet's Abilities tab (Pets, p.228-232, module/data/pet.mjs) - the play
-      surface: rollable Stats, the numbers you look up (all read-only - their
-      bases are set on the Details tab), what its Role and Special Abilities
+      surface: rollable Stats, its Defenses (the Evade button, then numbers
+      read-only - their bases are set on the Details tab), what its Role and Special Abilities
       do, and its Skills / Spells, whose Ranks are always the Floor (no
       use-marks or Advancement, see data/ranked-item-base.mjs). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="abilities">
@@ -8,34 +8,41 @@
     {{> "systems/carl-rpg/templates/actor/parts/stats-column.hbs"}}
 
     <div class="carl-abilities-main">
-      <div class="carl-mob-statblock-row carl-pet-statblock-row">
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize "CARLRPG.Roll.Evade"}}</label>
-          <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Pet.EvadeHint'}}">{{system.evadeBase}}+F</span>
+      {{!-- Its defenses, as a Character's (abilities.hbs): the Evade button
+            (its Evade Action, p.81) and the numbers you look up, read-only
+            (their bases are on the Details tab), and its Rank. No legend, so
+            the Rank sits in the box without looking out of place. --}}
+      <fieldset class="carl-combat-defenses carl-pet-defenses">
+        <div class="carl-defenses-row">
+          <button type="button" class="carl-evade-button" data-action="rollEvade"
+            data-tooltip-text="{{localize 'CARLRPG.Actor.EvadeTotalHint'}}&#10;{{defenses.evade.tooltip}}">
+            <i class="fas fa-shield-alt"></i> {{localize "CARLRPG.Roll.Evade"}}
+            <span class="carl-evade-total">{{numberFormat evadeTotal sign=true}}{{defenses.evade.dice}}</span>
+          </button>
+          <span class="carl-defense-field">
+            <span class="resource-label">{{localize "CARLRPG.Actor.DrShort"}}</span>
+            <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Actor.DrEditHint'}}">{{system.drEffective}}</span>
+          </span>
+          <span class="carl-defense-field">
+            <span class="resource-label">{{localize "CARLRPG.Actor.Move"}}</span>
+            <span class="carl-stat-value">{{system.moveEffective}}</span>
+          </span>
+          <span class="carl-defense-field">
+            <span class="resource-label">{{localize "CARLRPG.Actor.Step"}}</span>
+            <span class="carl-stat-value">{{system.step}}</span>
+          </span>
+          {{#if system.altMoveValue}}
+          <span class="carl-defense-field">
+            <span class="resource-label">{{localize (lookup config.petAltMoves system.specialAbilities.altMove)}}</span>
+            <span class="carl-stat-value">{{system.altMoveValue}}</span>
+          </span>
+          {{/if}}
+          <span class="carl-defense-field">
+            <span class="resource-label">{{localize "CARLRPG.Ranked.Rank"}}</span>
+            <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Pet.RankIsFloorHint'}}">{{system.rankFloor}}</span>
+          </span>
         </div>
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize "CARLRPG.Actor.Move"}}</label>
-          <span class="carl-stat-value">{{system.moveEffective}}</span>
-        </div>
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize "CARLRPG.Actor.Step"}}</label>
-          <span class="carl-stat-value">{{system.step}}</span>
-        </div>
-        {{#if system.altMoveValue}}
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize (lookup config.petAltMoves system.specialAbilities.altMove)}}</label>
-          <span class="carl-stat-value">{{system.altMoveValue}}</span>
-        </div>
-        {{/if}}
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize "CARLRPG.Actor.Dr"}}</label>
-          <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Actor.DrEditHint'}}">{{system.drEffective}}</span>
-        </div>
-        <div class="carl-mob-statblock-field">
-          <label class="resource-label">{{localize "CARLRPG.Ranked.Rank"}}</label>
-          <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Pet.RankIsFloorHint'}}">{{system.rankFloor}}</span>
-        </div>
-      </div>
+      </fieldset>
 
       {{!-- What it can do, for reference in play. Chosen on the Details tab. --}}
       {{#if pet.traits.length}}

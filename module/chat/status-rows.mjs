@@ -13,6 +13,7 @@
 import { CARLRPG } from "../helpers/config.mjs";
 import { degreeLabel, getDegreeOfSuccess } from "../helpers/rules.mjs";
 import { esc } from "../helpers/html.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 /** Each status's icon (Font Awesome). */
 const ICONS = {
@@ -324,7 +325,7 @@ export function checkNotes(check) {
   const notes = [];
   const helped = (check?.interventions ?? []).map((i) => `${i.byName} +${i.value}`);
   if (helped.length)
-    notes.push(i18n.format("CARLRPG.Reaction.Sub.helped", { names: helped.join(", ") }));
+    notes.push(i18n.format("CARLRPG.Reaction.Sub.helped", { names: formatList(helped) }));
   if (check?.aiRerolled) notes.push(i18n.localize("CARLRPG.Reaction.Op.reroll"));
   return notes;
 }

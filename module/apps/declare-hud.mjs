@@ -29,6 +29,7 @@ import { mobAttacksOf } from "../helpers/mob-attacks.mjs";
 import { isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { actionBubbles } from "../helpers/actions.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -94,7 +95,7 @@ export class CarlDeclareHud extends HandlebarsApplicationMixin(ApplicationV2) {
         actorUuid: actor.uuid,
       }).map((d) => ({ id: d.id, label: describeDeclaration(d) })),
     }));
-    context.targets = [...game.user.targets].map((t) => t.name).join(", ");
+    context.targets = formatList([...game.user.targets].map((t) => t.name));
     return context;
   }
 

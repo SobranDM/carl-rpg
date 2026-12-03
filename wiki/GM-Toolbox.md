@@ -24,23 +24,23 @@ The GM Toolbox is where most of the GM's actions live. Open it from the tool in 
 Everyone sees the Floor and the time left before it collapses (pp.62-63), on a bar just above the hotbar.
 
 - It counts down in 30-hour dungeon days.
-- It follows Foundry's in-world clock, so rests, grinding and combat move it. It works with calendar modules too.
+- It follows Foundry's in-world clock, so rests, grinding, and combat move it. It works with calendar modules too.
 - It turns amber in the last 30 hours and red in the last 24.
 - Each floor keeps an independent timer, so a misclick can be fixed without losing the old timer.
 
 ## Downtime
 
-- **Rest:** A Short Rest (2 hours), Long Rest (8 hours) or Full Day's Rest (30 hours), for only the characters you choose. Each shows the book's text for that rest (p.94), and moves the clock forward.
+- **Rest:** A Short Rest (2 hours), Long Rest (8 hours), or Full Day's Rest (30 hours), for only the characters you choose. Each shows the book's text for that rest (p.94), and moves the clock forward.
 - **Mend:** Each full hour outside combat or stress gives +1 Health Bar slot and +5 Mana (p.95), and moves the clock forward.
 - **Grind:** Log hours of grinding a Skill. Once enough hours build up, it rolls an Advancement Check. Players will be prompted to apply surplus hours to a new skill. Applies 1d2 levels to the lowest level Crawler, unless there is a tie.
   - Each hour past 5 needs an Endurance Check. A failed one doesn't count, and the crawler gains Fatigued (p.170).
   - Pick a Neighborhood Map or Borough Field Guide for each crawler to add its bonus hours.
 
-Rest, Mend and Grind each have an "Advance time" box. Untick it when those hours are already counted, such as when some crawlers rest while others grind.
+Rest, Mend, and Grind each have an "Advance time" box. Untick it when those hours are already counted, such as when some crawlers rest while others grind.
 
 ## Rewards
 
-- **Achievements:** Make, edit and award achievements. See [Loot Boxes and Achievements](Loot-Boxes-and-Achievements).
+- **Achievements:** Make, edit, and award achievements. See [Loot Boxes and Achievements](Loot-Boxes-and-Achievements).
 - **Give Box:** Give crawlers an unopened loot box. Useful for miscellaneous random loot, if you missed a box, or you just feel like being a benevolent ~~god~~ AI.
 - **Open Loot:** The party opens its unopened loot boxes together, one crawler at a time, so you can make an event out of it.
 

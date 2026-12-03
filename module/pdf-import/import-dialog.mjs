@@ -12,6 +12,7 @@ import { closePdfDocument, loadPdfDocument } from "./pdf-loader.mjs";
 import { checkImageQuality, LowQualityPdfError } from "./quality.mjs";
 import { identifyPdf, UnknownBookError } from "./books.mjs";
 import { parseBook, readPages } from "./scan.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 const KINDS = ["gear", "spells", "mobs", "achievements"];
 // A thumbnail's longest side, in pixels.
@@ -130,10 +131,9 @@ function summarize(results) {
 function skippedNotice(results) {
   const names = Object.values(results).flatMap((r) => r.skipped ?? []);
   if (!names.length) return null;
-  const shown = names.slice(0, 12).join(", ");
-  return game.i18n.format("CARLRPG.PdfImport.SkippedEdited", {
-    names: names.length > 12 ? `${shown}, ...` : shown,
-  });
+  // Cut short, the list stays open ("A, B, ..."): no "and" before its last shown name.
+  const shown = names.length > 12 ? `${names.slice(0, 12).join(", ")}, ...` : formatList(names);
+  return game.i18n.format("CARLRPG.PdfImport.SkippedEdited", { names: shown });
 }
 
 /** Entry point: the Items sidebar button and the settings menu both call this. */

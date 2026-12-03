@@ -36,7 +36,12 @@
     </div>
     {{!-- What this caster pays: Favored Class, day or night (helpers/mana-cost.mjs). --}}
     <div class="item-prop">{{lookup @root.manaCosts item._id}}</div>
+    {{!-- The live Rank (gear's "+1" included) and its sum (issue #37). --}}
+    {{#with (lookup @root.liveRanks item._id) as |live|}}
+    <div class="item-prop"{{#if live.tooltip}} data-tooltip-html="{{live.tooltip}}"{{/if}}>{{live.rank}}</div>
+    {{else}}
     <div class="item-prop">{{item.system.rank}}</div>
+    {{/with}}
     <div class="item-controls">
       {{#if @root.isCharacter}}
       {{#if item.showHotlistPin}}

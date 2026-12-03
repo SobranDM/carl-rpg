@@ -58,6 +58,7 @@ import { esc } from "./html.mjs";
 import { actorFromUuid } from "./token-resolution.mjs";
 import { currentFloor } from "./floor.mjs";
 import { rollMobDamage } from "./mob-attacks.mjs";
+import { formatList } from "./lists.mjs";
 
 const SCOPE = "carl-rpg";
 const FLAG = "reactionDamage";
@@ -85,7 +86,7 @@ export async function lockResults(combat) {
     const proceed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("CARLRPG.Reaction.Op.lock") },
       classes: ["carl-lock-warning"],
-      content: `<p>${esc(game.i18n.format("CARLRPG.Reaction.LockWarning", { names: waiting.join(", ") }))}</p>`,
+      content: `<p>${esc(game.i18n.format("CARLRPG.Reaction.LockWarning", { names: formatList(waiting) }))}</p>`,
       rejectClose: false,
     });
     if (!proceed) return combat;
@@ -619,7 +620,7 @@ export function decorateDamageCard(message, html) {
             .map((t) => i18n.format(t.key, t.data)),
         ];
         // Its Debuffs: what will land once rolled, then what did.
-        const named = (list) => list.map((d) => `${d.label} ×${d.stacks ?? 1}`).join(", ");
+        const named = (list) => formatList(list.map((d) => `${d.label} ×${d.stacks ?? 1}`));
         if (row.status === "pending") {
           const coming = rowDebuffs(row, attack).map((te) => ({
             label: resolveTargetEffectLabel(te),

@@ -63,6 +63,7 @@ import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
 import { addCombatInjuries, injuriesSection, unmarkRows } from "./combat-injuries.mjs";
 import { whileFightEnds } from "./fights.mjs";
+import { formatList } from "./lists.mjs";
 
 /** An entry's own duration type (Potion Sickness's Poisoned) wins over its preset's. */
 function durationTypeOf(condition) {
@@ -500,7 +501,7 @@ async function endCombat(combat, failed) {
           lines.push(
             game.i18n.format("CARLRPG.RoundEnd.CombatEnded", {
               name,
-              debuffs: ending.map((c) => esc(conditionLabel(c))).join(", "),
+              debuffs: formatList(ending.map((c) => esc(conditionLabel(c)))),
             }),
           );
         }

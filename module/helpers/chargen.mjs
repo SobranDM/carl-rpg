@@ -23,6 +23,7 @@ import { headedSectionsToHtml, STORY_SECTIONS } from "./rich-text.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
 import { copyData, overridableTable, PACKS } from "./packs.mjs";
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 
 const SCOPE = "carl-rpg";
 
@@ -670,7 +671,7 @@ export async function applyChargen(actor, state) {
   if (!actor.getFlag(SCOPE, "chargen")?.applied?.basics) {
     const backgroundLines = stages.map((stage) => {
       const picked = state.stages[stage.key];
-      return `${game.i18n.localize(`CARLRPG.Chargen.Stage.${stage.key}`)}: ${picked.background} (${picked.skills.join(", ")})`;
+      return `${game.i18n.localize(`CARLRPG.Chargen.Stage.${stage.key}`)}: ${picked.background} (${formatList(picked.skills)})`;
     });
     // The backgrounds first, under "Background", then Past Trauma, Loose
     // Ends and Regrets (the Story box's own headings).
@@ -760,9 +761,9 @@ async function postChargenSummary(actor, state, learned) {
   const t = (key, data) => game.i18n.format(`CARLRPG.Chargen.Summary.${key}`, data ?? {});
   const lines = stagesFor(state).map((stage) => {
     const picked = state.stages[stage.key];
-    return `<li><strong>${esc(game.i18n.localize(`CARLRPG.Chargen.Stage.${stage.key}`))}:</strong> ${esc(picked.background)} - ${esc(picked.skills.join(", "))}</li>`;
+    return `<li><strong>${esc(game.i18n.localize(`CARLRPG.Chargen.Stage.${stage.key}`))}:</strong> ${esc(picked.background)} - ${esc(formatList(picked.skills))}</li>`;
   });
-  const skills = learned.map((i) => `${esc(i.name)} ${i.system.rank ?? ""}`.trim()).join(", ");
+  const skills = formatList(learned.map((i) => `${esc(i.name)} ${i.system.rank ?? ""}`.trim()));
   let body = `<ul>${lines.join("")}</ul><p>${t("Skills", { skills })}</p>`;
   if (state.combat.type === "handToHand") body += `<p>${esc(t("WeaponBox"))}</p>`;
   await createCardMessage({

@@ -90,7 +90,8 @@ export function ownedRank(actor, item) {
  * The actor's own Skill (or, with `types`, Spell/Damage Effect) of this
  * name, matched by slug, and its live Rank (effectiveRank). With two of the
  * same name, the one the skill bag counts (seedSkillFromItem). Null without
- * a real owned item - a "+1 Catcher" on gear doesn't give the Skill.
+ * a real owned item. Gear that gives Ranks in a Skill the crawler lacks
+ * puts a copy of it on the actor (helpers/gear-skills.mjs), which counts.
  * @param {Actor|null} actor
  * @param {string} name
  * @param {string[]} [types]
@@ -239,10 +240,11 @@ function skillDamageKind(change) {
 
 /**
  * Resolve a ChangeEntry.value formula against rollData. Numeric results are
- * returned as numbers; dice/unresolvable formulas are returned as-is
+ * returned as numbers, arithmetic worked out ("@floor - 2", "floor(@rank / 2)",
+ * "max(1, @lvl - 3)"); dice/unresolvable formulas are returned as-is
  * (strings) for the roll builder to consume later.
  */
-function resolveValue(formula, rollData) {
+export function resolveValue(formula, rollData) {
   if (formula === null || formula === undefined || formula === "") return 0;
   let resolved = String(formula);
   if (resolved.includes("@")) {
@@ -254,7 +256,34 @@ function resolveValue(formula, rollData) {
   }
   if (isDiceFormula(resolved)) return resolved;
   const n = Number(resolved);
-  return Number.isFinite(n) ? n : resolved;
+  if (Number.isFinite(n)) return n;
+  return evaluateArithmetic(resolved) ?? resolved;
+}
+
+/** The math a Bonus value may use beside numbers, + - * / %, and brackets. */
+const MATH_FUNCTIONS = /\b(?:floor|ceil|round|trunc|min|max|abs)\b/g;
+
+/**
+ * A dice-free arithmetic formula's value, through core's Roll (which knows
+ * the math functions), or null for anything else - a word like "immune",
+ * a typo - so it stays a string as before.
+ * @param {string} text
+ * @returns {number|null}
+ */
+function evaluateArithmetic(text) {
+  const bare = text.replace(MATH_FUNCTIONS, "");
+  if (!/\d/.test(bare) || !/^[\d\s.+\-*/%(),]+$/.test(bare)) return null;
+  const RollClass = foundry?.dice?.Roll ?? globalThis.Roll;
+  if (typeof RollClass !== "function") return null;
+  if (typeof RollClass.validate === "function" && !RollClass.validate(text)) return null;
+  try {
+    const roll = new RollClass(text);
+    if (!roll.isDeterministic) return null;
+    roll.evaluateSync();
+    return Number.isFinite(roll.total) ? roll.total : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -714,6 +743,22 @@ export function applyOneChange(
         const entry = getOrCreateSkill(skills, change.target);
         const value = resolveValue(change.value, scopedRollData);
         entry.rank = applyScalarChange(entry.rank, change.mode, value);
+        // For the sheet's Rank tooltip: "4 (base) +1 (Hockey Pads) = 5". A
+        // Bonus that leaves the Rank as it is (only a cap, "+0", "x1") isn't
+        // a source.
+        const n = Number(value);
+        const noChange =
+          !Number.isFinite(n) ||
+          (["add", "subtract"].includes(change.mode) && n === 0) ||
+          (change.mode === "multiply" && n === 1);
+        if (!noChange)
+          ((ctx.skillRankSources ??= {})[entry.key] ??= []).push({
+            label: label ?? "",
+            value,
+            mode: change.mode,
+            itemId: sourceItemId ?? null,
+            itemType: sourceItemType ?? "",
+          });
       }
       // Reuses capMax here for a different purpose than the stat/resource
       // case above: not a ceiling on the CURRENT value, but on how high
@@ -1151,6 +1196,8 @@ function makeAggregationContext(actorSystem) {
     multipliers: {},
     // Who changed DR, Move, Step and Evade (recordSource).
     bonusSources: {},
+    // Who changed each Skill's Rank, by skill-bag key (the sheet's tooltip).
+    skillRankSources: {},
     // Dice added to Evade Checks.
     evadeDice: [],
     actorSystem,
@@ -1362,5 +1409,40 @@ export function aggregateActorBonuses(actorSystem) {
   actorSystem.rankCaps = rankCaps;
   actorSystem.drMultiplier = 1 + (ctx.multipliers.dr ?? 0);
   actorSystem.bonusSources = ctx.bonusSources;
+  actorSystem.skillRankSources = ctx.skillRankSources;
   actorSystem.evadeDice = ctx.evadeDice;
+}
+
+/**
+ * The Skills a Character's worn or held gear gives it Ranks in: every
+ * unconditional "skillRank" Bonus on gear that gives its Bonuses now
+ * (gear.mjs givesBonuses) and can lift a Rank 0 Skill to 1 or more - an
+ * add, upgrade or override of at least 1 (a "-1" or a multiplier can't).
+ * Keyed by skill-bag key. Whether the Character owns the Skill isn't
+ * checked here (helpers/gear-skills.mjs does): "Gain new Skills via gear
+ * with Skill bonuses" (p.58; ruled 2026-12-03, docs/release-0.8.7.md).
+ * @param {Actor} actor
+ * @returns {Map<string, {name: string, gear: Item[]}>}
+ */
+export function gearSkillGrants(actor) {
+  const grants = new Map();
+  if (actor?.type !== "character" || !actor.items) return grants;
+  const { rollData } = makeAggregationContext(actor.system);
+  for (const item of actor.items) {
+    if (item.type !== "item") continue;
+    for (const { change, sourceItemRank } of collectItemChanges(item)) {
+      if (change.targetType !== "skillRank" || !nameSlug(change.target)) continue;
+      if (Array.isArray(change.conditions) && change.conditions.length) continue;
+      if (change.levelGate && Number(change.levelGate) > (rollData.lvl ?? 1)) continue;
+      if (!["add", "upgrade", "override"].includes(change.mode)) continue;
+      // "@rank" is the gear's own, as applyOneChange reads it.
+      const value = resolveValue(change.value, { ...rollData, rank: sourceItemRank });
+      if (!(Number(value) >= 1)) continue;
+      const key = slugifySkillName(change.target);
+      const grant = grants.get(key) ?? { name: String(change.target).trim(), gear: [] };
+      if (!grant.gear.includes(item)) grant.gear.push(item);
+      grants.set(key, grant);
+    }
+  }
+  return grants;
 }

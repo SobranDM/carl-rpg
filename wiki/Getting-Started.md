@@ -32,7 +32,7 @@ These are in **Game Settings → Configure Settings → Dungeon Crawler Carl RPG
 - **Post achievements to chat:** off by default, so only the crawler's player sees the achievement splash.
 - **Show AI Text on Hover:** shows a Mob's AI Text beside its token, and an AI Tooltip pin's text beside the pin, when anyone hovers over it.
 
-Each player also has their own settings to mute the achievement, Level-up and loot box sounds.
+Each player also has their own settings to mute the achievement, Level-up, and loot box sounds.
 
 ![The system's settings](images/settings.png)
 

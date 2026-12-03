@@ -105,6 +105,7 @@ import {
 } from "../helpers/reaction-state.mjs";
 import { opposedDifficulty } from "../helpers/rules.mjs";
 import { esc } from "../helpers/html.mjs";
+import { formatList } from "../helpers/lists.mjs";
 import { actorFromUuid } from "../helpers/token-resolution.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
 
@@ -1520,7 +1521,7 @@ function tauntRow(state, taunt, messageId) {
       taunt.spared?.length
         ? i18n.format("CARLRPG.Reaction.AreaPulledSpared", {
             name: taunt.byName,
-            spared: taunt.spared.join(", "),
+            spared: formatList(taunt.spared),
           })
         : i18n.format("CARLRPG.Reaction.AreaPulled", { name: taunt.byName }),
     );

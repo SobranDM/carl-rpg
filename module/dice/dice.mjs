@@ -3525,10 +3525,10 @@ export default class CarlDice {
     // "You can attempt to use Skills untrained on the Third Floor and lower,
     // but you won't gain any new Skills this way like you would on the
     // Tutorial Floors" (p.58): an untrained use marks only on Floors 1-2.
-    // The item's own Rank - a "+1" from gear doesn't make the Skill one the
-    // crawler has learned, and its Advancement Check against Rank 0 would
-    // always succeed.
-    if ((item.system.rank ?? 0) === 0 && currentFloor() >= 3) return false;
+    // Untrained by its live Rank: one that gear raises to 1 or more is used
+    // with Ranks and marks like any other, on any Floor - "Gain new Skills
+    // via gear with Skill bonuses" (p.58; ruled 2026-12-03).
+    if (isUntrained(effectiveRank(item)) && currentFloor() >= 3) return false;
     return true;
   }
 }

@@ -33,16 +33,16 @@
     {{/if}}
     <li class="item flexrow items-header">
       <div class="item-name carl-sort-header" data-action="sortList" data-list="gear" data-sort-key="name">{{localize "Name"}} <i class="fas {{@root.listSort.gear.name}}"></i></div>
-      <div class="item-prop carl-sort-header" data-action="sortList" data-list="gear" data-sort-key="quantity">{{localize "CARLRPG.Item.Quantity"}} <i class="fas {{@root.listSort.gear.quantity}}"></i></div>
+      <div class="item-prop carl-sort-header carl-quantity-col" data-action="sortList" data-list="gear" data-sort-key="quantity" data-tooltip-text="{{localize 'CARLRPG.Item.Quantity'}}">{{localize "CARLRPG.Item.QuantityShort"}} <i class="fas {{@root.listSort.gear.quantity}}"></i></div>
       <div class="item-controls">
+        <a class="item-control item-create" data-action="createItem" data-type="item">
+          <i class="fas fa-plus"></i> {{localize "DOCUMENT.New" type="Item"}}
+        </a>
         {{#if owner}}
         <a class="item-control carl-folder-create" data-action="createInventoryFolder" data-tooltip-text="{{localize 'CARLRPG.InventoryFolder.New'}}">
           <i class="fas fa-folder-plus"></i>
         </a>
         {{/if}}
-        <a class="item-control item-create" data-action="createItem" data-type="item">
-          <i class="fas fa-plus"></i> {{localize "DOCUMENT.New" type="Item"}}
-        </a>
       </div>
     </li>
     {{#each gear as |item|}}
@@ -146,13 +146,8 @@
     </div>
     <h4>{{item.name}}</h4>
   </div>
-  <div class="item-prop">{{item.system.quantity}}</div>
+  <div class="item-prop carl-quantity-col">{{item.system.quantity}}</div>
   <div class="item-controls">
-    {{#if item.system.consumable.kind}}
-    <a class="item-control carl-use-item" data-action="useItem" data-tooltip-text="{{localize 'CARLRPG.Consumable.Use'}}">
-      <i class="fas fa-flask"></i>
-    </a>
-    {{/if}}
     {{#if @root.isCharacter}}
     {{#if item.showHotlistPin}}
     <a class="item-control carl-hotlist-pin" data-action="toggleHotlist" data-tooltip-text="{{localize 'CARLRPG.Hotlist.PinHint'}}">

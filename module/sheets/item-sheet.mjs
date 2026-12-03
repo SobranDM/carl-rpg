@@ -806,6 +806,24 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   /**
+   * Open the rows that were open before core puts the scroll back: with
+   * them still shut the page is shorter, the browser clamps the scroll
+   * (often to the top), and opening them after doesn't move it back.
+   * #restoreOpenRows (from _onRender) then does the bookkeeping.
+   * @override
+   */
+  _syncPartState(partId, newElement, priorElement, state) {
+    const seen = this.#seenRows;
+    if (seen) {
+      for (const row of newElement.querySelectorAll("details[data-row-key]")) {
+        const key = row.dataset.rowKey;
+        if (this.#openRows.has(key) || !seen.has(key)) row.open = true;
+      }
+    }
+    super._syncPartState(partId, newElement, priorElement, state);
+  }
+
+  /**
    * Compact Bonus / Debuff rows (changes-editor.hbs, target-effects-
    * editor.hbs) stay open across the re-render every edit causes, and a
    * row that wasn't there last render (just added) opens to be filled in.

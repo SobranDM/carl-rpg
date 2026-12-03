@@ -36,7 +36,8 @@ import {
 } from "./status-rows.mjs";
 import { queueForCard } from "../helpers/actor-queue.mjs";
 import { findSkillLikeItem, skillOrUntrainedCopy } from "../helpers/race-class-grants.mjs";
-import { degreeLabel, getDegreeOfSuccess, isHitDegree } from "../helpers/rules.mjs";
+import { degreeLabel, getDegreeOfSuccess, isHitDegree, isUntrained } from "../helpers/rules.mjs";
+import { effectiveRank } from "../helpers/modifiers.mjs";
 import { CARLRPG } from "../helpers/config.mjs";
 import { ownedByActivePlayer } from "../apps/actor-picker.mjs";
 import { esc } from "../helpers/html.mjs";
@@ -196,8 +197,9 @@ export async function rollPartyRow(message, rowId) {
       // The Stat it was rolled with, shown on the row when it isn't the
       // Skill's own (Off-Stat, p.58), so the table can see it.
       stat: String(result.statKey ?? ""),
-      // Owned but Rank 0 still rolls with Disadvantage (dice.mjs); "trained" is "owns it".
-      trained: !!trained && (Number(skill.system.rank) || 0) > 0,
+      // Owned but Rank 0 still rolls with Disadvantage (dice.mjs); "trained"
+      // is "owns it" at a live Rank above 0 (gear's "+1" counts).
+      trained: !!trained && !isUntrained(effectiveRank(skill)),
     },
   });
   return true;

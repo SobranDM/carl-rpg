@@ -15,6 +15,7 @@
 
 import { refuseWhileSwapping } from "./swap-lock.mjs";
 import { noteGear, takeAction } from "./actions.mjs";
+import { formatList } from "./lists.mjs";
 import {
   HANDS,
   WEAR_SLOT_OF_GEAR_SLOT,
@@ -213,9 +214,10 @@ export function slotRefusal(actor, { slotType, slotKey }, item) {
   if (!canWear(item) && !fitsSlot(item, { slotType, slotKey }))
     return i18n.format("CARLRPG.Gear.NoSlot", { item: item.name });
   if (!fitsSlot(item, { slotType, slotKey })) {
-    const where = slotsOf(item)
-      .map((s) => i18n.localize(CONFIG.CARLRPG.wearSlots[s] ?? s))
-      .join(", ");
+    const where = formatList(
+      slotsOf(item).map((s) => i18n.localize(CONFIG.CARLRPG.wearSlots[s] ?? s)),
+      { type: "disjunction" },
+    );
     return i18n.format("CARLRPG.Gear.WrongSlot", { item: item.name, slots: where });
   }
   const kind = slotType === "accessory" ? accessoryKindOf(item) : "";

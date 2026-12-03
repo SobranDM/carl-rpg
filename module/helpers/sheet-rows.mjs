@@ -1,4 +1,5 @@
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 /**
  * One-line summaries for the item sheets' compact rows (docs/skill-item-
  * sheets.md): a Bonus (a ChangeEntry - module/data/shared/change-entry.mjs)
@@ -75,7 +76,9 @@ export function changeSummary(change) {
   }
   const conditions = (change?.conditions ?? []).map((c) => c.label).filter(Boolean);
   if (conditions.length)
-    notes.push(t("CARLRPG.Bonus.OnlyWhen", { conditions: conditions.join(", ") }));
+    notes.push(
+      t("CARLRPG.Bonus.OnlyWhen", { conditions: formatList(conditions, { type: "disjunction" }) }),
+    );
   if (Number(change?.levelGate) > 0)
     notes.push(t("CARLRPG.Bonus.FromLevel", { level: change.levelGate }));
   if (change?.label) notes.push(change.label);
@@ -116,14 +119,18 @@ export function debuffSummary(te) {
   const notes = [];
   if (te?.label) notes.push(te.label);
   const skills = (te?.skills ?? []).filter(Boolean);
+  // Any one of them will do: "A, B, or any Hand-to-Hand Attack".
+  const either = (list) => formatList(list, { type: "disjunction" });
   if (te?.handToHandOnly) {
     notes.push(
       skills.length
-        ? t("CARLRPG.OnHitDebuff.OnlyWithOrHandToHand", { skills: skills.join(", ") })
+        ? t("CARLRPG.OnHitDebuff.OnlyWithOrHandToHand", {
+            skills: either([...skills, t("CARLRPG.OnHitDebuff.AnyHandToHand")]),
+          })
         : t("CARLRPG.OnHitDebuff.OnlyHandToHand"),
     );
   } else if (skills.length)
-    notes.push(t("CARLRPG.OnHitDebuff.OnlyWith", { skills: skills.join(", ") }));
+    notes.push(t("CARLRPG.OnHitDebuff.OnlyWith", { skills: either(skills) }));
   return { trigger: debuffTrigger(te), what: `${name} ×${te?.stacks || 1}`, notes };
 }
 

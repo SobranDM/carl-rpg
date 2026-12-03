@@ -16,6 +16,8 @@ import {
 } from "../helpers/equip-slots.mjs";
 import { refuseWhileSwapping } from "../helpers/swap-lock.mjs";
 import { inherentCopyRecords } from "../helpers/inherent-copy.mjs";
+import { keepRaisedGearSkill } from "../helpers/gear-skills.mjs";
+import { formatList } from "../helpers/lists.mjs";
 import { canAct, combatantInFight, gearRecord, spendAction } from "../helpers/actions.mjs";
 import {
   HANDS,
@@ -27,11 +29,12 @@ import {
   slotsOf,
 } from "../helpers/gear.mjs";
 
-/** "Head, Accessory": where a piece of gear is worn, for a warning. */
+/** "Head or Accessory": where a piece of gear is worn, for a warning. */
 function slotsOfProbe(item) {
-  return slotsOf(item)
-    .map((s) => game.i18n.localize(CONFIG.CARLRPG.wearSlots[s] ?? s))
-    .join(", ");
+  return formatList(
+    slotsOf(item).map((s) => game.i18n.localize(CONFIG.CARLRPG.wearSlots[s] ?? s)),
+    { type: "disjunction" },
+  );
 }
 
 /**
@@ -213,6 +216,9 @@ export class CarlRPGItem extends Item {
   async _preUpdate(changed, options, user) {
     if ((await super._preUpdate(changed, options, user)) === false) return false;
     if (this.type === "box") return this.#preUpdateBox(changed, user);
+    // A Skill copy from gear whose own Rank rises above 0 (an Advancement
+    // Check, a potion, a grant) is the Character's own Skill from now on.
+    keepRaisedGearSkill(this, changed);
     if (this.type === "achievement") {
       const grade = foundry.utils.getProperty(changed, "system.grade");
       if (grade && grade !== this.system.grade && !changed.img) {

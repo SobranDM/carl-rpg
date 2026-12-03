@@ -31,6 +31,7 @@ import { createCardMessage } from "../chat/chat-card.mjs";
 import { parseSize } from "./size.mjs";
 import { gmUserIds, ownerIds, withOwners } from "./ownership.mjs";
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 
 export const COMPANIONS_MIGRATION_ID = "0.7.0-companion-actors";
 const SCOPE = "carl-rpg";
@@ -353,7 +354,7 @@ async function postSummary(rows, failed) {
     const made = created
       .map(({ actor, notes }) => {
         const kept = notes.length
-          ? ` - ${esc(loc("ToBiography", { fields: notes.map((n) => n.label).join(", ") }))}`
+          ? ` - ${esc(loc("ToBiography", { fields: formatList(notes.map((n) => n.label)) }))}`
           : "";
         return `<li>${link(actor)}${kept}</li>`;
       })
@@ -361,7 +362,7 @@ async function postSummary(rows, failed) {
     return `<p><strong>${esc(character.name)}</strong></p><ul>${made}</ul>`;
   });
   if (failed.length)
-    lines.push(`<p class="carl-hint">${esc(loc("Failed", { names: failed.join(", ") }))}</p>`);
+    lines.push(`<p class="carl-hint">${esc(loc("Failed", { names: formatList(failed) }))}</p>`);
   await createCardMessage({
     title: loc("CardTitle"),
     body: lines.join(""),
@@ -406,7 +407,7 @@ async function convertAll(entries) {
     console.error("carl-rpg | 0.7.0 migration: couldn't post its summary card", err);
   }
   if (failed.length)
-    ui.notifications.warn(loc("Failed", { names: failed.join(", ") }), { permanent: true });
+    ui.notifications.warn(loc("Failed", { names: formatList(failed) }), { permanent: true });
   return { changed, errors: failed.length, incomplete: failed.length > 0 };
 }
 
