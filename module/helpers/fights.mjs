@@ -8,6 +8,40 @@
  */
 
 /**
+ * Fights deleted but still being ended on this (the active GM's) client
+ * (round-end.mjs processCombatEnd): their Injuries aren't added yet.
+ * @type {Set<string>}
+ */
+const endingFights = new Set();
+
+/**
+ * Run a deleted fight's end, counting it as still on till that's done
+ * (fightStillOn).
+ * @template T
+ * @param {string} combatId
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+export async function whileFightEnds(combatId, fn) {
+  endingFights.add(combatId);
+  try {
+    return await fn();
+  } finally {
+    endingFights.delete(combatId);
+  }
+}
+
+/**
+ * Whether a fight is still on or still being ended: it exists, or its end
+ * is running here (whileFightEnds).
+ * @param {string|null|undefined} combatId
+ * @returns {boolean}
+ */
+export function fightStillOn(combatId) {
+  return !!combatId && (!!game.combats.get(combatId) || endingFights.has(combatId));
+}
+
+/**
  * The started fight with a combatant that passes `test`.
  * @param {(combatant: Combatant) => boolean} test
  * @returns {Combat|null}

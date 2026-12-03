@@ -93,6 +93,10 @@
     </ol>
   </li>
   {{/if}}
+  {{else}}
+  {{#unless @root.inherentSpells.length}}
+  <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Ranked.NoSpells"}}</li>
+  {{/unless}}
   {{/each}}
 </ol>
 {{> "systems/carl-rpg/templates/actor/parts/inherent-spells-list.hbs"}}

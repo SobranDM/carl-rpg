@@ -61,7 +61,8 @@ import { statDifficulty } from "./rules.mjs";
 import { changeConditions, conditionOps, dyingRounds } from "./conditions.mjs";
 import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
-import { addCombatInjuries, injuriesSection } from "./combat-injuries.mjs";
+import { addCombatInjuries, injuriesSection, unmarkRows } from "./combat-injuries.mjs";
+import { whileFightEnds } from "./fights.mjs";
 
 /** An entry's own duration type (Potion Sickness's Poisoned) wins over its preset's. */
 function durationTypeOf(condition) {
@@ -436,6 +437,22 @@ function isConsumableBuff(condition) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function processCombatEnd(combat) {
+  // Its Injuries come partway through: till then the fight still holds its
+  // rows' Injuries (row-evade.mjs rowInjuryFromFight). One that couldn't be
+  // written gets its row's button back once that's over.
+  const failed = [];
+  const card = await whileFightEnds(combat.id, () => endCombat(combat, failed));
+  if (failed.length) await unmarkRows(failed);
+  return card;
+}
+
+/**
+ * processCombatEnd's work.
+ * @param {Combat} combat
+ * @param {object[]} failed  Gets the Injuries that couldn't be written.
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function endCombat(combat, failed) {
   const lines = [];
   for (const actor of combatActors(combat)) {
     await queueForActor(actor.uuid, async () => {
@@ -504,7 +521,7 @@ export async function processCombatEnd(combat) {
   // (p.80; combat-injuries.mjs) - on this same card. (Ruled 2026-11-27.)
   let injured = [];
   try {
-    injured = await addCombatInjuries(combat);
+    injured = await addCombatInjuries(combat, { failed });
   } catch (err) {
     console.error("CarlRPG | Adding Injuries at the end of combat failed", err);
   }

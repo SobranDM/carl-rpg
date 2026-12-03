@@ -24,7 +24,7 @@
     <span class="carl-hb-fallback">{{system.hb.value}} / {{system.hb.effectiveMax}}</span>
     {{/if}}
     {{#if hbOverridable}}
-    <div class="carl-hb-edit flexrow flex-center flex-between">
+    <div class="carl-hb-edit">
       <label data-tooltip-text="{{localize 'CARLRPG.Actor.HbSlotsOverrideHint'}}">{{localize "CARLRPG.Actor.HbSlotsOverride"}}</label>
       <input type="text" class="carl-w-tiny" name="system.hbSlotsOverride" value="{{system.hbSlotsOverride}}"
         placeholder="{{system.hbSlotsRule}}" data-dtype="Number" />

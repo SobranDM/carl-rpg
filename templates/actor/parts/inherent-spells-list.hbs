@@ -1,7 +1,9 @@
 {{!-- Worn or held items' Inherent Spells (module/helpers/inherent-spells.mjs),
       at the foot of the Spells drawer (spells-section-body.hbs) of a
       Character, Mob or Pet, in its columns: cast at the item's Rank with no
-      Mana; one switched on shows the bolt. --}}
+      Mana; one switched on shows the bolt. Each row is the Spell (its image
+      and name); its tooltip names the item it comes from, then the Spell's
+      text (inherent-spells.mjs addInherentSpellDetails). --}}
 {{#if @root.inherentSpells.length}}
 <div class="carl-inherent-spells">
   <h4>{{localize "CARLRPG.InherentSpell.FromItems"}}</h4>
@@ -14,8 +16,7 @@
             <img src="{{row.img}}" alt="" width="24" height="24" />
           </a>
         </div>
-        <h4>{{row.name}}{{#if row.active}} <i class="fas fa-bolt carl-spell-active-indicator" data-tooltip-text="{{localize 'CARLRPG.Toggle.Active'}}"></i>{{/if}}</h4>
-        <span class="carl-inherent-from" data-tooltip-text="{{localize 'CARLRPG.InherentSpell.Cooldown'}}: {{row.cooldown}}">{{row.gearName}}</span>
+        <h4{{itemTooltip row.tooltip}}>{{row.name}}{{#if row.active}} <i class="fas fa-bolt carl-spell-active-indicator" data-tooltip-text="{{localize 'CARLRPG.Toggle.Active'}}"></i>{{/if}}</h4>
         {{{row.chip}}}
       </div>
       <div class="item-prop">0</div>

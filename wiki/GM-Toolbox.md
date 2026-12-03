@@ -33,6 +33,8 @@ Everyone sees the Floor and the time left before it collapses (pp.62-63), on a b
 - **Rest:** A Short Rest (2 hours), Long Rest (8 hours) or Full Day's Rest (30 hours), for only the characters you choose. Each shows the book's text for that rest (p.94), and moves the clock forward.
 - **Mend:** Each full hour outside combat or stress gives +1 Health Bar slot and +5 Mana (p.95), and moves the clock forward.
 - **Grind:** Log hours of grinding a Skill. Once enough hours build up, it rolls an Advancement Check. Players will be prompted to apply surplus hours to a new skill. Applies 1d2 levels to the lowest level Crawler, unless there is a tie.
+  - Each hour past 5 needs an Endurance Check. A failed one doesn't count, and the crawler gains Fatigued (p.170).
+  - Pick a Neighborhood Map or Borough Field Guide for each crawler to add its bonus hours.
 
 Rest, Mend and Grind each have an "Advance time" box. Untick it when those hours are already counted, such as when some crawlers rest while others grind.
 

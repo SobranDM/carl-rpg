@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- An AI Tooltip map pin (module/apps/ai-tooltip-pins.mjs): a rounded
+       square with "AI" cut out of it. White on clear, like Foundry's own
+       pin icons - Foundry draws the pin's frame and tints the icon. -->
+  <defs>
+    <mask id="carl-ai-letters" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="48">
+        <path d="M140 376 L216 136 L292 376" stroke-linejoin="bevel"/>
+        <path d="M165 296 H267"/>
+        <path d="M372 136 V376"/>
+      </g>
+    </mask>
+  </defs>
+  <rect x="48" y="48" width="416" height="416" rx="72" ry="72" fill="#fff" mask="url(#carl-ai-letters)"/>
+</svg>

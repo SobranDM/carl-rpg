@@ -22,7 +22,9 @@
  * Evade"), and a block's own Degree is never an Evade's.
  *
  * Each card is marked once read (the Reaction card's `injuriesAdded`, a
- * row's `injuryAdded`), so running this twice adds nothing twice. A
+ * row's `injuryAdded`), so running this twice adds nothing twice. An
+ * Attack-card row whose Injury couldn't be written is unmarked after
+ * (unmarkRows), so its button can add it. A
  * crawler's Injuries are added in the order they were rolled, in one
  * write, so a second Minor or Major Injury becomes the Long-Term one by the
  * usual rule (conditions.mjs addEntry). Resting ends them on the usual
@@ -173,12 +175,38 @@ async function markAdded(pending) {
 }
 
 /**
+ * Unmark Attack-card rows whose Injury couldn't be written, so the row's
+ * button can add it (row-evade.mjs addRowInjury). A Reaction card has no
+ * such button: it stays marked.
+ * @param {PendingInjury[]} entries
+ */
+export async function unmarkRows(entries) {
+  const byMessage = new Map();
+  for (const entry of entries) {
+    if (!entry.rowId) continue;
+    if (!byMessage.has(entry.message.id)) byMessage.set(entry.message.id, { entry, rows: [] });
+    byMessage.get(entry.message.id).rows.push(entry.rowId);
+  }
+  for (const [id, { entry, rows }] of byMessage) {
+    const targetRows = Object.fromEntries(rows.map((rowId) => [rowId, { injuryAdded: false }]));
+    try {
+      await queueForCard(id, () => entry.message.update({ flags: { [SCOPE]: { targetRows } } }));
+    } catch (err) {
+      console.error("CarlRPG | Unmarking a card's Injuries failed", err);
+    }
+  }
+}
+
+/**
  * Add the Injuries this fight's Evades call for. GM (processCombatEnd).
  * @param {Combat} combat
+ * @param {{failed?: PendingInjury[]}} [options]  `failed` gets the entries
+ *   whose Injury couldn't be written (a creature that's gone has none to
+ *   take, so isn't one) - for unmarkRows once the fight's end is done.
  * @returns {Promise<{uuid: string, name: string, injuries: {key: string, from: string|null}[]}[]>}
  *   Per creature, what it gained.
  */
-export async function addCombatInjuries(combat) {
+export async function addCombatInjuries(combat, { failed = [] } = {}) {
   const pending = pendingCombatInjuries(combat);
   if (!pending.length) return [];
   await markAdded(pending);
@@ -187,21 +215,24 @@ export async function addCombatInjuries(combat) {
   for (const entry of pending) {
     const actor = actorFromUuid(entry.uuid);
     if (!actor || !takesConditions(actor)) continue;
-    if (!byActor.has(actor.uuid)) byActor.set(actor.uuid, { actor, keys: [] });
+    if (!byActor.has(actor.uuid)) byActor.set(actor.uuid, { actor, keys: [], entries: [] });
     byActor.get(actor.uuid).keys.push(entry.key);
+    byActor.get(actor.uuid).entries.push(entry);
   }
 
   const source = game.i18n.localize("CARLRPG.Roll.Evade");
   const out = [];
-  for (const { actor, keys } of byActor.values()) {
+  for (const { actor, keys, entries } of byActor.values()) {
     try {
       const injuries = await queueForActor(actor.uuid, async () => {
         const results = injuryResults(actor.system.conditions ?? [], keys);
         const ops = keys.map((key) => ({ op: "add", key, options: { source } }));
         return (await changeConditions(actor, ops, { inQueue: true })) ? results : null;
       });
-      if (injuries?.length) out.push({ uuid: actor.uuid, name: actor.name, injuries });
+      if (!injuries) failed.push(...entries);
+      else if (injuries.length) out.push({ uuid: actor.uuid, name: actor.name, injuries });
     } catch (err) {
+      failed.push(...entries);
       console.error(`CarlRPG | Adding Injuries at the end of combat failed for ${actor.name}`, err);
     }
   }

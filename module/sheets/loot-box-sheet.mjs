@@ -79,11 +79,16 @@ export class CarlRPGLootBoxSheet extends DragDropMixin(HandlebarsApplicationMixi
     const character = game.user.character;
     context.takeTarget = character && character.isOwner ? character.name : null;
 
-    // Closed, only the GM sees what's inside.
+    // Closed, only the GM sees what's inside - at the tier it was prepared
+    // at, as opening labels it (helpers/loot-box.mjs), not the Tier select's.
     context.hasContents = !!(sys.entries.length || sys.gold);
     context.contentsHTML =
       context.isGM && !sys.opened && context.hasContents
-        ? describeLoot({ tierKey: sys.tier, gold: sys.gold, entries: sys.entries })
+        ? describeLoot({
+            tierKey: sys.contentsTier || sys.tier,
+            gold: sys.gold,
+            entries: sys.entries,
+          })
         : "";
 
     // An emptied chest can be closed again to restock (GM); its gold stays.

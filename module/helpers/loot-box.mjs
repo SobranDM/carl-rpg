@@ -2,6 +2,7 @@ import { generateLoot, lootItemData, partyRecipient, postLootCard } from "./loot
 import { askGM, registerAskHandler, tellUser } from "./chat-socket.mjs";
 import { queueForActor } from "./actor-queue.mjs";
 import { esc } from "./html.mjs";
+import { copyData } from "./packs.mjs";
 
 /**
  * Treasure Chest (the `lootBox` Actor type, module/data/loot-box.mjs;
@@ -211,7 +212,10 @@ export async function prepareChest(chest, draft) {
 
 /**
  * Put an Item into a closed chest's contents (the GM dropping one on it):
- * an entry, made into an Item when it's opened.
+ * an entry, made into an Item when it's opened. It keeps a copy of the
+ * Item as dropped (`data`), so the chest still opens if the original is
+ * later used up, moved or deleted; an owned one keeps its own compendium
+ * source. (Entries from before 0.8.6 hold only the uuid.)
  * @param {Actor} chest
  * @param {Item} item
  * @returns {Promise<Actor>}
@@ -219,6 +223,9 @@ export async function prepareChest(chest, draft) {
 export function addChestEntry(chest, item) {
   if (item?.type === "box") return Promise.resolve(chest);
   const quantity = Math.max(1, Math.floor(Number(item.system?.quantity) || 1));
+  const data = copyData(item);
+  const source = item.parent ? item._stats?.compendiumSource : null;
+  if (source) data._stats.compendiumSource = source;
   return chest.update({
     // The first thing in an empty chest sets its contents' tier.
     "system.contentsTier": chest.system.entries.length
@@ -226,7 +233,7 @@ export function addChestEntry(chest, item) {
       : chest.system.tier,
     "system.entries": [
       ...chest.system.entries,
-      { kind: "item", uuid: item.uuid, name: item.name, img: item.img, quantity },
+      { kind: "item", uuid: item.uuid, name: item.name, img: item.img, quantity, data },
     ],
   });
 }

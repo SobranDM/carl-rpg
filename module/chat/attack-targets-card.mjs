@@ -452,8 +452,8 @@ function targetRow(message, row, flags, { status, check, which }) {
     );
   }
   const injury = rowInjury(row);
-  // Outside a fight only: a fight's end adds it (module/helpers/combat-injuries.mjs),
-  // even once the combat is deleted (rowInjuryFromFight).
+  // Not while its fight is on or ending: the fight's end adds it
+  // (module/helpers/combat-injuries.mjs; rowInjuryFromFight).
   if (injury && !row.injuryAdded && !rowInjuryFromFight(row) && mine) {
     acts.push(
       iconButton(

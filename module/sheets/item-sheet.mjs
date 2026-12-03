@@ -11,6 +11,7 @@ import { repairShield } from "../helpers/shield-block.mjs";
 import { enrichDescription } from "../helpers/rich-text.mjs";
 import LootForge from "../apps/loot-forge.mjs";
 import { PACKS } from "../helpers/packs.mjs";
+import { attackKind } from "../helpers/mob-attacks.mjs";
 
 /** The system compendium's Spell names, read once (an Inherent Spell's suggestions). */
 let spellNamesCache = null;
@@ -18,7 +19,14 @@ async function compendiumSpellNames() {
   if (spellNamesCache) return spellNamesCache;
   const pack = game.packs.get(PACKS.skillsAndSpells);
   if (!pack) return [];
-  const index = await pack.getIndex({ fields: ["type"] });
+  let index;
+  try {
+    index = await pack.getIndex({ fields: ["type"] });
+  } catch (err) {
+    // Only suggestions: the sheet opens without them (not cached - next time may work).
+    console.error("CarlRPG | Reading the Spells compendium's index failed", err);
+    return [];
+  }
   spellNamesCache = [...new Set(index.filter((e) => e.type === "spell").map((e) => e.name))].sort();
   return spellNamesCache;
 }
@@ -314,6 +322,7 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       context.headerChips = this.#headerChips(item, context);
       context.damageSummary = this.#damageSummary(item.system.baseDamage);
     }
+    if (item.type === "mobAttack") context.headerChips = this.#mobAttackChips(item);
 
     // Suggestions for the Skill Rank / Skill Damage ChangeEntry target field
     // (see changes-editor.hbs) - Skill/Spell/Damage Effect names are
@@ -469,6 +478,31 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           : i18n.localize("CARLRPG.ItemSheet.NoUpgrade"),
       };
     });
+  }
+
+  /**
+   * A Mob Attack's header chips: its kind (Melee, Ranged, Area - as on the
+   * Mob's sheet, helpers/mob-attacks.mjs attackKind) and damage type.
+   * @param {Item} item
+   * @returns {{label: string, tone: string, icon?: string}[]}
+   */
+  #mobAttackChips(item) {
+    const cfg = CONFIG.CARLRPG;
+    const sys = item.system;
+    const kind = attackKind(sys);
+    const chips = [
+      {
+        label: game.i18n.localize(cfg.mobAttackKinds[kind]),
+        tone: { melee: "neutral", ranged: "blue", area: "accent" }[kind],
+        icon: `fas ${{ melee: "fa-hand-fist", ranged: "fa-bullseye", area: "fa-burst" }[kind]}`,
+      },
+    ];
+    if (sys.damageType)
+      chips.push({
+        label: game.i18n.localize(cfg.damageTypes[sys.damageType] ?? sys.damageType),
+        tone: "neutral",
+      });
+    return chips;
   }
 
   /**

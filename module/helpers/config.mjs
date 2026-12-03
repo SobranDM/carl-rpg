@@ -95,6 +95,14 @@ CARLRPG.resistanceStates = {
   vulnerable: "CARLRPG.ResistanceState.Vulnerable",
   immune: "CARLRPG.ResistanceState.Immune",
 };
+/** The same, short, for the Resistances dropdowns (resistances-grid.hbs),
+ * where the full text doesn't fit; the full one is the dropdown's tooltip. */
+CARLRPG.resistanceStatesShort = {
+  none: "CARLRPG.ResistanceState.None",
+  resist: "CARLRPG.ResistanceState.Short.Resist",
+  vulnerable: "CARLRPG.ResistanceState.Short.Vulnerable",
+  immune: "CARLRPG.ResistanceState.Short.Immune",
+};
 
 /**
  * Size categories, keyed by their numeric size value (the same 1-8 scale

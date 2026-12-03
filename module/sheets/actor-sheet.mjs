@@ -2,8 +2,10 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 import { onAddArrayItem, onDeleteArrayItem } from "../helpers/array-editor.mjs";
 import {
+  addInherentSpellDetails,
   castInherentSpell,
   inherentSpellRows,
+  inherentTooltipHtml,
   isInherentCopy,
 } from "../helpers/inherent-spells.mjs";
 import { onToggleDrawer } from "../helpers/drawer-toggle.mjs";
@@ -576,6 +578,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // Worn or held items' Inherent Spells, under the Spells list
     // (inherent-spells-list.hbs; helpers/inherent-spells.mjs).
     context.inherentSpells = inherentSpellRows(actor);
+    await addInherentSpellDetails(actor, context.inherentSpells);
 
     // Health Bar slot-pip visualization (whole slots, not raw HP, per the book).
     context.hbPips = this._buildHbPips(actorData.hb);
@@ -601,15 +604,16 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     context.biographyHTML = await enrich(actor.system.biography);
     if (context.isMob) context.aiTextHTML = await enrich(actor.system.aiText);
     const descriptions = await itemDescriptions(actor.items);
-    // A gear item cooling down says so under its tooltip (helpers/cooldowns.mjs).
-    const cooldownNotes = Object.fromEntries(
+    // Under a gear item's tooltip: the Spell it holds
+    // (helpers/inherent-spells.mjs) and its cooldown (helpers/cooldowns.mjs).
+    const gearNotes = Object.fromEntries(
       actor.items
         .filter((i) => i.type === "item")
-        .map((i) => [i.id, cooldownTooltipHtml(i)])
+        .map((i) => [i.id, inherentTooltipHtml(i) + cooldownTooltipHtml(i)])
         .filter(([, html]) => html),
     );
-    context.itemTooltips = itemTooltips(actor.items, descriptions, cooldownNotes);
-    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, cooldownNotes);
+    context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes);
+    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes);
     // Each Spell's cost to this caster (helpers/mana-cost.mjs), by item id.
     context.manaCosts = Object.fromEntries(
       actor.items.filter((i) => i.type === "spell").map((i) => [i.id, effectiveManaCost(i, actor)]),

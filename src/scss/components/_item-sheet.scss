@@ -90,11 +90,16 @@
     // The Description: room to see what's being typed (ruled 2026-11-21),
     // kept open or closed so clicking Edit doesn't push the page down
     // (ruled 2026-11-27).
+    // A long one scrolls inside its box (at most 260px), so what the item
+    // is and does still shows at the sheet's usual height.
     > prose-mirror {
       min-height: 200px;
+      max-height: 260px;
 
       .editor-content {
         flex: 1;
+        min-height: 0;
+        overflow-y: auto;
       }
     }
   }
@@ -144,6 +149,20 @@
   .carl-check-field {
     font-size: 12px;
     white-space: nowrap;
+  }
+
+  // A section's tick boxes, on a row under its fields (attributes-skill.hbs).
+  .carl-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 6px;
+
+    .carl-check-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
   }
 
   // A field that takes the row's width (Limitations, a Bonus's label).
@@ -552,8 +571,11 @@
     }
   }
 
+  // The pills take their own line, so the tick boxes (Two-Handed,
+  // Anti-Piercing, Shield) always start on the line under them.
   .carl-worn-on-pills {
     display: flex;
+    flex: 0 0 100%;
     flex-wrap: wrap;
     gap: 4px;
   }

@@ -58,23 +58,30 @@ export function sizeComparison(attackerSize, targetSize) {
 /**
  * The size result for an Attack at several targets: the one result they
  * all give, or none - `mixed` when they disagree (ruled 2026-11-27).
+ * `unknown` when they'd agree but for a target whose size isn't set (ruled
+ * 2026-12-02: still none, and the dialog says that's why).
  * @param {number|null} attackerSize
  * @param {(number|null)[]} targetSizes
- * @returns {{result: "advantage"|"disadvantage"|null, mixed: boolean}}
+ * @returns {{result: "advantage"|"disadvantage"|null, mixed: boolean, unknown: boolean}}
  */
 export function sizeResultForTargets(attackerSize, targetSizes = []) {
-  if (!targetSizes.length) return { result: null, mixed: false };
+  if (!targetSizes.length) return { result: null, mixed: false, unknown: false };
   const results = targetSizes.map((size) => sizeComparison(attackerSize, size));
-  if (results.every((r) => r === results[0])) return { result: results[0], mixed: false };
-  return { result: null, mixed: true };
+  if (results.every((r) => r === results[0]))
+    return { result: results[0], mixed: false, unknown: false };
+  const known = results.filter((_r, i) => Number.isFinite(targetSizes[i]));
+  const unknown = known.length < results.length && known.every((r) => r === known[0]);
+  return { result: null, mixed: true, unknown };
 }
 
 /**
  * Whether an Attack Skill or Spell is a Melee Attack: its range is 10ft or
  * less (ruled 2026-11-27). The book's melee weapons leave Range blank (a
  * Skill marked Melee) and its reach weapons say "10 feet"; "Touch",
- * "Melee" or "Reach" count too. Any other range ("Self", "Sight") doesn't.
- * @param {Item|{system?: object}|null|undefined} item
+ * "Melee" or "Reach" count too. Any other range ("Self", "Sight") doesn't,
+ * nor does an area ("5ft Burst radius", "10ft Cone"), or a Spell with no
+ * Range (ruled 2026-12-02).
+ * @param {Item|{type?: string, system?: object}|null|undefined} item
  * @returns {boolean}
  */
 export function isMeleeAttack(item) {
@@ -82,12 +89,13 @@ export function isMeleeAttack(item) {
   const range = String(sys.range ?? "")
     .toLowerCase()
     .trim();
+  if (/\b(cone|burst|line|radius|sphere|cube|aura|emanation)\b/.test(range)) return false;
   const feet = Number(
     range.match(/(\d+)\s*(?:ft\b|feet\b|foot\b|')/)?.[1] ?? range.match(/^\d+$/)?.[0],
   );
   if (Number.isFinite(feet)) return feet <= MELEE_MAX_FEET;
   if (/\b(melee|touch|reach|adjacent)\b/.test(range)) return true;
-  if (!range) return sys.attackType !== "ranged";
+  if (!range) return item?.type !== "spell" && sys.attackType !== "ranged";
   return false;
 }
 
@@ -102,11 +110,14 @@ export function isMeleeAttack(item) {
 export function sizeAttackRows(actor, targets, skillItem) {
   if (!rollsLikeCrawler(actor) || !targets?.length) return { rows: [], note: "" };
   const attackerSize = creatureSize(actor);
-  const { result, mixed } = sizeResultForTargets(
+  const { result, mixed, unknown } = sizeResultForTargets(
     attackerSize,
     targets.map((t) => creatureSize(t?.actor)),
   );
-  if (mixed) return { rows: [], note: game.i18n.localize("CARLRPG.SizeAttack.MixedNote") };
+  if (mixed) {
+    const note = unknown ? "CARLRPG.SizeAttack.UnknownNote" : "CARLRPG.SizeAttack.MixedNote";
+    return { rows: [], note: game.i18n.localize(note) };
+  }
   if (!result) return { rows: [], note: "" };
   const melee = result === "disadvantage" && isMeleeAttack(skillItem);
   const key = result === "advantage" ? "Larger" : melee ? "SmallerMelee" : "Smaller";

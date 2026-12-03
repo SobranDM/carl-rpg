@@ -49,10 +49,13 @@
     {{else unless system.isMount}}
     {{!-- Command Pet (p.232, module/helpers/pet-command.mjs) - every fight. --}}
     <div class="carl-pet-command flexrow">
+      {{!-- The GM's dropdown below shows the state, so it isn't shown twice. --}}
+      {{#unless @root.isGM}}
       <span class="carl-pet-command-state {{#if pet.command.active}}active state-{{pet.command.state}}{{/if}}"
         data-tooltip-text="{{pet.command.rule}}">
         {{#if pet.command.active}}{{pet.command.label}}{{else}}{{localize "CARLRPG.Pet.Command.None"}}{{/if}}
       </span>
+      {{/unless}}
       <span class="carl-pet-command-dc" data-tooltip-text="{{localize 'CARLRPG.Pet.Command.DcHint'}}">
         {{localize "CARLRPG.Pet.Command.Dc" dc=pet.commandDifficulty}}
       </span>
@@ -62,7 +65,8 @@
       </button>
       {{/if}}
       {{#if @root.isGM}}
-      <select class="carl-pet-command-override" name="system.command.state" data-tooltip-text="{{localize 'CARLRPG.Pet.Command.OverrideHint'}}">
+      <select class="carl-pet-command-override" name="system.command.state"
+        data-tooltip-text="{{#if pet.command.active}}{{pet.command.rule}} {{/if}}{{localize 'CARLRPG.Pet.Command.OverrideHint'}}">
         <option value="">{{localize "CARLRPG.Pet.Command.None"}}</option>
         {{selectOptions pet.command.stateChoices selected=pet.command.selected localize=true}}
       </select>

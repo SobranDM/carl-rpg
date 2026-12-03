@@ -159,6 +159,10 @@
         "Title": "Inherent Spells",
         "Body": "Gear now has an Inherent Spell field, cast from the From Items list under Spells while the item is worn or held. These rolled magic items had theirs filled in from what the Loot Generator rolled (nothing else on them changed):"
       },
+      "HeldLight": {
+        "Title": "Torches and Lanterns Give Light",
+        "Body": "A held Torch or Lantern now lights its holder's token, and so does the Torch Spell while it's switched on. These copies were given the compendium's Light (and the Torch Spell its Switched On and Off box); nothing else on them changed:"
+      },
       "OpposedStats": {
         "Title": "Skills and Spells that are Opposed",
         "Body": "These Skills and Spells are Opposed in the book (\"Make an Int-Opposed Skill Check\"), so a Check with them now opens Opposed against a targeted creature. Each copy below was given the Stat it's Opposed by (nothing else on it changed):"
@@ -576,9 +580,17 @@
       "Label": "AI Text",
       "Badge": "AI",
       "Setting": {
-        "Name": "Show AI Text on Token Hover",
-        "Hint": "When anyone hovers over a Mob's token, show its AI Text beside it."
+        "Name": "Show AI Text on Hover",
+        "Hint": "When anyone hovers over a Mob's token or an AI Tooltip map pin, show its AI Text beside it. AI Tooltip pins show to everyone only while this is on."
       }
+    },
+    "AiTooltip": {
+      "Field": "AI Tooltip",
+      "Hint": "Hovering this pin shows its journal page's text as AI Text, to everyone - the page needn't be shared. Players see the tooltip, not the pin's label.",
+      "Tool": "Create AI Tooltip",
+      "Icon": "AI Tooltip",
+      "MarkJournal": "Mark as AI Text",
+      "UnmarkJournal": "Unmark AI Text"
     },
     "Tab": {
       "Main": "Main",
@@ -1058,7 +1070,7 @@
     },
     "SkillChoice": {
       "Legend": "Skill of Your Choice Grants",
-      "Hint": "\"+X in a [category] Skill of your choice\" - authored here without a fixed target; the owner picks a real Skill below, which materializes a permanent Change on this item.",
+      "Hint": "For \"+X to a [category] Skill of your choice\": type the kind of Skill and the bonus. Once a crawler has this, they pick the Skill here, and it becomes a Bonus on this item.",
       "Category": "Category Hint",
       "CategoryPlaceholder": "e.g. crafting, Weapon, Reach Weapon",
       "Amount": "Amount",
@@ -1106,6 +1118,7 @@
       "Suspended": "Worship benefits are lost until the missed offering is made or the penance is paid (pp.163, 312).",
       "TierBenefits": "Church Benefits",
       "NoTierBenefits": "Add Benefits with a Tier for the deity's Acolyte, Devotee and Zealot benefits.",
+      "Notes": "Notes",
       "TierNotReached": "Your church Tier is below this benefit's Tier, so it doesn't apply.",
       "BenefitSuspended": "Worship is suspended, so this benefit doesn't apply.",
       "BoonNotAvailable": "No Boon is due: it takes five consecutive days of worship, a church Tier, and no missed offering, Shunning or Fall from Grace.",
@@ -1120,6 +1133,7 @@
       "Rank5": "Rank 5",
       "Rank10": "Rank 10",
       "Rank15": "Rank 15",
+      "NoSpells": "No Spells. Drop one here, or use + New Spell.",
       "Marked": "Marked",
       "AdvancementGate": "Advancement Gate",
       "BaseDamage": "Base Damage",
@@ -1322,7 +1336,7 @@
     "Gear": {
       "WornOn": "Worn on",
       "AnySlot": "Any slot",
-      "TwoHanded": "Two-handed",
+      "TwoHanded": "Two-Handed",
       "TwoHandedHint": "\"Limitation: Two-Handed\": held in both hands, so nothing else can be held (p.98).",
       "AccessoryKind": "Kind",
       "HeldByWeapon": "A weapon is always held.",
@@ -1850,7 +1864,7 @@
     "InventoryFolder": {
       "New": "New Folder",
       "DefaultName": "New Folder",
-      "Name": "Folder name",
+      "Name": "Folder Name",
       "Save": "Save",
       "Rename": "Rename Folder",
       "Delete": "Delete Folder",
@@ -1867,11 +1881,13 @@
       "Spell": "Spell",
       "SpellPlaceholder": "Spell name",
       "Remove": "Remove the Inherent Spell",
+      "TooltipLine": "Inherent Spell: {spell} (Rank {rank})",
       "Rank": "Rank",
       "Cooldown": "Cooldown",
       "CooldownHint": "Added to the Spell's own cooldown when it's cast from this item; once per round or per scene works as a Skill's does. Blank: 2 hours per Rank.",
       "CooldownDefault": "{hours} hours",
       "FromItems": "From Items",
+      "FromItem": "From {item}",
       "Cast": "Cast {spell} from {item}",
       "NotWorn": "{item} has to be worn or held to cast its Spell.",
       "KnownAlready": "You know {spell} yourself: switch on your own."
@@ -1911,7 +1927,12 @@
       "None": "None",
       "Resist": "Resistant (half damage)",
       "Vulnerable": "Vulnerable (double damage)",
-      "Immune": "Immune (no damage, no secondary effects)"
+      "Immune": "Immune (no damage, no secondary effects)",
+      "Short": {
+        "Resist": "Resistant",
+        "Vulnerable": "Vulnerable",
+        "Immune": "Immune"
+      }
     },
     "ChangeMode": {
       "Add": "Add",
@@ -2370,6 +2391,7 @@
       "CooldownHint": "How long before this Attack can be used again (\"Once per day\", \"Once per round\"). Using it sooner asks first and is noted on its card.",
       "EvadeModeHint": "Advantage or Disadvantage on the target's Evade against this Attack, when its stat block gives one. It's a pre-ticked row in their Evade dialog. Not the Mob's own Advantage, which moves its to-hit.",
       "CountWithArea": "{n} · {area} Area",
+      "CountHint": "How many Attacks this Mob has, and how many of them are Area Attacks.",
       "Unnamed": "Attack",
       "New": "New Attack",
       "Add": "Add Attack",
@@ -2389,7 +2411,6 @@
       "GroupHitDamage": "To Hit and Damage",
       "GroupRange": "Range, Area and Cooldown",
       "GroupDebuffs": "On-hit Debuffs",
-      "GroupDescription": "Description",
       "DebuffsHint": "Applied to each defender it lands on when its damage is rolled: not on an Evade, not on a full Immunity, not to a Catcher at Rank 15.",
       "AddDebuff": "Add Debuff",
       "When": "When",
@@ -2411,7 +2432,7 @@
         "criticalFail": "Critical Fail"
       },
       "DialogTitle": "Mob Attack: {name}",
-      "ToHitLabel": "To Hit (target's Evade Difficulty)",
+      "ToHitLabel": "To Hit (Evade Difficulty)",
       "Subtitle": "To hit {difficulty}",
       "NoToHit": "No to-hit value",
       "RollHint": "Attack the targeted token(s)",
@@ -2776,6 +2797,7 @@
       "Smaller": "Target 4+ sizes smaller",
       "SmallerMelee": "Target 4+ sizes smaller (a Melee hit adds your size, +{size}, to damage)",
       "MixedNote": "No size Advantage or Disadvantage: your targets' sizes don't all give the same one.",
+      "UnknownNote": "No size Advantage or Disadvantage: a target's size isn't set.",
       "NoteTitle": "Size",
       "DamageLabel": "Size"
     },

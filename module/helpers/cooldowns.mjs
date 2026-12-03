@@ -361,8 +361,14 @@ export async function startTimedCooldown(item, seconds, { path = FLAG_PATH, text
 export async function takeReadyCooldowns(actor, worldTime) {
   const names = [];
   const updates = [];
+  // An unlinked token's items that it hasn't changed are its sidebar
+  // actor's: that actor is told about them, once, not each token too.
+  const own = actor?.isToken
+    ? new Set((actor.token?.delta?._source?.items ?? []).map((i) => i._id))
+    : null;
   for (const item of actor?.items ?? []) {
     if (!COOLDOWN_TYPES.has(item.type)) continue;
+    if (own && !own.has(item.id)) continue;
     const update = {};
     for (const { path, name } of cooldownSlots(item)) {
       const state = foundry.utils.getProperty(item, path);
