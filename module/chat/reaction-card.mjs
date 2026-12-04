@@ -33,6 +33,7 @@
  */
 import CarlDice, { extractNaturalD20 } from "../dice/dice.mjs";
 import { createCardMessage } from "./chat-card.mjs";
+import { tauntSkillFor } from "./taunt-card.mjs";
 import {
   checkDetail,
   checkNotes,
@@ -51,7 +52,7 @@ import { aiRerollAllowed, rerollFormula, spendAiFavor } from "../helpers/ai-favo
 import { askGM, registerAskHandler, tellUser } from "../helpers/chat-socket.mjs";
 import { queueForCard } from "../helpers/actor-queue.mjs";
 import { mobAttackRow } from "../helpers/attack-targets.mjs";
-import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { ownedSkill } from "../helpers/modifiers.mjs";
 import { currentPhase } from "../helpers/combat-phases.mjs";
 import { declaredAttacks } from "../helpers/declarations.mjs";
@@ -73,6 +74,7 @@ import {
   rollBlockAgain,
   rollShieldBash,
   shieldBlocker,
+  blockSkillFor,
 } from "../helpers/shield-block.mjs";
 import {
   applyAiReroll,
@@ -328,7 +330,10 @@ registerAskHandler(OP, async ({ cardId, op, data } = {}, user) => ({
  */
 async function sendRolledOp(message, op, data, undo) {
   const ok = await sendOp(message, op, { ...data, undo });
-  if (ok === false && undo.length) await undoHandlers.rollback?.(undo);
+  // Refused, or no GM online to apply it: taken back. Timed out with a GM
+  // online, it may still be applied late (with these records), so it stays.
+  const unapplied = ok === false || (ok === null && !game.users.activeGM);
+  if (unapplied && undo.length) await undoHandlers.rollback?.(undo);
   return ok;
 }
 
@@ -758,8 +763,8 @@ async function opCatch(state, { byUuid, byName, hitId }, owns) {
  * Check (rolled on the blocker's client) against each Attack on them they
  * can block at their Rank - recomputed here; a Check for anything else is
  * ignored. Refused when none of them can still be blocked, or the blocker
- * no longer has the Skill and an unbroken Shield in hand (helpers/
- * shield-block.mjs). As with Evade, the Action is tagged: a second block
+ * no longer has an unbroken Shield in hand, or - a Pet - the Skill
+ * (helpers/shield-block.mjs shieldBlocker: a crawler may block untrained). As with Evade, the Action is tagged: a second block
  * this round (an Attack that couldn't be rolled for them) is free, and the
  * first Check's numbers are kept for Attacks that land on them later.
  */
@@ -932,7 +937,8 @@ function rollRecords(records, actor) {
   const own = (uuid) =>
     typeof uuid === "string" && (uuid === actor.uuid || uuid.startsWith(`${actor.uuid}.Item.`));
   return records
-    .filter((r) => ["conditions", "set", "cooldown"].includes(r?.t) && own(r.uuid))
+    // "unlearn": a Skill gained by using it untrained (CarlDice.learnByUse).
+    .filter((r) => ["conditions", "set", "cooldown", "unlearn"].includes(r?.t) && own(r.uuid))
     .map((r) => foundry.utils.deepClone(r));
 }
 
@@ -983,10 +989,13 @@ async function pickReactor(list, title) {
 /*  What this viewer can do                     */
 /* -------------------------------------------- */
 
-/** This viewer's crawlers who could Taunt now. */
+/**
+ * This viewer's crawlers who could Taunt now: any crawler, untrained or not
+ * (taunt-card.mjs tauntSkillFor); a Pet only with its Taunt.
+ */
 function taunters(state) {
   return reactors(state).filter(
-    (r) => skillOf(r.actor, "Taunt") && tauntableMobs(state, r.uuid).length,
+    (r) => (isCrawler(r.actor) || skillOf(r.actor, "Taunt")) && tauntableMobs(state, r.uuid).length,
   );
 }
 
@@ -1025,7 +1034,9 @@ async function onTaunt(message, state) {
   const list = taunters(state);
   const taunter = await pickReactor(list, game.i18n.localize("CARLRPG.Reaction.Op.taunt"));
   if (!taunter || !canAct(taunter.actor, "other")) return;
-  const { item, rank } = skillOf(taunter.actor, "Taunt");
+  const taunt = await tauntSkillFor(taunter.actor);
+  if (!taunt) return;
+  const { item, rank } = taunt;
   // "Enemies within 30 feet of you" - 60 at Rank 10 (p.200). Measured now,
   // taunter to Mob; one out of range is marked and asked about, not refused.
   const range = tauntRange(rank);
@@ -1091,6 +1102,9 @@ export async function rollTaunt(
         opponent: mob,
         post: false,
         skipDialog,
+        // Marked like any Skill Check (p.169); an untrained stand-in is
+        // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+        markUse: true,
       }),
   );
   if (!result) return null;
@@ -1207,8 +1221,9 @@ async function onIntervene(message, state, ref) {
 
 /**
  * This viewer's crawler whose section this is, if they could Shield Block
- * now: theirs, with the Skill and a Shield in hand, and Attacks on them they
- * can block at their Rank (helpers/shield-block.mjs).
+ * now: theirs, with a Shield in hand (and the Skill, or untrained for a
+ * crawler: shieldBlocker), and Attacks on them they can block at their Rank
+ * (helpers/shield-block.mjs).
  * @returns {{uuid: string, name: string, actor: Actor, blocker: object, hits: object[]}|null}
  */
 function blockerFor(state, uuid) {
@@ -1239,15 +1254,20 @@ async function onBlock(message, state, uuid) {
   // The to-hit already carries the Mob's own Debuff rows (mobAttackRow), so
   // no opponent here. Its Debuffs used up, mark and cooldown come back if
   // its Action is undone (rollForOp).
+  // Their own Shield Block, or an untrained one (shield-block.mjs blockSkillFor).
+  const skill = await blockSkillFor(who.actor, who.blocker);
   const { result, undo } = await rollForOp(
     who.actor,
     game.i18n.localize("CARLRPG.ShieldBlock.Name"),
     () =>
-      CarlDice.rollOpposedSkillCheck(who.actor, who.blocker.skill, {
+      CarlDice.rollOpposedSkillCheck(who.actor, skill, {
         difficulty: first.row.difficulty,
         post: false,
         // Its Modifier reaches every Check after it (rollBlockAgain keeps it).
         combat: true,
+        // Marked like any Skill Check (p.169); an untrained stand-in is
+        // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+        markUse: true,
       }),
   );
   if (!result) return;

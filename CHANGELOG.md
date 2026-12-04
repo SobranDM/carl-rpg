@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.8.8
+
+- **Magic Item Tables:** Your own copy in a world compendium now replaces the system's table, the same as every other table. This includes Random Spells.
+- **Untrained Taunt and Shield Block:** Any crawler can now Taunt, or Shield Block with a Shield in hand, even without the Skill. They roll with Disadvantage, as the rules allow.
+  - On the Tutorial Floors, this adds the Skill to the sheet, marked for advancement, like other untrained Skills.
+- **Achievement Cards:** The achievement's name on its chat card is no longer dark text on a dark background.
+
 ## 0.8.7
 
 - **Sheet Images**: Should maintain their aspect ratio instead of stretching or squishing.

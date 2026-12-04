@@ -36,6 +36,7 @@ import {
   bashDice,
   bashOffered,
   blockableAttack,
+  blockSkillFor,
   blockReduction,
   buildShieldBash,
   keptBlockRoll,
@@ -44,11 +45,13 @@ import {
   rollShieldBash,
   shieldBlocker,
   shieldLossFor,
+  wieldedShield,
 } from "../../helpers/shield-block.mjs";
 import {
   createTestCharacter,
   createTestItem,
   createTestMob,
+  createTestPet,
   createTestVehicle,
   deleteTestActor,
   deleteTestCombat,
@@ -239,13 +242,33 @@ export default function register(quench) {
           assert.equal(again.difficulty, 16, "against its own Attack's to-hit");
         });
 
-        it("no Skill, no block", async function () {
+        it("no Skill (ruled 2026-12-04): a crawler blocks untrained at Rank 0; a Pet can't", async function () {
           const pc = await createTestCharacter("sb-noskill");
+          const pet = await createTestPet("sb-noskill-pet");
           try {
-            await arm(pc, { skill: false });
-            assert.isNull(shieldBlocker(pc));
+            const shield = await arm(pc, { skill: false });
+            const blocker = shieldBlocker(pc);
+            assert.exists(blocker, "untrained, with a Shield in hand");
+            assert.isNull(blocker.skill);
+            assert.equal(blocker.rank, 0);
+            assert.equal(blocker.shield.id, shield.id);
+            const skill = await blockSkillFor(pc, blocker);
+            assert.equal(skill.name, "Shield Block");
+            assert.equal(skill.system.rank, 0);
+            assert.notExists(pc.items.get(skill.id), "a stand-in, not on the sheet");
+            assert.isFalse(
+              blockableAttack({ isArea: false, magical: true, hasDamage: true }, blocker.rank),
+              "no magic below Rank 5",
+            );
+            // A Pet has no gear slots: an equipped Shield is in hand.
+            await createTestItem(pet, "item", "Pet Shield", {
+              system: { shield: true, equipped: true, slots: [], changes: [drChange(3)] },
+            });
+            assert.exists(wieldedShield(pet), "test setup: the Pet wields a Shield");
+            assert.isNull(shieldBlocker(pet), "a Pet needs the Skill");
           } finally {
             await deleteTestActor(pc);
+            await deleteTestActor(pet);
           }
         });
       });
@@ -813,6 +836,42 @@ export default function register(quench) {
             await deleteTestActor(pc);
           }
         });
+
+        for (const floor of [1, 3]) {
+          it(`untrained from the row: blocked at Rank 0, and Shield Block gained (Rank 0, marked) on the Tutorial Floors only (Floor ${floor})`, async function () {
+            const pc = await createTestCharacter(`sb-row-untrained-${floor}`);
+            let message;
+            try {
+              await arm(pc, { skill: false });
+              message = await card(pc);
+              assert.isTrue(
+                rowBlockable(
+                  message.getFlag("carl-rpg", "targetRows").t0,
+                  message.flags["carl-rpg"],
+                ),
+                "offered without the Skill",
+              );
+              await withSetting("currentFloor", floor, () =>
+                withPinnedDice(PIN_D20_MID, () => blockRow(message, "t0", { skipDialog: true })),
+              );
+              await waitFor(() => !!message.getFlag("carl-rpg", "targetRows").t0.checks?.block, {
+                message: "no block on the row",
+              });
+              assert.equal(message.getFlag("carl-rpg", "targetRows").t0.checks.block.rank, 0);
+              const learned = pc.items.find((i) => i.type === "skill" && i.name === "Shield Block");
+              if (floor < 3) {
+                assert.exists(learned, "a Tutorial Floor: Shield Block is gained");
+                assert.equal(learned.system.rank, 0);
+                assert.isTrue(learned.system.marked, "marked for its Advancement Check");
+              } else {
+                assert.notExists(learned, "Floor 3 and below: not gained");
+              }
+            } finally {
+              await message?.delete();
+              await deleteTestActor(pc);
+            }
+          });
+        }
 
         it("the row's Shield Block icon rolls the Check and keeps it on the row, with the Shield and Rank", async function () {
           const pc = await createTestCharacter("sb-row-roll");

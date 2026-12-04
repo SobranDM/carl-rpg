@@ -363,6 +363,9 @@
 .carl-chat-card .carl-chat-body {
   font-size: 12px;
 }
+.carl-chat-card :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--carl-text);
+}
 .carl-chat-card .carl-chat-footer {
   margin-top: 4px;
   font-size: 11px;
