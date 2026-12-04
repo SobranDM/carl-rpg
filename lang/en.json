@@ -115,15 +115,15 @@
         "WeaponBox": "Entered the dungeon unarmed: the GM owes a Bronze Weapon Box."
       },
       "Settings": {
-        "StatMethods": "Character creation: Stats",
+        "StatMethods": "Character Creation: Stats",
         "StatMethodsHint": "How players set their starting Stats: the Standard Array (2, 3, 4, 5, 6), rolling (1d6, rerolling 1s, in order), or either.",
-        "BackgroundMethods": "Character creation: backgrounds",
+        "BackgroundMethods": "Character Creation: Backgrounds",
         "BackgroundMethodsHint": "Whether players choose their backgrounds, roll for them, or either.",
         "Both": "Either",
         "ArrayOnly": "Standard Array only",
         "RollOnly": "Rolling only",
         "ChooseOnly": "Choosing only",
-        "AllowAnimals": "Character creation: animal crawlers",
+        "AllowAnimals": "Character Creation: Animal Crawlers",
         "AllowAnimalsHint": "Let players make an animal crawler (one per group, giving up their starting AI Favor)."
       }
     },
