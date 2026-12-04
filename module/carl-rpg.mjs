@@ -52,6 +52,7 @@ import { registerHeldLight } from "./helpers/held-light.mjs";
 import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
+import { registerShocked } from "./helpers/shocked.mjs";
 import { registerCooldowns } from "./helpers/cooldowns.mjs";
 import { registerInherentSpells } from "./helpers/inherent-spells.mjs";
 import { registerGearSkills, syncAllGearSkills } from "./helpers/gear-skills.mjs";
@@ -204,6 +205,8 @@ Hooks.once("init", function () {
   // Buffs - module/helpers/expiry.mjs) run out in combat as well as out.
   CONFIG.time.roundTime = 10;
   registerExpirySweep();
+  // Shocked's lost Action, spent by the tracker (helpers/shocked.mjs).
+  registerShocked();
   // Cooldowns (module/helpers/cooldowns.mjs): the "New scene" counter, the
   // sheets' cooldown chip, and redrawing the chips as time moves.
   registerCooldowns();

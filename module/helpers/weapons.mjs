@@ -14,7 +14,13 @@
  */
 import { isCrawler } from "./actor-kinds.mjs";
 import { isHandToHand, withoutOutclassedUnarmed } from "./hand-to-hand.mjs";
-import { isTwoHanded, isWeaponFor } from "./gear.mjs";
+import { isTwoHanded, isWeapon, isWeaponFor } from "./gear.mjs";
+import { slugifySkillName } from "./modifiers.mjs";
+import {
+  findOwnedSkillLike,
+  findSkillLikeItem,
+  skillOrUntrainedCopy,
+} from "./race-class-grants.mjs";
 
 // What gear is lives in gear.mjs; re-exported for this module's callers.
 export { isWeaponFor };
@@ -81,6 +87,54 @@ export function attackChoices(actor) {
     .map((skill) => ({ skill, ...attackReadiness(actor, skill) }))
     .filter((choice) => choice.ready)
     .map(({ skill, weapon, swap }) => ({ skill, weapon, swap }));
+}
+
+/**
+ * The Attack! button's untrained choices: the Attack Skill of each weapon
+ * in hand or in the Hotlist that the crawler has no Ranks in. "Zero Ranks
+ * means using it untrained" (p.181), so the Attack is rolled at Rank 0 with
+ * Disadvantage (p.58). Each is a stand-in copy of the compendium Skill,
+ * not added to the sheet (race-class-grants.mjs skillOrUntrainedCopy). A
+ * Weapon Skill with no Attack Skill of that name anywhere is left out: its
+ * Stat and damage aren't known.
+ * @param {Actor} actor
+ * @returns {Promise<{skill: Item, weapon: Item|null, swap: {index: number, item: Item}|null, untrained: true}[]>}
+ */
+export async function untrainedAttackChoices(actor) {
+  if (!isCrawler(actor)) return [];
+  const slots = actor.system.gearSlots ?? {};
+  const carried = [slots.mainHand, slots.offHand, ...(actor.system.hotlist ?? [])]
+    .map((id) => (id ? actor.items.get(id) : null))
+    .filter(isWeapon);
+  const seen = new Set();
+  const choices = [];
+  for (const weapon of carried) {
+    const name = String(weapon.system.weaponSkill).trim();
+    const slug = slugifySkillName(name);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    if (findOwnedSkillLike(actor, name, ["skill"])) continue;
+    const source = await findSkillLikeItem(name, ["skill"]);
+    if (source?.system?.category !== "attack") continue;
+    const { skill } = await skillOrUntrainedCopy(actor, name, { types: ["skill"] });
+    const readiness = attackReadiness(actor, skill);
+    if (readiness.ready)
+      choices.push({ skill, weapon: readiness.weapon, swap: readiness.swap, untrained: true });
+  }
+  return choices.sort((a, b) =>
+    a.skill.name.localeCompare(b.skill.name, game.i18n.lang, { sensitivity: "base" }),
+  );
+}
+
+/**
+ * Whether this Skill is a stand-in that isn't on the actor's sheet (an
+ * untrained Attack's, a Scroll's Spell): nothing may be written to it.
+ * @param {Item|null|undefined} item
+ * @returns {boolean}
+ */
+export function isStandIn(item) {
+  const actor = item?.parent;
+  return !!actor?.items && actor.items.get(item.id) !== item;
 }
 
 /**

@@ -5,15 +5,20 @@
 - **Sheet Images**: Should maintain their aspect ratio instead of stretching or squishing.
 - **Skill Ranks Include Gear:** A Skill's Rank on the sheet now shows what you roll with, gear and Buffs included. Hover it to see the sum (#37).
 - **Skills From Gear:** Gear that gives Ranks in a Skill you don't have puts that Skill on your sheet while it's worn or held (#37).
-  - Mark it, and its next Advancement Check makes it your own Skill.
+  - If you mark it, the next Advancement Check makes it a permanent Skill.
   - A Skill that gear raises above Rank 0 is now marked when used, on any Floor.
+- **Untrained Attacks:** The Attack! button also offers a held or Hotlisted weapon whose Skill you lack, rolled at Rank 0 with Disadvantage (p.58).
+- **Skills From Trying:** On the first two Floors, rolling a Skill untrained (an Attack, a Party Check, Command Pet, driving, or grinding) adds it to your sheet at Rank 0, marked for advancement (p.58).
 - **Enhanced and Unenhanced Stats:** A crawler's Stats show both, as on the printed sheet (p.57).
 - **Defenses Row Fixes:** Move and Step show their totals instead of an editable base, and Resistances of more than one kind show as icons with counts, so the row stays on one line (#38).
   - A Pet's Evade is now a button in a Defenses box, as on a crawler's sheet.
   - Mob and Pet Defenses spread across their box.
-- **Bonus Formulas:** A Bonus value can be a formula, like "@floor - 2" or "floor(@rank / 2)", not just a number.
+- **Bonus Formulas:** A Bonus value can be a formula, like "@floor - 2" or "floor(@rank / 2)", not just a number. Hover the Value field for the @ values it can use.
 - **Item Sheets Keep Their Place:** Editing an item no longer scrolls its sheet back to the top.
 - **Inventory Tidied:** The Use button is gone: click the item's icon, which now turns into a d20 on hover to indicate interactability. Re-arranged a little to use the space better.
+- **Round Debuffs Outside a Fight:** A Debuff that lasts rounds, gained outside a fight, now runs out on the clock at 10 seconds a round.
+- **Shocked:** In a fight, the tracker spends the Shocked creature's next Action and ends the Debuff. For Mobs, it only considers the next attack action (green in the combat tracker) and ignores the move action (yellow).
+- **Upgrade Durations:** Spells with longer durations at higher Ranks now correctly account for this.
 
 ## 0.8.6
 

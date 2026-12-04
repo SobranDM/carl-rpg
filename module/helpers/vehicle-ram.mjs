@@ -103,7 +103,8 @@ export async function rollRam(vehicle, { skipDialog = false } = {}) {
     opponent: null,
     skipDialog,
     post: false,
-    markUse: trained,
+    // An untrained stand-in is gained on the Tutorial Floors (CarlDice.learnByUse).
+    markUse: true,
     isAction: false,
   });
   if (!check) return null;

@@ -138,9 +138,15 @@ export async function rerollMessage(message, { source = null } = {}) {
   }
 
   // An Attack needs the Skill or Spell it rolled (a Scroll's cast rebuilds
-  // its Spell) - checked before anything is spent.
+  // its Spell, an untrained Attack its stand-in Skill) - checked before
+  // anything is spent.
   const spec = flags.aiReroll;
-  if (spec?.kind === "attack" && !spec.castAs && !rerollActor(spec)?.items.get(spec.skillItemId)) {
+  if (
+    spec?.kind === "attack" &&
+    !spec.castAs &&
+    !spec.skillData &&
+    !rerollActor(spec)?.items.get(spec.skillItemId)
+  ) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Reroll.Missing"));
     return false;
   }

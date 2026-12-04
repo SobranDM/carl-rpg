@@ -177,6 +177,44 @@ export function parseTimerText(text) {
 }
 
 /**
+ * How an Upgrade's text can state a new duration, most explicit first:
+ * "Duration is 5 rounds", "its duration is 1 minute", "the duration
+ * increases to 10 minutes", "Duration: 2 minutes per Rank", "with a
+ * duration of 15 minutes", "lasts for 5 minutes". Not "for the duration"
+ * or "the duration of the combat", which state none.
+ */
+const UPGRADE_DURATION = [
+  /\bduration(?:\s+(?:is|becomes|(?:increases|decreases|changes) to)|\s*:)\s+([^.;]+)/i,
+  /\bwith a duration of\s+([^.;]+)/i,
+  /\blasts(?:\s+for)?\s+([^.;]+)/i,
+];
+
+/**
+ * The duration an Upgrade's text gives its Spell ("Rank 10: Duration is 3
+ * minutes per Rank"), or null if it states none that reads as a time
+ * (parseTimerText). The phrase stops at the end of its clause: "Duration
+ * increases to 10 seconds, and it also blocks..." is "10 seconds", and
+ * "Duration increases to 20 seconds (2 rounds)" is "20 seconds".
+ * @param {string|null|undefined} description  The Upgrade's text (HTML allowed).
+ * @returns {string|null}
+ */
+export function upgradeDurationText(description) {
+  const text = String(description ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ");
+  for (const re of UPGRADE_DURATION) {
+    const match = text.match(re);
+    if (!match) continue;
+    const phrase = match[1].split(/\s*(?:,|\(|\band\b(?!\s+\d))\s*/i)[0].trim();
+    const parsed = parseTimerText(phrase);
+    // Words it can't place ("lasts 1 round longer") would misread as a flat time.
+    if (parsed && !parsed.manual && !parsed.partial) return phrase;
+  }
+  return null;
+}
+
+/**
  * The seconds a parsed duration or cooldown lasts, given what it depends
  * on. Alternatives ("2 rounds or 20 seconds") take the shorter.
  * @param {TimerText|null} parsed

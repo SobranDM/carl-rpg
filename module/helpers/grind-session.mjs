@@ -38,14 +38,15 @@ export const GRIND_ENDURANCE_SKILL = "Endurance";
  * One Endurance Check, rolled with no dialog and no card of its own.
  * @returns {Promise<object|null>}  rollOpposedSkillCheck's result; null if refused.
  */
-function rollEndurance(actor, skill, trained, difficulty) {
+function rollEndurance(actor, skill, difficulty) {
   return CarlDice.rollOpposedSkillCheck(actor, skill, {
     difficulty,
     opponent: null,
     skipDialog: true,
     post: false,
-    // Marked like any Skill Check (p.169); an unsaved stand-in can't be.
-    markUse: trained,
+    // Marked like any Skill Check (p.169); an untrained stand-in is
+    // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+    markUse: true,
     // Called for by the grind, not an Action.
     isAction: false,
   });
@@ -68,14 +69,12 @@ function rollEndurance(actor, skill, trained, difficulty) {
 export async function rollGrindEndurance(actor, checks, { difficulty }) {
   const results = [];
   if (checks <= 0) return results;
-  const { skill, trained } = await skillOrUntrainedCopy(actor, GRIND_ENDURANCE_SKILL, {
+  const { skill } = await skillOrUntrainedCopy(actor, GRIND_ENDURANCE_SKILL, {
     system: { governingStat: "con" },
   });
   for (let i = 0; i < checks; i++) {
     const check =
-      results.at(-1)?.rolled === false
-        ? null
-        : await rollEndurance(actor, skill, trained, difficulty);
+      results.at(-1)?.rolled === false ? null : await rollEndurance(actor, skill, difficulty);
     if (!check) {
       results.push({ rolled: false, success: false });
       continue;

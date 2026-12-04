@@ -50,6 +50,7 @@ Once your crawler is made, everything about them is on their sheet: Level, Healt
 - **Skill Ranks** show what you roll with, gear included. Hover a Rank to see the sum, e.g. "4 (base) +1 (Enchanted Hockey Pads) = **5**".
 - **Inventory:** click an item's icon, which turns into a d20 when you hover it, to use a Potion or other consumable, or to post the item's card to chat.
 - **Skills from gear:** gear that gives Ranks in a Skill you don't have puts that Skill on your sheet while you wear or hold it, marked with a small shirt icon. Take the gear off and it goes. If you mark it and its Advancement Check comes up, it becomes your own Skill, and the gear adds to it as usual.
+- **Skills from trying:** on the first two Floors (the Tutorial Floors), rolling a Skill you don't have, untrained, adds it to your sheet at Rank 0, marked. Its next Advancement Check makes it Rank 1 (p.58). This covers Attacks with a weapon whose Skill you lack, Party Checks, Command Pet, driving, and grinding. From the Third Floor on, trying a Skill untrained no longer adds it.
 
 ## Races and Classes
 

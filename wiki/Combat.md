@@ -78,6 +78,8 @@ Crawlers attack from the **Attack!** button on the Combat tab of their sheet, or
 2. Make the Attack. The chat card gets one row per target, each with its own hit or miss.
 3. Apply the damage from each row.
 
+The **Attack!** button also offers a weapon you're holding or have in your Hotlist even when you lack its Skill. That Attack is untrained: Rank 0, rolled with Disadvantage. On the first two Floors it also adds the Skill to your sheet at Rank 0, marked for advancement (see [Character Creation](Character-Creation)). From the Third Floor on, the Skill is not added.
+
 ![An Attack card with a row per target](images/attack-card.png)
 
 ## Size
@@ -132,6 +134,10 @@ Skills, Spells, Damage Effects, gear, and Mob Attacks can have a Cooldown ("5 mi
 - Using it sooner asks first, and the card says it was used before its cooldown.
 - When a cooldown measured in minutes, hours, or days ends, its owners and the GM get a whispered chat message.
 
+## Spells You Switch On
+
+A Spell you switch on and off, like Oakhide, switches itself off when its Duration runs out on the world clock. If an Upgrade you've unlocked gives it a new duration ("the duration increases to 3 minutes"), the highest one counts.
+
 ## Spells With No Roll
 
 Spells that don't roll a Check, like Puddle Jumper, are cast by clicking them as usual: they spend their Mana, start their cooldown, and post a card with what they do at your Rank.
@@ -157,6 +163,8 @@ Debuffs apply their own penalties, change Mob Difficulties, and wear off on thei
 
 - A weapon, Skill, or Spell can inflict Debuffs on a hit, or only on a Critical Hit or an Amazing Success.
 - A Mob's Debuffs land by their trigger: on a hit, on a bad Evade, or on a Critical Fail.
+- A Debuff that lasts a number of rounds counts them in a fight. Gained outside a fight, it runs on the clock instead, at 10 seconds a round.
+- **Shocked** costs its creature an Action in a fight: the tracker spends its next Action ("Lost to Shocked"), this round if it has one left or else next round, and Shocked ends. A Mob's Move Action and the AI Favor Action are never taken. Outside a fight the GM removes it.
 
 ## Rerolls
 

@@ -1183,6 +1183,7 @@
       "TargetCustomPlaceholder": "Custom dotted key",
       "Mode": "Mode",
       "Value": "Value",
+      "ValueHint": "A number, dice, or a formula. A formula can use @floor (the current Floor), @lvl (the Level), @rank (the Rank of this Skill, Spell, or Damage Effect), and @stats.str.value (a Stat's Unenhanced value: str, dex, con, int, or cha), with math such as floor(@rank / 2).",
       "DamageDiceKind": "Damage Dice Kind",
       "DamageType": "Damage Type Override",
       "ResistanceState": "Resistance State",
@@ -1770,11 +1771,12 @@
       "NoWeapon": "You need a weapon for {skill} in hand or in your Hotlist to make that Attack: gear whose Weapon Skill is set to {skill}.",
       "NoAttacks": "You have no Attack you can make: equip a weapon or put one in your Hotlist, and set its Weapon Skill on the item.",
       "AttackButton": "Attack!",
-      "AttackButtonHint": "Make an Attack with any Attack Skill you have a weapon for, in hand or in your Hotlist (it's swapped in for free).",
+      "AttackButtonHint": "Make an Attack with any Attack Skill you have a weapon for, in hand or in your Hotlist (it's swapped in for free). A weapon whose Skill you lack is offered too, untrained: Rank 0 with Disadvantage.",
       "AttackTitle": "Attack!",
       "AttackSkill": "Skill",
       "InHand": "{weapon}",
       "FromHotlist": "{weapon} from the Hotlist",
+      "Untrained": "{skill} (untrained, with Disadvantage)",
       "SwapNote": "{weapon} is swapped into your Main Hand from the Hotlist, free as part of the Attack."
     },
     "Dialog": {
@@ -2546,7 +2548,8 @@
         "CommandPet": "Command Pet: {name}",
         "Intervene": "Intervene: {name}",
         "Board": "Board {vehicle}",
-        "Exit": "Get out of {vehicle}"
+        "Exit": "Get out of {vehicle}",
+        "Lost": "Lost to {debuff}"
       },
       "Undo": {
         "Blocked": "That Action can't be undone. The GM can add an Action from the Combat Tracker instead.",
@@ -2556,6 +2559,7 @@
         "GearChanged": "Gear has been moved by a later Action since. Undo that one first.",
         "InterveneFirst": "Someone has Intervened on that Action's card. Their Intervene has to be undone first.",
         "DeclarationOver": "The Declaration Phase is over, so that declared Attack can't be withdrawn.",
+        "Shocked": "Shocked took that Action, so it can't be undone. The GM can add an Action from the Combat Tracker instead.",
         "Learned": "A Spell learned from a Spellbook can't be unlearned. The GM can add an Action from the Combat Tracker instead.",
         "TauntRedirected": "That Taunt pulled an Attack onto its taunter, which can't be taken back. The GM can add an Action from the Combat Tracker instead.",
         "Failed": "Something changed while that Action was being undone, so none of it was taken back and the Action stays spent. Try again, or the GM can add an Action from the Combat Tracker."
@@ -2756,6 +2760,7 @@
       },
       "Shocked": {
         "Label": "Shocked",
+        "Lost": "{name} loses an Action to Shocked.",
         "Effect": "Lose your next Action."
       },
       "SoreAsShit": {

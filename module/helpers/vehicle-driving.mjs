@@ -119,7 +119,8 @@ export async function rollDrivingCheck(vehicle, { mode = "table6", skipDialog = 
     opponent: null,
     skipDialog,
     post: false,
-    markUse: trained,
+    // An untrained stand-in is gained on the Tutorial Floors (CarlDice.learnByUse).
+    markUse: true,
     isAction: false,
   });
   if (!result) return null;

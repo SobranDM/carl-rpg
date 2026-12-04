@@ -180,7 +180,8 @@ export async function rollPartyRow(message, rowId) {
     difficulty: state.difficulty,
     opponent: null,
     post: false,
-    markUse: trained,
+    // An untrained stand-in is gained on the Tutorial Floors (CarlDice.learnByUse).
+    markUse: true,
     isAction: false,
   });
   if (!result) return false;

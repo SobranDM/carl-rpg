@@ -488,7 +488,10 @@ async function endCombat(combat, failed) {
           }
           continue;
         }
-        if (CARLRPG.debuffs[c.key]?.mechanics?.endsWithCombat || rounds) ending.push(c);
+        // A round count ends with the fight; one already on the clock (put
+        // on out of a fight - conditions.mjs buildConditionEntry) runs on.
+        const counted = rounds && (c.expiresAt === null || c.expiresAt === undefined);
+        if (CARLRPG.debuffs[c.key]?.mechanics?.endsWithCombat || counted) ending.push(c);
         else kept.push(c);
       }
       if (hb !== (sys.hb?.value ?? 0)) updates["system.hb.value"] = hb;

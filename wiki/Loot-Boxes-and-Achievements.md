@@ -29,6 +29,7 @@ Award an achievement to a crawler from the Achievements window.
 - The crawler's player gets a **New Achievement!** splash, which stays until they close it, even if they were offline when it was awarded.
 - A world setting can also post it to chat for everyone (off by default).
 - A Character's Details tab lists their achievements.
+- To leave a character who isn't really a crawler (a game guide, say) out of the Achievements window, the GM ticks **Hide from Achievements** on that Character's Details tab. Only the GM sees the box, and the character stays hidden even when offline crawlers are shown.
 
 ![The New Achievement! splash](images/achievement-splash.png)
 

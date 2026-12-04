@@ -85,7 +85,8 @@
               {{selectOptions ../config.resistanceStates selected=change.value localize=true}}
             </select>
             {{else}}
-            <input type="text" class="carl-w-short" name="{{concat ../path '.' cIndex '.value'}}" value="{{change.value}}" placeholder="1d4" />
+            <input type="text" class="carl-w-short" name="{{concat ../path '.' cIndex '.value'}}" value="{{change.value}}" placeholder="1d4"
+              data-tooltip-text="{{localize 'CARLRPG.Change.ValueHint'}}" />
             {{/if}}
           </div>
         </div>
