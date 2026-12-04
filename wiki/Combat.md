@@ -56,9 +56,9 @@ When the Reaction phase starts, every crawler's incoming Attacks show up togethe
 
 ![The Reaction card](images/reaction-card.png)
 
-- **Evade:** One Evade Action covers every Attack aimed at a you that round. You make a separate Check against each one, from a single dialog.
-- **Shield Block** (p.198): As Evade, one Action for every Attack you can block.
-- **Taunt:** Pull a Mob's Attack onto yourself.
+- **Evade:** One Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog.
+- **Shield Block** (p.198): As Evade, one Action for every Attack you can block. You need a Shield in hand. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
+- **Taunt:** Pull a Mob's Attack onto yourself. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
 - **Intervene** (p.82): Another crawler adds +1d6 to someone's roll with one click.
 
 Once a crawler reacts, their section of the card shows each Attack's result: whether it hit or was evaded, and its Degree. The card counts how many Attacks are settled. When everyone's done, the GM clicks **Lock Results** to end the Reaction phase.

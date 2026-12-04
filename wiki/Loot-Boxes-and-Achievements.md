@@ -43,7 +43,7 @@ Loot boxes live in the crawler's Inventory, behind a **Show Loot Boxes** button 
 
 ### What's Inside
 
-The rules are a little unclear on *exactly* what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See Using Your Own Tables (below). By default, a loot box contains: one headline item, a consumable or two, and gold.
+The rules are a little unclear on *exactly* what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold.
 
 - **Bronze:** a mundane item, swapped for a weak magic item about a third of the time.
 - **Silver and up:** a magic item, with bonuses in its tier's range.
@@ -76,7 +76,7 @@ The GM can decide what's in a box before it's opened or leave it to be rolled wh
 The GM starts a session with **Open Loot** in the Toolbox and can select who is currently opening boxes and in what order. Everyone watches the boxes open, one crawler and one box at a time.
 
 - Each box shakes, glows, and shows what you won. All of the loot goes straight onto the sheet.
-- If a player steps away or loses connection, the GM can skip open their boxes for them or skip that player to avoid holding up the session.
+- If a player steps away or loses connection, the GM can open their boxes for them or skip that player to avoid holding up the session.
 
 ![Opening loot boxes together](images/opening-session.png)
 
