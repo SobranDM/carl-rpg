@@ -43,7 +43,7 @@
           <button type="button" class="carl-resistances-button{{#if mobDefenses.resistancesOpen}} is-open{{/if}}" data-action="toggleMobResistances"
             aria-expanded="{{#if mobDefenses.resistancesOpen}}true{{else}}false{{/if}}">
             {{localize "CARLRPG.Actor.Resistances"}}
-            <span class="carl-resistances-summary">{{#if resistanceSummary}}{{resistanceSummary}}{{else}}{{localize "CARLRPG.Actor.ResistNone"}}{{/if}}</span>
+            <span class="carl-resistances-summary">{{#if resistanceSummary.parts.length}}{{#each resistanceSummary.parts as |part|}}<span class="carl-resist-count carl-resist-{{part.state}}" data-tooltip-text="{{part.tooltip}}" aria-label="{{part.tooltip}}"><i class="fa-solid {{part.icon}}" inert></i>{{part.n}}</span>{{/each}}{{else if resistanceSummary.text}}{{resistanceSummary.text}}{{else}}{{localize "CARLRPG.Actor.ResistNone"}}{{/if}}</span>
           </button>
         </div>
         {{#if mobDefenses.resistancesOpen}}

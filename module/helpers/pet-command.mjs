@@ -176,7 +176,8 @@ async function rollCommand(owner, pet, combat, { skipDialog }) {
     opponent: null,
     skipDialog,
     post: false,
-    markUse: trained,
+    // An untrained stand-in is gained on the Tutorial Floors (CarlDice.learnByUse).
+    markUse: true,
   });
   if (!result) return null;
 

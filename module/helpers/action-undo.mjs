@@ -132,6 +132,7 @@ export function undoBlocker(entry, spent = []) {
       case "item":
       case "copy":
       case "cooldown":
+      case "unlearn":
         break;
       // A record this version doesn't know (a newer client's, a typo): it
       // can't be taken back, so neither is the Action.
@@ -306,6 +307,13 @@ async function runRecord(record) {
       const now = foundry.utils.getProperty(item, record.path) ?? null;
       if ((now?.id ?? null) !== (record.id ?? null)) return;
       await item.update({ [record.path]: record.prior ?? null }, { carlUndo: true });
+      return;
+    }
+    // A Skill gained by using it untrained on a Tutorial Floor
+    // (CarlDice.learnByUse): taken away again, while it's still at Rank 0.
+    case "unlearn": {
+      const item = fromUuidSync(record.uuid);
+      if (item && !(Number(item.system?.rank) > 0)) await item.delete({ carlUndo: true });
       return;
     }
     // A switched-on Inherent Spell's copy, back on (helpers/inherent-copy.mjs) -

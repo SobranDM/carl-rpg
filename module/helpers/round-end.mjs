@@ -63,6 +63,7 @@ import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
 import { addCombatInjuries, injuriesSection, unmarkRows } from "./combat-injuries.mjs";
 import { whileFightEnds } from "./fights.mjs";
+import { formatList } from "./lists.mjs";
 
 /** An entry's own duration type (Potion Sickness's Poisoned) wins over its preset's. */
 function durationTypeOf(condition) {
@@ -487,7 +488,10 @@ async function endCombat(combat, failed) {
           }
           continue;
         }
-        if (CARLRPG.debuffs[c.key]?.mechanics?.endsWithCombat || rounds) ending.push(c);
+        // A round count ends with the fight; one already on the clock (put
+        // on out of a fight - conditions.mjs buildConditionEntry) runs on.
+        const counted = rounds && (c.expiresAt === null || c.expiresAt === undefined);
+        if (CARLRPG.debuffs[c.key]?.mechanics?.endsWithCombat || counted) ending.push(c);
         else kept.push(c);
       }
       if (hb !== (sys.hb?.value ?? 0)) updates["system.hb.value"] = hb;
@@ -500,7 +504,7 @@ async function endCombat(combat, failed) {
           lines.push(
             game.i18n.format("CARLRPG.RoundEnd.CombatEnded", {
               name,
-              debuffs: ending.map((c) => esc(conditionLabel(c))).join(", "),
+              debuffs: formatList(ending.map((c) => esc(conditionLabel(c)))),
             }),
           );
         }

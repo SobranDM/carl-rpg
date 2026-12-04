@@ -2,7 +2,8 @@
  * Skills found by name, one way (2026-11-18 second-pass review): by slug
  * (modifiers.mjs slugifySkillName), Unicode-aware, on a real owned item.
  *  - Taunt and Catcher (ownedSkill) any case, in any script; gear's
- *    "+1 Catcher" alone gives no Catcher;
+ *    "+5 Catcher" alone puts a Catcher copy on the crawler (0.8.7,
+ *    helpers/gear-skills.mjs), which goes once it owns the Skill;
  *  - two Skills of one name: the skill bag counts one (no doubled dice);
  *  - an ASCII name slugs as it always did;
  *  - a Damage Effect fits a Spell parent too (damageEffectFits): nested
@@ -19,6 +20,7 @@ import {
   slugifySkillName,
 } from "../../helpers/modifiers.mjs";
 import { catcherDr, catcherRank } from "../../helpers/reaction-resolve.mjs";
+import { isGearSkillCopy, syncGearSkills } from "../../helpers/gear-skills.mjs";
 import {
   createTestCharacter,
   createTestItem,
@@ -121,19 +123,22 @@ export default function register(quench) {
           }
         });
 
-        it('gear\'s "+1 Catcher" alone gives no Catcher DR; on top of the Skill it counts', async function () {
+        it('gear\'s "+5 Catcher" alone gives a Catcher copy; owning the Skill takes its place', async function () {
           const actor = await createTestCharacter("gear catcher");
           try {
             await wornBonus(actor, "Catcher", 5);
+            await syncGearSkills(actor);
             assert.equal(
               actor.system.skills[slugifySkillName("Catcher")]?.rank,
               5,
               "the bag has the bonus",
             );
-            assert.isNull(ownedSkill(actor, "Catcher"));
-            assert.equal(catcherRank(actor), 0);
-            assert.equal(catcherDr(actor), 0);
+            const copy = ownedSkill(actor, "Catcher")?.item;
+            assert.isTrue(isGearSkillCopy(copy), "a copy from gear (0.8.7)");
+            assert.equal(catcherRank(actor), 5, "the copy at Rank 0 + 5 from gear");
             const own = await skill(actor, "Catcher", { rank: 0 });
+            await syncGearSkills(actor);
+            assert.notExists(actor.items.get(copy.id), "the copy goes once it owns the Skill");
             assert.equal(catcherRank(actor), 5, "Rank 0 + 5 from gear");
             await own.update({ "system.rank": 4 });
             assert.equal(catcherRank(actor), 9);

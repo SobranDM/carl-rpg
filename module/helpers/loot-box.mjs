@@ -2,6 +2,7 @@ import { generateLoot, lootItemData, partyRecipient, postLootCard } from "./loot
 import { askGM, registerAskHandler, tellUser } from "./chat-socket.mjs";
 import { queueForActor } from "./actor-queue.mjs";
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 import { copyData } from "./packs.mjs";
 
 /**
@@ -463,7 +464,7 @@ registerAskHandler(SPLIT_GOLD, async ({ chestUuid, actorUuids } = {}, user) => {
       game.i18n.format("CARLRPG.LootBox.GoldSplit", {
         gold: share * paid.length,
         box: esc(chest.name),
-        names: paid.map((p) => esc(p.actor.name)).join(", "),
+        names: formatList(paid.map((p) => esc(p.actor.name))),
         share,
       }),
     ];

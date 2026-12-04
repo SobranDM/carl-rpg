@@ -6,6 +6,7 @@ import {
   applyOneChange,
   accumulateBonus,
   accumulateCap,
+  resolveValue,
 } from "../../helpers/modifiers.mjs";
 
 /** Minimal ChangeEntry-shaped object - only the fields applyOneChange reads. */
@@ -146,6 +147,35 @@ export default function register(quench) {
             },
           ];
           assert.equal(computeActiveShieldSlots(items), 4);
+        });
+      });
+
+      describe("resolveValue: a Bonus value's formula", function () {
+        it("works out arithmetic after the @ values are filled in", function () {
+          assert.strictEqual(resolveValue("@floor - 2", { floor: 3 }), 1);
+          assert.strictEqual(resolveValue("@rank * 2 + 1", { rank: 3 }), 7);
+          assert.strictEqual(resolveValue("floor(@rank / 2)", { rank: 5 }), 2);
+          assert.strictEqual(resolveValue("max(1, @lvl - 3)", { lvl: 2 }), 1);
+          assert.strictEqual(resolveValue("(2 + 1) * 2", {}), 6);
+        });
+
+        it("numbers stay numbers; dice, words, and blanks are as before", function () {
+          assert.strictEqual(resolveValue("4", {}), 4);
+          assert.strictEqual(resolveValue("", {}), 0);
+          assert.strictEqual(resolveValue("1d4 + @rank", { rank: 2 }), "1d4 + 2");
+          assert.strictEqual(resolveValue("immune", {}), "immune");
+        });
+
+        it("a formula Bonus adds its worked-out value (@rank is the item's own)", function () {
+          const ctx = emptyCtx();
+          applyOneChange(
+            change({ targetType: "resource", target: "dr", value: "@rank * 2 - 1" }),
+            "src",
+            "id1",
+            3,
+            ctx,
+          );
+          assert.equal(ctx.bonuses.dr, 5);
         });
       });
 

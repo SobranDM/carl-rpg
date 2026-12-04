@@ -14,6 +14,7 @@ import { refundAction } from "./actions.mjs";
 import { queueOn } from "./actor-queue.mjs";
 import { changeConditions } from "./conditions.mjs";
 import { COOLDOWN_PATH } from "./cooldowns.mjs";
+import { formatList } from "./lists.mjs";
 
 const SCOPE = "carl-rpg";
 
@@ -174,14 +175,12 @@ async function restoreSpentConditions(declaration) {
 }
 
 /**
- * "Bite → Wren, Chase": a declaration's attack and its targets.
+ * "Bite → Wren and Chase": a declaration's attack and its targets.
  * @param {Declaration} declaration
  * @returns {string}
  */
 export function describeDeclaration(declaration) {
-  const targets = Object.values(declaration.targetRows ?? {})
-    .map((row) => row.name)
-    .join(", ");
+  const targets = formatList(Object.values(declaration.targetRows ?? {}).map((row) => row.name));
   return game.i18n.format("CARLRPG.Declare.Summary", {
     attack: declaration.attackName,
     targets: targets || "-",

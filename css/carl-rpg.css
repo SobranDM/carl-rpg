@@ -1734,6 +1734,9 @@
 .carl-rpg .item-form {
   font-family: "Roboto", sans-serif;
 }
+.carl-rpg .profile-img {
+  object-fit: contain;
+}
 .carl-rpg .sheet-header {
   flex: 0 0 auto;
   overflow: hidden;
@@ -1783,6 +1786,30 @@
   height: 22px;
   text-align: center;
   font-weight: 700;
+}
+.carl-rpg .sheet-header.carl-crawler-header {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+.carl-rpg .sheet-header.carl-crawler-header .header-fields {
+  display: contents;
+}
+.carl-rpg .sheet-header.carl-crawler-header .header-fields > * {
+  grid-column: 2;
+}
+.carl-rpg .sheet-header.carl-crawler-header .carl-portrait-column {
+  grid-column: 1;
+  grid-row: 1/4;
+  align-self: stretch;
+  margin-right: 0;
+}
+.carl-rpg .sheet-header.carl-crawler-header .carl-portrait-column .profile-img {
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
 }
 .carl-rpg .sheet-header h1.charname {
   height: 50px;
@@ -2074,7 +2101,25 @@
   margin: 0 6px;
 }
 .carl-rpg .items-list.carl-inventory-list .item-controls {
-  flex-basis: 140px;
+  flex-basis: 120px;
+}
+.carl-rpg .items-list.carl-inventory-list .carl-quantity-col {
+  flex: 0 0 36px;
+}
+.carl-rpg .items-list.carl-inventory-list .item-image .rollable {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.carl-rpg .items-list.carl-inventory-list .item-image .rollable:hover img {
+  visibility: hidden;
+}
+.carl-rpg .items-list.carl-inventory-list .item-image .rollable:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--carl-accent);
+  mask: url("/icons/svg/d20-grey.svg") center/contain no-repeat;
 }
 .carl-rpg .items-list .carl-list-empty {
   padding: 6px 8px;
@@ -2190,6 +2235,12 @@
   font-size: 11px;
   color: var(--carl-text-muted);
   white-space: nowrap;
+}
+.carl-rpg .carl-gear-skill-icon {
+  flex: 0 0 auto;
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--carl-text-muted);
 }
 .carl-rpg .carl-cooldown-chip {
   flex: 0 0 auto;
@@ -2344,6 +2395,9 @@
   height: 100%;
   --carl-legend-border-offset: calc((var(--font-size-14) * 1.25 - 2px) / 2);
 }
+.carl-rpg .carl-abilities-layout fieldset {
+  margin-inline: 0;
+}
 @media (max-width: 640px) {
   .carl-rpg .carl-abilities-layout {
     flex-direction: column;
@@ -2351,6 +2405,9 @@
 }
 .carl-rpg .carl-stats-rest {
   display: contents;
+}
+.carl-rpg .tab.scrollable[data-tab=abilities] {
+  scrollbar-gutter: auto;
 }
 @media (min-width: 641px) {
   .carl-rpg .carl-abilities-layout:has(> .carl-stats-column > .carl-attack-button) {
@@ -2436,6 +2493,15 @@
   font-size: 14px;
   text-align: center;
 }
+.carl-rpg .carl-stat-row:has(.carl-stat-unenhanced) {
+  grid-template-columns: auto auto;
+  justify-content: space-around;
+}
+.carl-rpg .carl-stat-unenhanced {
+  font-weight: 400;
+  color: var(--carl-text-muted);
+  white-space: nowrap;
+}
 .carl-rpg .carl-stat-mod {
   text-align: center;
   font-weight: bold;
@@ -2480,11 +2546,6 @@
 }
 .carl-rpg .carl-banked-stat-points-row input {
   text-align: center;
-}
-.carl-rpg .carl-evade-link {
-  margin-bottom: 2px;
-  font-weight: 700;
-  color: var(--carl-text);
 }
 .carl-rpg .carl-attack-button {
   display: flex;
@@ -2559,6 +2620,9 @@
   height: 24px;
   text-align: center;
 }
+.carl-rpg .carl-defense-field input:disabled {
+  pointer-events: none;
+}
 .carl-rpg .carl-defense-field .carl-defense-wide {
   flex: 0 0 auto;
   width: 3.75rem;
@@ -2586,9 +2650,26 @@
   font-weight: 700;
 }
 .carl-rpg .carl-resistances-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 10px;
   font-weight: 400;
   color: var(--carl-text-muted);
+}
+.carl-rpg .carl-resist-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.carl-rpg .carl-resist-count i {
+  font-size: 9px;
+}
+.carl-rpg .carl-resist-count.carl-resist-immune i {
+  color: var(--carl-gold);
+}
+.carl-rpg .carl-resist-count.carl-resist-vulnerable i {
+  color: var(--carl-hazard);
 }
 .carl-rpg .carl-resistance-table {
   width: 100%;
@@ -2630,6 +2711,17 @@
 .carl-rpg .carl-mob-defense-now {
   font-size: 11px;
   color: var(--carl-text-muted);
+}
+.carl-rpg .carl-mob-defenses .carl-defenses-row,
+.carl-rpg .carl-pet-defenses .carl-defenses-row {
+  justify-content: space-between;
+}
+.carl-rpg .carl-mob-defenses .carl-resistances-button,
+.carl-rpg .carl-pet-defenses .carl-resistances-button {
+  margin-left: 0;
+}
+.carl-rpg .carl-pet-defenses {
+  padding-top: 6px;
 }
 .carl-rpg .carl-mob-defenses .carl-resistances-button.is-open {
   border-color: var(--carl-accent);

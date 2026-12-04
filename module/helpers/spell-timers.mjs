@@ -4,6 +4,10 @@
  * `duration` text runs out (module/helpers/timer-text.mjs).
  *  - Worked out when it's switched on: "per Rank" at the Rank it's cast
  *    at, "seconds equal to your Intelligence" from the Intelligence score.
+ *  - An Upgrade unlocked at that Rank can give a new duration in its text
+ *    ("Rank 5: ... and the duration increases to 3 minutes" - timer-text.mjs
+ *    upgradeDurationText); the highest one that does wins over the Spell's
+ *    own Duration (spellDurationText).
  *  - Seconds, minutes, hours and rounds all count on the world clock - a
  *    combat round moves it 10 seconds (p.62), so "2 rounds" is 20 seconds
  *    in a fight or out of one.
@@ -19,14 +23,32 @@
  * switches it off: in the world-time sweep (module/helpers/expiry.mjs) and
  * when a fight ends (module/helpers/round-end.mjs processCombatEnd).
  */
-import { parseTimerText, resolveTimerSeconds } from "./timer-text.mjs";
+import { parseTimerText, resolveTimerSeconds, upgradeDurationText } from "./timer-text.mjs";
 import { intelligenceScore, roundSeconds } from "./cooldowns.mjs";
-import { ownedRank } from "./modifiers.mjs";
+import { ownedRank, unlockedTiers } from "./modifiers.mjs";
 import { queueForActor } from "./actor-queue.mjs";
 import { esc } from "./html.mjs";
 import { fightOf } from "./fights.mjs";
 
 export const SPELL_TIMER_PATH = "flags.carl-rpg.spellTimer";
+
+/**
+ * A Spell's duration at a Rank: its own Duration, or the one the highest
+ * Upgrade unlocked at that Rank gives in its text ("Rank 10: Duration is 3
+ * minutes per Rank"). Read from the text each time, so a GM's or player's
+ * own wording works as long as it reads as a time.
+ * @param {Item} spell
+ * @param {number} rank
+ * @returns {string}
+ */
+export function spellDurationText(spell, rank) {
+  let text = spell?.system?.duration ?? "";
+  const tiers = [...unlockedTiers(spell, rank)].sort(
+    (a, b) => (Number(a.rankThreshold) || 0) - (Number(b.rankThreshold) || 0),
+  );
+  for (const tier of tiers) text = upgradeDurationText(tier.description) ?? text;
+  return text;
+}
 
 /**
  * The timer a toggled Spell gets when switched on now, or null if its
@@ -41,11 +63,12 @@ export function spellTimerFor(
   spell,
   { now = game.time.worldTime, fight = fightOf(actor) } = {},
 ) {
-  const text = spell?.system?.duration ?? "";
+  const rank = actor ? ownedRank(actor, spell) : (spell.system.rank ?? 0);
+  const text = spellDurationText(spell, rank);
   const parsed = parseTimerText(text);
   if (!parsed || parsed.manual) return null;
   const seconds = resolveTimerSeconds(parsed, {
-    rank: actor ? ownedRank(actor, spell) : (spell.system.rank ?? 0),
+    rank,
     intelligence: intelligenceScore(actor),
     roundSeconds: roundSeconds(),
   });

@@ -12,6 +12,7 @@ import { appendCardSection, createCardMessage, createRollMessage } from "./chat-
 import { canActOnUuidFlag, resolveTargetActor } from "./evade-link-card.mjs";
 import { applyConsumableEffects, hasBuff } from "../helpers/consumables.mjs";
 import { esc } from "../helpers/html.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 const SCOPE = "carl-rpg";
 
@@ -69,7 +70,7 @@ export function describeConsumable(effects, itemName = "") {
       perRound.hb ? t("PerRoundHb", { amount: perRound.hb }) : null,
       perRound.mana ? t("PerRoundMana", { amount: perRound.mana }) : null,
     ].filter(Boolean);
-    out.push(restores.length ? `${duration} (${restores.join(", ")})` : duration);
+    out.push(restores.length ? `${duration} (${formatList(restores)})` : duration);
   }
   return out;
 }

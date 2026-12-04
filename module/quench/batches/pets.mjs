@@ -612,7 +612,12 @@ export default function register(quench) {
             assert.instanceOf(sheet, foundry.applications.sheets.ActorSheetV2);
             assert.instanceOf(sheet, CarlRPGActorSheet);
             assert.exists(sheet.element.querySelector(".carl-pet-header"));
-            assert.exists(sheet.element.querySelector(".carl-pet-statblock-row"));
+            assert.exists(sheet.element.querySelector(".carl-pet-defenses"));
+            // Its Evade button sits in its Defenses box, as a Character's (0.8.7).
+            assert.exists(
+              sheet.element.querySelector('.carl-pet-defenses [data-action="rollEvade"]'),
+            );
+            assert.notExists(sheet.element.querySelector(".carl-pet-defenses legend"));
             assert.notExists(sheet.element.querySelector(".carl-grind-level"));
             const gearTab = sheet.element.querySelector('nav [data-tab="items"]');
             assert.include(gearTab.textContent, game.i18n.localize("CARLRPG.Tab.PetGear"));

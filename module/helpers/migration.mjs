@@ -63,6 +63,8 @@ import { inherentSpellData } from "./loot.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { unlinkedTokenActors } from "./token-resolution.mjs";
+import { migrateGearSkills } from "./gear-skills.mjs";
+import { formatList } from "./lists.mjs";
 
 const SCOPE = "carl-rpg";
 export const MIGRATION_SETTING = "completedMigrations";
@@ -113,6 +115,9 @@ export const AI_TEXT_NOTICE_ID = "0.8.2-ai-text-notice";
 export const INHERENT_SPELLS_MIGRATION_ID = "0.8.6-inherent-spells";
 /** 0.8.6: the Torch, Lantern and Torch Spell's light, on existing copies (migrateHeldLight). */
 export const HELD_LIGHT_MIGRATION_ID = "0.8.6-held-light";
+
+/** Skills from gear (helpers/gear-skills.mjs): copies for gear already worn. */
+export const GEAR_SKILLS_MIGRATION_ID = "0.8.7-gear-skills";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -447,7 +452,7 @@ export async function updateItemsEach(documents, updates, options, onFail = null
       await cls.updateDocuments(stamps, { ...options });
     } catch (err) {
       if (!onFail) throw err;
-      onFail({ name: stamps.map((s) => byId.get(s._id)?.name ?? s._id).join(", ") }, err);
+      onFail({ name: formatList(stamps.map((s) => byId.get(s._id)?.name ?? s._id)) }, err);
     }
   }
   return written;
@@ -1222,7 +1227,7 @@ async function migrateCompendiumCopies({ fail = NO_FAIL } = {}) {
         lines.push(
           game.i18n.format("CARLRPG.Migration.Refresh.Line", {
             name: esc(label),
-            items: names.map(esc).join(", "),
+            items: formatList(names.map(esc)),
           }) + note,
         );
       } catch (err) {
@@ -1387,7 +1392,7 @@ export async function migrateMobAttacks({ fail = NO_FAIL } = {}) {
         lines.push(
           game.i18n.format("CARLRPG.Migration.MobAttacks.Line", {
             name: esc(actor.name) + (where ? ` (${esc(where)})` : ""),
-            attacks: esc(check.join(", ")),
+            attacks: esc(formatList(check)),
           }),
         );
       }
@@ -1910,7 +1915,7 @@ export function announceRemovedGear(removed) {
     .map(([type, entries]) => {
       const heading = game.i18n.localize(`TYPES.Actor.${type}`);
       const lines = entries
-        .map((e) => `<li><strong>${esc(e.name)}:</strong> ${esc(e.items.join(", "))}</li>`)
+        .map((e) => `<li><strong>${esc(e.name)}:</strong> ${esc(formatList(e.items))}</li>`)
         .join("");
       return `<h4>${esc(heading)}</h4><ul>${lines}</ul>`;
     })
@@ -2604,7 +2609,7 @@ async function migrateOpposedStats({ fail = NO_FAIL } = {}) {
         lines.push(
           game.i18n.format("CARLRPG.Migration.Refresh.Line", {
             name: esc(label),
-            items: names.map(esc).join(", "),
+            items: formatList(names.map(esc)),
           }),
         );
       } catch (err) {
@@ -2673,7 +2678,7 @@ async function migrateInherentSpells({ fail = NO_FAIL } = {}) {
         lines.push(
           game.i18n.format("CARLRPG.Migration.Refresh.Line", {
             name: esc(label),
-            items: names.map(esc).join(", "),
+            items: formatList(names.map(esc)),
           }),
         );
       } catch (err) {
@@ -2758,7 +2763,7 @@ async function migrateHeldLight({ fail = NO_FAIL } = {}) {
         lines.push(
           game.i18n.format("CARLRPG.Migration.Refresh.Line", {
             name: esc(label),
-            items: names.map(esc).join(", "),
+            items: formatList(names.map(esc)),
           }),
         );
       } catch (err) {
@@ -2811,6 +2816,7 @@ export const MIGRATIONS = [
   { id: AI_TEXT_NOTICE_ID, version: "0.8.2", run: announceAiText },
   { id: INHERENT_SPELLS_MIGRATION_ID, version: "0.8.6", run: migrateInherentSpells },
   { id: HELD_LIGHT_MIGRATION_ID, version: "0.8.6", run: migrateHeldLight },
+  { id: GEAR_SKILLS_MIGRATION_ID, version: "0.8.7", run: migrateGearSkills },
 ];
 
 /**

@@ -6,6 +6,11 @@
     font-family: $font-primary;
   }
 
+  // A portrait or item image keeps its shape in its square frame.
+  .profile-img {
+    object-fit: contain;
+  }
+
   .sheet-header {
     flex: 0 0 auto; // never shrink - a flex sibling with much taller natural
     // content must not compress this fixed-height header's
@@ -64,6 +69,40 @@
         height: 22px;
         text-align: center;
         font-weight: 700;
+      }
+    }
+
+    // A Character's: a grid, so the portrait column runs from the top to the
+    // Mana row's bottom (rows 1-3: name, Health Bar, Mana; a Shield bar
+    // makes row 4). The image takes whatever height is left over, which
+    // puts the Level and AI Favor inputs (22px, as Mana's) level with the
+    // Mana bar.
+    &.carl-crawler-header {
+      display: grid;
+      grid-template-columns: 100px minmax(0, 1fr);
+      column-gap: 10px;
+      align-items: start;
+
+      .header-fields {
+        display: contents;
+      }
+
+      .header-fields > * {
+        grid-column: 2;
+      }
+
+      .carl-portrait-column {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        align-self: stretch;
+        margin-right: 0;
+
+        .profile-img {
+          flex: 1 1 0;
+          width: 100%;
+          height: auto;
+          min-height: 0;
+        }
       }
     }
 

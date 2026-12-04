@@ -185,13 +185,15 @@ export function bareSkillLikeData(name, rank, { type = "skill", img, system = {}
  * actor). Command Pet's Animal Handling, a Driving Check's Driving.
  * @param {Actor} actor
  * @param {string} name
- * @param {{img?: string, system?: object}} [fallback]  For a Skill missing from every compendium.
+ * @param {{img?: string, system?: object, types?: string[]}} [fallback]  img,
+ *   system: for a Skill missing from every compendium. types: the item types
+ *   the compendium copy may be (default: any Skill-like type).
  * @returns {Promise<{skill: Item, trained: boolean}>}  trained: owned by the actor.
  */
 export async function skillOrUntrainedCopy(actor, name, fallback = {}) {
   const owned = findOwnedSkillLike(actor, name, ["skill"]);
   if (owned) return { skill: owned, trained: true };
-  const source = await findSkillLikeItem(name);
+  const source = await findSkillLikeItem(name, fallback.types);
   const data = cleanSkillLikeCopy(
     source ??
       bareSkillLikeData(name, 0, {

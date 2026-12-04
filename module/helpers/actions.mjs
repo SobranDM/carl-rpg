@@ -212,15 +212,20 @@ export function canAct(actor, kind = "other", { warn = true } = {}) {
  * @param {Actor} actor
  * @param {string} kind  "attack" | "move" | "other"
  * @param {string} label  What it paid for ("Attack: Longsword").
- * @param {{tag?: string|null}} [options]  tag: what kind of Action it was,
- *   when something later in the round depends on it ("evade" - see
- *   hasSpent).
+ * @param {{tag?: string|null, pool?: string|null}} [options]  tag: what
+ *   kind of Action it was, when something later in the round depends on it
+ *   ("evade" - see hasSpent). pool: pay from this pool only (payingPool).
  * @returns {Promise<string|null>}  The spent entry's id (to refund it), or
  *   null: not in a phased fight, or - on the active GM's client, where it's
  *   applied at once - refused because none was left. (A player's spend is
  *   applied on the GM's client; its id is returned without waiting.)
  */
-export async function spendAction(actor, kind, label, { tag = null, id = null, undo = [] } = {}) {
+export async function spendAction(
+  actor,
+  kind,
+  label,
+  { tag = null, id = null, undo = [], pool = null } = {},
+) {
   const fight = combatantInFight(actor);
   if (!fight) return null;
   id ||= foundry.utils.randomID();
@@ -231,6 +236,7 @@ export async function spendAction(actor, kind, label, { tag = null, id = null, u
     tag,
     id,
     undo,
+    ...(pool ? { pool } : {}),
   });
   return applied === false ? null : id;
 }

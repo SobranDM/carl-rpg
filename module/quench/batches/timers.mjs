@@ -219,14 +219,17 @@ export default function register(quench) {
           }
         });
 
-        it("a round-counted Debuff keeps counting rounds (no end time)", async function () {
+        it("in a fight, a round-counted Debuff keeps counting rounds (no end time)", async function () {
           const actor = await createTestCharacter("rounds");
+          const { combat } = await createTestCombat(actor);
           try {
+            await combat.startCombat();
             await addConditionToActor(actor, "blinded");
             const [entry] = actor.system.conditions;
             assert.equal(entry.remaining, 2);
             assert.notExists(entry.expiresAt);
           } finally {
+            await deleteTestCombat(combat);
             await deleteTestActor(actor);
           }
         });

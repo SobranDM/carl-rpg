@@ -1118,6 +1118,8 @@ CARLRPG.debuffs = {
     effect: "CARLRPG.Debuff.Shocked.Effect",
     durationType: "until-condition",
     stackable: false,
+    // "Once you forfeit that Action": spent by the tracker (helpers/shocked.mjs).
+    mechanics: { losesNextAction: true },
   },
   soreAsShit: {
     label: "CARLRPG.Debuff.SoreAsShit.Label",

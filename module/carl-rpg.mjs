@@ -52,8 +52,10 @@ import { registerHeldLight } from "./helpers/held-light.mjs";
 import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
+import { registerShocked } from "./helpers/shocked.mjs";
 import { registerCooldowns } from "./helpers/cooldowns.mjs";
 import { registerInherentSpells } from "./helpers/inherent-spells.mjs";
+import { registerGearSkills, syncAllGearSkills } from "./helpers/gear-skills.mjs";
 import { commandPet } from "./helpers/pet-command.mjs";
 import { bakeItemGrants } from "./helpers/race-class-grants.mjs";
 import { importCrawlerForgeCrawler } from "./helpers/crawlerforge-import.mjs";
@@ -126,6 +128,8 @@ Hooks.once("init", function () {
       // The floor-collapse bar's Floor (every client).
       FloorClockHud.refresh();
       resetAllActors();
+      // Gear Skill copies a "+@floor" Bonus makes or ends (active GM only).
+      void syncAllGearSkills();
     },
   });
 
@@ -201,12 +205,15 @@ Hooks.once("init", function () {
   // Buffs - module/helpers/expiry.mjs) run out in combat as well as out.
   CONFIG.time.roundTime = 10;
   registerExpirySweep();
+  // Shocked's lost Action, spent by the tracker (helpers/shocked.mjs).
+  registerShocked();
   // Cooldowns (module/helpers/cooldowns.mjs): the "New scene" counter, the
   // sheets' cooldown chip, and redrawing the chips as time moves.
   registerCooldowns();
   // Inherent Spells (module/helpers/inherent-spells.mjs): a switched-on one
   // goes off with its item.
   registerInherentSpells();
+  registerGearSkills();
 
   // Command Pet results (module/helpers/pet-command.mjs) as token status
   // icons - shown on the token and in the combat tracker, offered on a

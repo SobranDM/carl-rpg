@@ -72,6 +72,7 @@ import { createCardMessage } from "../chat/chat-card.mjs";
 import { copyData, PACKS, stripCopyFields, systemTable } from "./packs.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 
 const SCOPE = "carl-rpg";
 const FLAG = "crawlerforge";
@@ -801,7 +802,7 @@ export function buildCrawlerForgeActorData(
     report.granted.push({
       name: found?.name ?? grant.name,
       rank,
-      from: [...grant.from].join(", "),
+      from: formatList(grant.from),
       inRulebook: !!found,
     });
     if (found) {
@@ -1260,7 +1261,10 @@ async function postImportReport(actor, report) {
     report.gearUnmatched.map((n) => {
       const near = report.nearMisses.find((m) => m.name === n);
       return (
-        esc(n) + (near ? ` - ${esc(t("NearMiss", { names: near.candidates.join(", ") }))}` : "")
+        esc(n) +
+        (near
+          ? ` - ${esc(t("NearMiss", { names: formatList(near.candidates, { type: "disjunction" }) }))}`
+          : "")
       );
     }),
   );

@@ -82,6 +82,9 @@ import registerGearLight from "./batches/gear-light.mjs";
 import registerCrawlerKills from "./batches/crawler-kills.mjs";
 import registerGrindingExtras from "./batches/grinding-extras.mjs";
 import registerCombatInjuries from "./batches/combat-injuries.mjs";
+import registerGearSkillsBatch from "./batches/gear-skills.mjs";
+import registerSheetHeader from "./batches/sheet-header.mjs";
+import registerUntrainedShockedClock from "./batches/untrained-shocked-clock.mjs";
 import registerOpposed from "./batches/opposed.mjs";
 import { withMessageCleanup } from "./helpers.mjs";
 
@@ -157,6 +160,9 @@ const BATCH_REGISTRARS = [
   registerCrawlerKills,
   registerGrindingExtras,
   registerCombatInjuries,
+  registerGearSkillsBatch,
+  registerSheetHeader,
+  registerUntrainedShockedClock,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

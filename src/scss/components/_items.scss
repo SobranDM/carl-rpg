@@ -123,10 +123,38 @@
       }
     }
 
-    // The Inventory's rows hold up to five controls (Use, pin, wear, edit,
-    // delete): one width for all, header too, so Quantity lines up.
+    // The Inventory's rows hold up to three controls (pin or wear, edit,
+    // delete) and its header New Item and New Folder: one width for all, so
+    // the "#" column lines up. Narrow, so the name gets the room.
     &.carl-inventory-list .item-controls {
-      flex-basis: 140px;
+      flex-basis: 120px;
+    }
+
+    &.carl-inventory-list .carl-quantity-col {
+      flex: 0 0 36px;
+    }
+
+    // A gear row's icon turns into a d20 on hover: clicking it uses a
+    // consumable or posts the item's card (Item#roll), as WWN signals.
+    &.carl-inventory-list .item-image .rollable {
+      // Shrinks to the icon, so the d20 covers just it.
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+
+      &:hover {
+        img {
+          visibility: hidden;
+        }
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background-color: var(--carl-accent);
+          mask: url("/icons/svg/d20-grey.svg") center / contain no-repeat;
+        }
+      }
     }
 
     // An empty list's one line (no items, no Conditions).
@@ -269,6 +297,15 @@
     font-size: 11px;
     color: var(--carl-text-muted);
     white-space: nowrap;
+  }
+
+  // A Skill copy from gear (skills-section-body.hbs, helpers/gear-skills.mjs):
+  // hover names the gear.
+  .carl-gear-skill-icon {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    font-size: 11px;
+    color: var(--carl-text-muted);
   }
 
   // A Skill/Spell/Damage Effect row (and Hotlist slot) cooling down:

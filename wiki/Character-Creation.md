@@ -8,12 +8,12 @@ Creating a new Character opens the **Create Crawler** wizard. It walks a player 
 
 1. **Who You Were:** a human crawler or an animal crawler (if the GM allows animals).
 2. **Establish Your Background:** pick or roll each stage of your life. Each one gives you Skills.
-   - Humans: Childhood, Adolescence, Career and Hobby.
-   - Animals: Youth, Training, Adult and Quirk.
+   - Humans: Childhood, Adolescence, Career, and Hobby.
+   - Animals: Youth, Training, Adult, and Quirk.
 3. **Choose Your Weapon:** your starting Attack.
    - An attack Spell needs Intelligence 4 or higher, and comes with 5 Mana Potions in one Hotlist slot.
    - Hand-to-hand also gives you its Damage Effect at Rank 3, and the GM owes you a Bronze Weapon Box.
-4. **Choose Stats:** the Standard Array (place 2, 3, 4, 5 and 6), or roll 1d6 for each Stat in order, rerolling 1s. The GM's settings decide which you can use.
+4. **Choose Stats:** the Standard Array (place 2, 3, 4, 5, and 6), or roll 1d6 for each Stat in order, rerolling 1s. The GM's settings decide which you can use.
 5. **Past Traumas, Loose Ends, and Regrets:** pick from the tables, roll, or write your own. These tell your GM what stories you want to tell.
 6. **Starting Stuff:** whatever was on you when the collapse happened. Pick an example set or write your own.
 7. **Review:** check everything, then create the crawler. Every crawler also gets Heal at Rank 1.
@@ -28,11 +28,11 @@ Good to know:
 
 ## Using Your Own Tables
 
-The GM can replace the wizard's tables with their own. Make a table with exactly the same name, in your world or in a world compendium, and the wizard uses yours instead of the system's.
+The GM can replace the wizard's tables with their own. Make a table with exactly the same name, in your world or in a world compendium, and the wizard uses yours instead of the system's table.
 
-- **Backgrounds:** `Childhood Background Skills`, `Adolescence Background Skills`, `Career Skills` and `Hobby Skills`.
-- **Animal backgrounds:** `Animal Youth Skills`, `Animal Training Skills`, `Animal Adult Skills` and `Animal Quirk Skills`.
-- **The past:** `Past Traumas`, `Loose Ends` and `Regrets`.
+- **Backgrounds:** `Childhood Background Skills`, `Adolescence Background Skills`, `Career Skills`, and `Hobby Skills`.
+- **Animal backgrounds:** `Animal Youth Skills`, `Animal Training Skills`, `Animal Adult Skills`, and `Animal Quirk Skills`.
+- **The past:** `Past Traumas`, `Loose Ends`, and `Regrets`.
 
 Good to know:
 
@@ -41,9 +41,16 @@ Good to know:
 
 ## The Character Sheet
 
-Once your crawler is made, everything about them is on their sheet: Level, Health Bar and Mana up top, and tabs for Combat, Inventory, Skills, Benefits, Conditions and Details. The Combat tab has the **Attack!** button, your Stats, your Defenses and your Hotlist.
+Once your crawler is made, everything about them is on their sheet: Level, Health Bar, and Mana up top, and tabs for Combat, Inventory, Skills, Benefits, Conditions, and Details. The Combat tab has the **Attack!** button, your Stats, your Defenses, and your Hotlist.
 
 ![A Character sheet's Combat tab](images/character-sheet.png)
+
+- **Stats** read Enhanced / Unenhanced, as on the printed sheet (p.57): "20 / 10" is 10 of your own (Race and Class included) plus 10 from gear, Spells, and Buffs. The Mod comes from the Enhanced value.
+- **Move and Step** show your totals. A crawler's base is the human 20 and 10 feet; your Race, Class, gear, and Skills add to it. Hover to see where it comes from.
+- **Skill Ranks** show what you roll with, gear included. Hover a Rank to see the sum, e.g. "4 (base) +1 (Enchanted Hockey Pads) = **5**".
+- **Inventory:** click an item's icon, which turns into a d20 when you hover it, to use a Potion or other consumable, or to post the item's card to chat.
+- **Skills from gear:** gear that gives Ranks in a Skill you don't have puts that Skill on your sheet while you wear or hold it, marked with a small shirt icon. Take the gear off and it goes. If you mark it and its Advancement Check comes up, it becomes your own Skill, and the gear adds to it as usual.
+- **Skills from trying:** on the first two Floors (the Tutorial Floors), rolling a Skill you don't have, untrained, adds it to your sheet at Rank 0, marked. Its next Advancement Check makes it Rank 1 (p.58). This covers Attacks with a weapon whose Skill you lack, Party Checks, Command Pet, driving, and grinding. From the Third Floor on, trying a Skill untrained no longer adds it.
 
 ## Races and Classes
 
@@ -60,7 +67,7 @@ A few Races change depending on whether it's day or night. The GM sets which it 
 - **Lajabless** (p.136):
   - By day: +5 Intelligence and half Strength, and Spells cost half the Mana.
   - By night: +5 Strength, then double Strength, and Spells cost double the Mana.
-  - Mana costs round up and never drop below 1. The sheet, the Hotlist and the roll dialog all show the cost you'll actually pay.
+  - Mana costs round up and never drop below 1. The sheet, the Hotlist, and the roll dialog all show the cost you'll actually pay.
   - This is handled via some bespoke code, so renaming the Race will break it.
 - **Night Elves** (p.134) roll Hide in Shadows with Advantage at night.
 

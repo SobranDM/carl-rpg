@@ -22,6 +22,7 @@ import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { changeConditions } from "./conditions.mjs";
 import { unlinkedTokenActors } from "./token-resolution.mjs";
+import { formatList } from "./lists.mjs";
 
 /**
  * Ids of the condition entries that have run out by `worldTime`.
@@ -129,7 +130,7 @@ export function registerExpirySweep() {
             lines.push(
               game.i18n.format("CARLRPG.Consumable.Expired", {
                 name: esc(actor.name),
-                effects: ended.map(esc).join(", "),
+                effects: formatList(ended.map(esc)),
               }),
             );
           }

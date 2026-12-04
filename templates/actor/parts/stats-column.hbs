@@ -14,18 +14,19 @@
         Character's Combat tab, where it's the cell under the button beside
         the Hotlist (the button shares a row with the Defenses there). --}}
   <div class="carl-stats-rest">
-    {{!-- A Character's Evade is in the Combat tab's Defenses row; a Mob
-          never rolls (p.267), so it has none. --}}
-    {{#unless (or isCharacter isMob)}}
-    <a class="rollable flex-group-center carl-evade-link" data-action="rollEvade">
-      <i class="fas fa-shield-alt"></i> {{localize "CARLRPG.Roll.Evade"}}
-    </a>
-    {{/unless}}
+    {{!-- Evade is in the Defenses box (a Character's and a Pet's); a Mob
+          never rolls (p.267). --}}
     {{#each system.stats as |stat key|}}
     <div class="carl-stat">
       <label class="resource-label rollable" data-action="rollStat" data-stat="{{key}}">{{stat.label}}</label>
       <div class="carl-stat-row">
+        {{!-- A crawler's Enhanced / Unenhanced, as the printed sheet has
+              them (p.57); the Mod is the Enhanced one's. --}}
+        {{#if @root.isCharacter}}
+        <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Actor.EnhancedUnenhanced'}}">{{stat.effective}}<span class="carl-stat-unenhanced"> / {{stat.value}}</span></span>
+        {{else}}
         <span class="carl-stat-value" data-tooltip-text="{{localize 'CARLRPG.Actor.EffectiveValue'}}">{{stat.effective}}</span>
+        {{/if}}
         <span class="carl-stat-mod rollable" data-action="rollStat" data-stat="{{key}}"
           data-tooltip-text="{{localize 'CARLRPG.Actor.EffectiveMod'}}">{{numberFormat stat.mod sign=true}}</span>
       </div>

@@ -48,11 +48,13 @@ import {
 import {
   attackIsArmorPiercing,
   attackTargetEffects,
+  buildItemSkillEntry,
   computeActiveShieldSlots,
   damageEffectFits,
   effectiveRank,
   unlockedTiers,
   ownedRank,
+  ownedSkill,
   skillRankCap,
   slugifySkillName,
   tiersHighestFirst,
@@ -84,11 +86,18 @@ import {
   passiveContext,
   takeAction,
 } from "../helpers/actions.mjs";
-import { isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { collectVehicleRows } from "../helpers/vehicle-rows.mjs";
 import { attackDifficultyParts, mobVsVehicleRows } from "../helpers/attack-targets.mjs";
 import { outsideHotlist, refuseOutsideHotlist, swapForAttack } from "../helpers/hotlist.mjs";
-import { attackChoices, attackReadiness, warnNoWeapon } from "../helpers/weapons.mjs";
+import { findSkillLikeItem } from "../helpers/race-class-grants.mjs";
+import {
+  attackChoices,
+  attackReadiness,
+  isStandIn,
+  untrainedAttackChoices,
+  warnNoWeapon,
+} from "../helpers/weapons.mjs";
 import { takesDamageEffects } from "../helpers/hand-to-hand.mjs";
 import {
   COOLDOWN_PATH,
@@ -242,6 +251,20 @@ export function doubleDiceCount(formula) {
   while (/\u0000\d+\u0000/.test(out))
     out = out.replace(/\u0000(\d+)\u0000/g, (m, i) => groups[Number(i)]);
   return out;
+}
+
+/**
+ * A Skill's entry in the actor's Skills (its Rank, base damage, and
+ * multipliers), or - for an untrained stand-in that isn't on the sheet
+ * (helpers/weapons.mjs isStandIn) - one built from the item itself, as a
+ * Scroll cast's is. Without it a stand-in's Attack would roll no damage.
+ * @param {Actor} actor
+ * @param {Item} skillItem
+ * @returns {object|undefined}
+ */
+function skillEntryOf(actor, skillItem) {
+  if (isStandIn(skillItem)) return buildItemSkillEntry(actor.system, skillItem).skillEntry;
+  return actor.system.skills?.[slugifySkillName(skillItem.name)];
 }
 
 /**
@@ -1308,16 +1331,19 @@ export default class CarlDice {
    * The Combat tab's Attack! button: the Attack dialog with a choice of
    * Attack Skill first - only the ones the crawler can use now, with a
    * weapon in hand or in the Hotlist, or needing none (module/helpers/
-   * weapons.mjs). Picking one fills in the rest of the dialog for it (its
-   * Damage Effects, conditions...); confirming makes that Attack, swapping
-   * a Hotlist weapon into the Main Hand first if that's where it is.
+   * weapons.mjs). A weapon whose Skill the crawler lacks is offered too,
+   * untrained: Rank 0 with Disadvantage (p.58, p.181), with a stand-in copy
+   * of the Skill that isn't added to the sheet. Picking one fills in the
+   * rest of the dialog for it (its Damage Effects, conditions...);
+   * confirming makes that Attack, swapping a Hotlist weapon into the Main
+   * Hand first if that's where it is.
    * @param {Actor} actor
    * @returns {Promise<ChatMessage|null>}
    */
   static async chooseAttack(actor) {
     if (isBlockedByDebuff(actor)) return null;
     if (!canAct(actor, "attack")) return null;
-    const choices = attackChoices(actor);
+    const choices = [...attackChoices(actor), ...(await untrainedAttackChoices(actor))];
     if (!choices.length) {
       ui.notifications.warn(game.i18n.localize("CARLRPG.Weapon.NoAttacks"));
       return null;
@@ -1342,10 +1368,12 @@ export default class CarlDice {
       skillPicker: {
         selected,
         load,
-        choices: choices.map(({ skill, weapon, swap }) => ({
+        choices: choices.map(({ skill, weapon, swap, untrained }) => ({
           id: skill.id,
           label: [
-            `${skill.name} (${game.i18n.localize("CARLRPG.Roll.Rank")} ${rank(skill)})`,
+            untrained
+              ? game.i18n.format("CARLRPG.Weapon.Untrained", { skill: skill.name })
+              : `${skill.name} (${game.i18n.localize("CARLRPG.Roll.Rank")} ${rank(skill)})`,
             weapon
               ? game.i18n.format(swap ? "CARLRPG.Weapon.FromHotlist" : "CARLRPG.Weapon.InHand", {
                   weapon: weapon.name,
@@ -1357,7 +1385,8 @@ export default class CarlDice {
         })),
       },
     });
-    const skill = prompted?.skillId ? actor.items.get(prompted.skillId) : null;
+    // From the choices, not the sheet: an untrained one's stand-in isn't on it.
+    const skill = choices.find((c) => c.skill.id === prompted?.skillId)?.skill ?? null;
     if (!skill) return null;
     // Things may have moved while the dialog was open.
     const readiness = attackReadiness(actor, skill);
@@ -1458,7 +1487,7 @@ export default class CarlDice {
     // Unarmed Combat "Cannot choose a Damage Effect" (p.179) - not even one
     // passed in (a macro).
     if (!takesDamageEffects(skillItem)) damageEffectItem = null;
-    const skillEntry = castAs ? castAs.skillEntry : sys.skills?.[slugifySkillName(skillItem.name)];
+    const skillEntry = castAs ? castAs.skillEntry : skillEntryOf(actor, skillItem);
     const rank = castAs ? (skillEntry?.rank ?? skillSys.rank ?? 0) : ownedRank(actor, skillItem);
     if (isBlockedUntrainedSpell(skillItem, rank)) return null;
     if (isBlockedByDebuff(actor, { isSpell: skillItem.type === "spell" })) return null;
@@ -1800,13 +1829,18 @@ export default class CarlDice {
     // defer to the chat card's mark-choice buttons below instead (see
     // markChoicePending, resolved once flags/footerParts exist).
     let markChoicePending = null;
+    // An untrained Attack's stand-in Skill isn't on the sheet
+    // (weapons.mjs untrainedAttackChoices): "marking" it on the Tutorial
+    // Floors adds the Skill (markForAdvancement). That takes the Attack's
+    // mark, so its Damage Effect isn't offered the choice.
+    const standIn = isStandIn(skillItem);
     if (!cast.markUse) {
       // A Scroll's Spell isn't the caster's own - nothing to mark.
     } else if (damageEffectItem) {
       const skillMarkable = CarlDice.isAdvancedByUse(skillItem) && !skillItem.system.marked;
       const deMarkable =
         CarlDice.isAdvancedByUse(damageEffectItem) && !damageEffectItem.system.marked;
-      if (skillMarkable && deMarkable) {
+      if (skillMarkable && deMarkable && !standIn) {
         markChoicePending = { skillItem, damageEffectItem };
       } else if (skillMarkable) {
         await CarlDice.markForAdvancement(skillItem);
@@ -1997,6 +2031,13 @@ export default class CarlDice {
         chosenManaCost,
         detail: target?.actor ? `vs. ${target.actor.name}` : "",
         skillItemId: skillItem.id,
+        // An untrained Attack's stand-in Skill: the reroll rebuilds it from this.
+        // A stand-in isn't on the sheet; a Rank 0 Skill may have been gained by
+        // trying it (learnByUse), and undoing that use would delete it.
+        skillData:
+          !castAs && (isStandIn(skillItem) || isUntrained(effectiveRank(skillItem)))
+            ? skillItem.toObject()
+            : null,
         damageEffectItemId: damageEffectItem?.id ?? null,
         checked: [...(options.checked ?? [])],
         // The size damage (p.85), for a reroll's fresh damage roll.
@@ -2056,7 +2097,7 @@ export default class CarlDice {
     } = {},
   ) {
     const sys = actor.system;
-    const skillEntry = givenEntry ?? sys.skills?.[slugifySkillName(skillItem.name)];
+    const skillEntry = givenEntry ?? skillEntryOf(actor, skillItem);
     const damageEffectEntry = damageEffectItem
       ? sys.skills?.[slugifySkillName(damageEffectItem.name)]
       : null;
@@ -2113,7 +2154,12 @@ export default class CarlDice {
       actor && spec.castAs?.spellData
         ? buildScrollCast(actor, spec.castAs.spellData, spec.castAs.rank)
         : null;
-    const skillItem = scroll ? scroll.item : actor?.items.get(spec.skillItemId);
+    const skillItem = scroll
+      ? scroll.item
+      : (actor?.items.get(spec.skillItemId) ??
+        (actor && spec.skillData
+          ? new CONFIG.Item.documentClass(spec.skillData, { parent: actor })
+          : null));
     if (!skillItem) return null;
     const damageEffectItem =
       !scroll && spec.damageEffectItemId
@@ -3328,8 +3374,9 @@ export default class CarlDice {
     await removeConditionsById(actor, endedConditionIds(sys, rollerEffect.applied, { isAction }));
     if (opponent)
       await removeConditionsById(opponent, consumedConditionIds(opponentEffect.applied));
-    // markUse: false for a stand-in Skill that isn't saved on the actor (an
-    // untrained Command Pet roll - module/helpers/pet-command.mjs).
+    // A stand-in Skill that isn't saved on the actor (an untrained Command
+    // Pet roll - module/helpers/pet-command.mjs) is added on the Tutorial
+    // Floors instead (markForAdvancement).
     if (markUse) await CarlDice.markForAdvancement(skillItem);
 
     // Spent before the post: false return, so a caller folding this roll
@@ -3498,9 +3545,51 @@ export default class CarlDice {
    */
   static async markForAdvancement(item) {
     if (!item || !CarlDice.isAdvancedByUse(item)) return;
+    // A stand-in, used untrained (isAdvancedByUse: only on the Tutorial
+    // Floors): the crawler gains the Skill.
+    if (isStandIn(item)) {
+      await CarlDice.learnByUse(item);
+      return;
+    }
     if (item.system.marked) return;
     noteUndo(item.parent, { t: "set", uuid: item.uuid, data: { "system.marked": false } });
     await item.update({ "system.marked": true });
+  }
+
+  /**
+   * "You can attempt to use Skills untrained on the Third Floor and lower,
+   * but you won't gain any new Skills this way like you would on the
+   * Tutorial Floors" (p.58; Starter Set, Crawlers p.19): a crawler who uses
+   * a Skill untrained on Floors 1-2 gains it (ruled 2026-12-03) - added at
+   * Rank 0 and marked, so its next Advancement Check (against Rank 0, which
+   * always succeeds) makes it Rank 1. Already gained meanwhile (a second
+   * roll): that one is marked instead. Undoing the Action takes it away
+   * again while it's still at Rank 0 (helpers/action-undo.mjs "unlearn").
+   * Only an untrained Attack or Utility Skill that exists as a Skill item
+   * (a compendium's or the world's): a Passive Skill "cannot be attempted
+   * untrained" (p.58), and a Party Check's typed name that matches no Skill
+   * isn't added.
+   * @param {Item} standIn  The unsaved Rank 0 copy it was rolled with.
+   * @returns {Promise<Item|null>}  The Skill gained, if one was.
+   */
+  static async learnByUse(standIn) {
+    const actor = standIn?.parent;
+    if (!actor || !isCrawler(actor) || !actor.isOwner) return null;
+    if (standIn.type !== "skill" || standIn.system?.category === "passive") return null;
+    if (!isUntrained(effectiveRank(standIn))) return null;
+    if (!(await findSkillLikeItem(standIn.name, ["skill"]))) return null;
+    const owned = ownedSkill(actor, standIn.name, [standIn.type])?.item ?? null;
+    if (owned) {
+      await CarlDice.markForAdvancement(owned);
+      return null;
+    }
+    const data = standIn.toObject();
+    delete data._id;
+    foundry.utils.setProperty(data, "system.rank", 0);
+    foundry.utils.setProperty(data, "system.marked", true);
+    const [learned] = await actor.createEmbeddedDocuments("Item", [data]);
+    if (learned) noteUndo(actor, { t: "unlearn", uuid: learned.uuid });
+    return learned ?? null;
   }
 
   /**
@@ -3525,10 +3614,10 @@ export default class CarlDice {
     // "You can attempt to use Skills untrained on the Third Floor and lower,
     // but you won't gain any new Skills this way like you would on the
     // Tutorial Floors" (p.58): an untrained use marks only on Floors 1-2.
-    // The item's own Rank - a "+1" from gear doesn't make the Skill one the
-    // crawler has learned, and its Advancement Check against Rank 0 would
-    // always succeed.
-    if ((item.system.rank ?? 0) === 0 && currentFloor() >= 3) return false;
+    // Untrained by its live Rank: one that gear raises to 1 or more is used
+    // with Ranks and marks like any other, on any Floor - "Gain new Skills
+    // via gear with Skill bonuses" (p.58; ruled 2026-12-03).
+    if (isUntrained(effectiveRank(item)) && currentFloor() >= 3) return false;
     return true;
   }
 }

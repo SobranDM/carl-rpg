@@ -42,9 +42,16 @@ export function dyingRounds(sys) {
  * @param {{stacks?: number, source?: string, label?: string}} [options]
  *   `label` overrides the debuff's default localized label (e.g. an
  *   Upgrade-authored display override); omit to use the preset's own label.
+ * @param {{inFight?: boolean}} [where]  inFight: false when the creature
+ *   isn't in a started fight, so a Debuff measured in rounds runs on the
+ *   clock instead.
  * @returns {object}
  */
-export function buildConditionEntry(key, { stacks = 1, source = "", label = "" } = {}) {
+export function buildConditionEntry(
+  key,
+  { stacks = 1, source = "", label = "" } = {},
+  { inFight = true } = {},
+) {
   const preset = CONFIG.CARLRPG.debuffs[key];
   const entry = {
     key,
@@ -60,6 +67,14 @@ export function buildConditionEntry(key, { stacks = 1, source = "", label = "" }
   // fight too; "end of the combat" is processCombatEnd's (round-end.mjs).
   if (preset?.durationType === "real-minutes" && preset.durationValue) {
     entry.expiresAt = game.time.worldTime + preset.durationValue * 60;
+  }
+  // Out of a fight, a Debuff measured in rounds ("until the end of 2 rounds
+  // or 20 seconds", Enraged) runs on the clock too: a round is 10 seconds
+  // (p.62). One clock per entry - its round count is left empty, so a fight
+  // that starts meanwhile ends it by the clock, which moves with the rounds.
+  if (!inFight && preset?.durationType === "rounds" && preset.durationValue) {
+    entry.remaining = null;
+    entry.expiresAt = game.time.worldTime + preset.durationValue * (CONFIG.time.roundTime || 10);
   }
   return entry;
 }
@@ -101,30 +116,32 @@ export async function addConditionToActor(actor, key, options = {}) {
  * @param {object[]} list  Changed in place.
  * @param {string} key
  * @param {{stacks?: number, source?: string, label?: string}} options
+ * @param {{inFight?: boolean}} [where]  See buildConditionEntry.
  */
-function addEntry(sys, list, key, options) {
+function addEntry(sys, list, key, options, where = {}) {
   const preset = CONFIG.CARLRPG.debuffs[key];
   const existingIndex = list.findIndex((c) => c.key === key);
   let placed = false;
   if (existingIndex !== -1) {
     const upgradeKey = INJURY_UPGRADES[key];
     if (upgradeKey) {
-      list.splice(existingIndex, 1, buildConditionEntry(upgradeKey, options));
+      list.splice(existingIndex, 1, buildConditionEntry(upgradeKey, options, where));
       placed = true;
     } else if (preset?.stackable === false) {
       // Refreshed (its duration, if it has one) - except Dying's countdown:
       // re-applying it must not hand back rounds already lost.
       if (!preset.mechanics?.countdown) {
-        list[existingIndex] = buildConditionEntry(key, {
-          ...options,
-          stacks: list[existingIndex].stacks,
-        });
+        list[existingIndex] = buildConditionEntry(
+          key,
+          { ...options, stacks: list[existingIndex].stacks },
+          where,
+        );
       }
       placed = true;
     }
   }
   if (!placed) {
-    const entry = buildConditionEntry(key, options);
+    const entry = buildConditionEntry(key, options, where);
     // "Your CON Mod is how many rounds you have before you die" (Dying) -
     // ticked down at the end of each round by module/helpers/round-end.mjs.
     if (preset?.mechanics?.countdown && entry.remaining === null)
@@ -132,7 +149,7 @@ function addEntry(sys, list, key, options) {
     list.push(entry);
   }
   for (const extraKey of preset?.mechanics?.alsoApplies ?? []) {
-    addEntry(sys, list, extraKey, { source: options.source ?? "" });
+    addEntry(sys, list, extraKey, { source: options.source ?? "" }, where);
   }
 }
 
@@ -173,9 +190,10 @@ export function conditionOps(before, after) {
  * @param {object} sys  The actor's system data.
  * @param {object[]} list  Changed in place.
  * @param {object[]} ops
+ * @param {{inFight?: boolean}} [where]  See buildConditionEntry.
  * @returns {object[]}  The entries removed.
  */
-function applyOps(sys, list, ops) {
+function applyOps(sys, list, ops, where = {}) {
   const removed = [];
   const removeWhere = (test) => {
     for (let i = list.length - 1; i >= 0; i--) {
@@ -186,7 +204,7 @@ function applyOps(sys, list, ops) {
   for (const op of ops) {
     switch (op?.op) {
       case "add":
-        addEntry(sys, list, op.key, op.options ?? {});
+        addEntry(sys, list, op.key, op.options ?? {}, where);
         break;
       case "push":
         if (op.entry && !has(op.entry.id)) list.push(foundry.utils.deepClone(op.entry));
@@ -255,7 +273,7 @@ async function writeNow(actor, ops, updates, user = null) {
   const list = foundry.utils.deepClone(before);
   const allowed = user ? opsAllowed(ops, before, actor, user) : ops;
   if (allowed.length < ops.length) return null;
-  const removed = applyOps(actor.system, list, allowed);
+  const removed = applyOps(actor.system, list, allowed, { inFight: !!fightOf(actor) });
   const changed = JSON.stringify(list) !== JSON.stringify(before);
   const write = { ...updates, ...(changed ? { "system.conditions": list } : {}) };
   if (Object.keys(write).length) await actor.update(write);

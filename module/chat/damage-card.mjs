@@ -37,6 +37,7 @@ import { appendCardSection, esc } from "./chat-card.mjs";
 import { updateCardMessage } from "../helpers/chat-socket.mjs";
 import { ownsUuid } from "../helpers/token-resolution.mjs";
 import { damageTypeLabel } from "../helpers/damage-types.mjs";
+import { formatList } from "../helpers/lists.mjs";
 
 const FOOTER_TEMPLATE = "systems/carl-rpg/templates/chat/damage-footer.hbs";
 
@@ -244,7 +245,7 @@ export async function applyDamageWithResult(
       lines.push(
         game.i18n.format("CARLRPG.Damage.DebuffEnded", {
           name: esc(actor.name),
-          debuffs: ended.map((d) => esc(d)).join(", "),
+          debuffs: formatList(ended.map((d) => esc(d))),
         }),
       );
     }

@@ -13,7 +13,7 @@
       "Title": "Create Crawler",
       "TitleFor": "Create Crawler: {name}",
       "Open": "Create Crawler",
-      "OpenHint": "Walk through character creation: backgrounds, combat Skill, Stats, past and starting stuff.",
+      "OpenHint": "Walk through character creation: backgrounds, combat Skill, Stats, past, and starting stuff.",
       "Created": "{name} has entered the World Dungeon.",
       "Failed": "Character creation failed: {error}",
       "StepOf": "Step {number} of {count}",
@@ -27,15 +27,15 @@
         "review": "Review"
       },
       "Hint": {
-        "crawler": "Your name, pronouns and crawler number. Leave the number blank, type one (500,000 to 12,900,000 avoids the books' crawlers), or roll one.",
-        "animal": "An animal crawler gives up its starting AI Favor, uses the animal backgrounds and starts with Slice Attack instead of Unarmed Combat.",
+        "crawler": "Your name, pronouns, and crawler number. Leave the number blank, type one (500,000 to 12,900,000 avoids the books' crawlers), or roll one.",
+        "animal": "An animal crawler gives up its starting AI Favor, uses the animal backgrounds, and starts with Slice Attack instead of Unarmed Combat.",
         "backgrounds": "For each stage of life, pick a background (or roll for it), then two of its three Skills. No double-dipping: a Skill can only come from one background.",
         "combat": "You start with {skill} at Rank 3. Pick your second combat Skill, also at Rank 3: the weapon you brought in, an attack Spell, or a hand-to-hand Skill (an animal can also take another strike). It can't be a Skill a background already gave you.",
         "spell": "An attack Spell needs Intelligence {min} or higher. You also get 5 Mana Potions, in one Hotlist slot.",
         "handToHand": "You also get the Damage Effect at Rank 3, and the GM owes you a Bronze Weapon Box (with a shitty drawback).",
-        "stats": "Standard Array: place 2, 3, 4, 5 and 6, each once. Leaving it to Chance: roll 1d6 for each Stat in order, rerolling 1s - no swapping.",
+        "stats": "Standard Array: place 2, 3, 4, 5, and 6, each once. Leaving it to Chance: roll 1d6 for each Stat in order, rerolling 1s - no swapping.",
         "past": "Pick from the table, roll, or write your own. These tell your GM what stories you want to tell.",
-        "stuff": "Whatever was on you when the collapse happened: clothes, your weapon, one useful item and something weird. Pick an example set or write your own.",
+        "stuff": "Whatever was on you when the collapse happened: clothes, your weapon, one useful item, and something weird. Pick an example set or write your own.",
         "review": "Check everything, then create the crawler. Heal (Rank 1) comes with every crawler."
       },
       "Random": "Random",
@@ -106,7 +106,7 @@
         "MethodOff": "That Stat method isn't allowed in this world.",
         "NotRolled": "Roll your Stats.",
         "ArrayIncomplete": "Place a score in every Stat.",
-        "ArrayOnce": "Use each of 2, 3, 4, 5 and 6 once.",
+        "ArrayOnce": "Use each of 2, 3, 4, 5, and 6 once.",
         "AlreadyDone": "{name} has already been through character creation."
       },
       "Summary": {
@@ -150,7 +150,7 @@
       "Failed": "This world's Carl RPG data was updated for {version} ({count} change(s)), but {errors} item(s) couldn't be - see the console (F12) for which.",
       "Refresh": {
         "Title": "Items updated from the compendium",
-        "Body": "These Races, Classes, Skills and Spells now apply their DR, Move, Step and Evade automatically. Each copy below had those bonuses brought up to the compendium's (nothing else on it changed):",
+        "Body": "These Races, Classes, Skills, and Spells now apply their DR, Move, Step, and Evade automatically. Each copy below had those bonuses brought up to the compendium's (nothing else on it changed):",
         "Line": "{name}: {items}",
         "CheckMove": "(base Move {move} ft, Step {step} ft were typed in by hand: check they don't already include what these now add)",
         "ItemsDirectory": "Items directory"
@@ -192,7 +192,7 @@
       },
       "BaseDr": {
         "Title": "Base DR is now 0",
-        "Body": "A crawler's DR now comes only from its Race, Class, gear, Skills, Spells and Buffs. These Characters had a base DR typed in, which is now 0. If it came from something not automated yet, add it back as a DR bonus on that item:",
+        "Body": "A crawler's DR now comes only from its Race, Class, gear, Skills, Spells, and Buffs. These Characters had a base DR typed in, which is now 0. If it came from something not automated yet, add it back as a DR bonus on that item:",
         "Line": "{name}: {dr}"
       },
       "DeityTier": {
@@ -206,7 +206,7 @@
       },
       "WeaponSkill": {
         "Title": "New: Weapon Skill",
-        "Body": "Gear items now have a Weapon Skill field: the Attack Skill the item is wielded with (e.g. Longsword). An Attack with a Weapon Skill now needs a weapon in hand or in the Hotlist whose Weapon Skill names it. Hand-to-hand Skills, Improvised Weapons and natural attacks need no weapon.",
+        "Body": "Gear items now have a Weapon Skill field: the Attack Skill the item is wielded with (e.g. Longsword). An Attack with a Weapon Skill now needs a weapon in hand or in the Hotlist whose Weapon Skill names it. Hand-to-hand Skills, Improvised Weapons, and natural attacks need no weapon.",
         "Filled": "Weapons made before this update had it blank. It was filled in from the weapon's name for {count} of them (a Greatsword, say, is a Longsword weapon).",
         "Left": "Some weapons still need theirs set by hand: the GM has the list. GM and players, open any weapon whose Weapon Skill is still blank and set it.",
         "NoneLeft": "No weapon in a hand, or made to be held, is left without one. If you find a weapon whose Weapon Skill is still blank, open it and set it."
@@ -286,7 +286,7 @@
       "Cargo": "Cargo",
       "CargoHint": "Extra people in a cargo area, e.g. an 18-wheeler's \"(+50 in cargo)\".",
       "DriveSkill": "Driven with",
-      "DriveSkillHint": "The Skill that drives it, by name: Driving, Chopper Pilot or a homebrew one. What the driver's Ranks in it give is set on that Skill's Upgrade tiers (Vehicle).",
+      "DriveSkillHint": "The Skill that drives it, by name: Driving, Chopper Pilot, or a homebrew one. What the driver's Ranks in it give is set on that Skill's Upgrade tiers (Vehicle).",
       "SlotValue": "Slot value",
       "SlotValueHint": "Each Health Bar slot holds the vehicle's Size. Set this only for an odd vehicle.",
       "Roles": {
@@ -305,7 +305,7 @@
       },
       "PresetPick": "Vehicle Presets",
       "PresetApply": "Apply",
-      "PresetHint": "Fill in Move, Size, DR, Occupancy, cargo and the driving Skill from Table 7 (p.73).",
+      "PresetHint": "Fill in Move, Size, DR, Occupancy, cargo, and the driving Skill from Table 7 (p.73).",
       "Sections": {
         "Stats": "Vehicle",
         "Upgrades": "Upgrades"
@@ -471,9 +471,9 @@
       "IsMount": "Mount",
       "IsMountHint": "A dedicated mount: its Health Bar slots equal its Size and it never levels (p.232). Leave unticked for a Pet you ride with a saddle.",
       "IsMinion": "Minion",
-      "IsMinionHint": "A minion (p.233): no Command Check - one command covers them, and it fights with its two Actions in any combat. Spells for pets (Heal Critter) work on it; Heal Others doesn't.",
+      "IsMinionHint": "A minion (p.233): no Command Check - one command covers them, and it fights with its two Actions in any combat. Spells for pets (Heal Critter) work on it; Heal Others doesn't work on it.",
       "Attitude": "Attitude",
-      "AttitudeHint": "Hostile, Calm, Friendly or Bonded (p.230). Changing it takes 20 minutes and an Animal Handling Check.",
+      "AttitudeHint": "Hostile, Calm, Friendly, or Bonded (p.230). Changing it takes 20 minutes and an Animal Handling Check.",
       "Attitudes": {
         "hostile": "Hostile",
         "calm": "Calm",
@@ -493,7 +493,6 @@
         "aggressive": "Aggressive: Back Claw and Bite, + Floor damage on its Attacks, and no Special Abilities.",
         "utility": "Utility: two Special Abilities."
       },
-      "EvadeHint": "10 + DEX Mod + Floor: what an attacker sees. Its crawler rolls its Evade when it's attacked.",
       "SpecialAbilities": "Special Abilities",
       "SpecialAbilityCountHint": "Chosen / allowed by its Role: Tank 1, Utility 2, Aggressive 0 (p.231).",
       "Move60": "Move 60ft",
@@ -531,7 +530,7 @@
         },
         "Rules": {
           "free": "It fights for the whole combat with its two Actions, used as it, or you, please.",
-          "restricted": "It fights for the whole combat with two Actions, only to Evade, Move or Attack, and attacks once per round.",
+          "restricted": "It fights for the whole combat with two Actions, only to Evade, Move, or Attack, and attacks once per round.",
           "stayingOut": "It stays out of the fight. You may try again with future Actions.",
           "hiding": "It runs out of sight and hides. Find it after the fight and coax it out."
         },
@@ -542,7 +541,7 @@
         "Untrained": "Untrained in Animal Handling: rolled with Disadvantage.",
         "HidingAfterFight": "{name} is still hiding. Find it and coax it out.",
         "WarnNotFighting": "{name} isn't fighting: Command Pet first (p.232).",
-        "WarnRestricted": "{name} may only Evade, Move or Attack this fight.",
+        "WarnRestricted": "{name} may only Evade, Move, or Attack this fight.",
         "MinionNoCheck": "{name} is a minion: it follows commands without a Command Check (p.233).",
         "MinionState": "Minion: follows your commands"
       }
@@ -786,7 +785,7 @@
       "Rest": {
         "Title": "Rest",
         "Button": "Rest",
-        "Hint": "A Short, Long or Full Day's Rest for the characters you pick (p.94), optionally moving the world clock forward.",
+        "Hint": "A Short, Long, or Full Day's Rest for the characters you pick (p.94), optionally moving the world clock forward.",
         "ShortTitle": "Short Rest",
         "LongTitle": "Long Rest",
         "FullDayTitle": "Full Day's Rest",
@@ -906,6 +905,7 @@
       "BonusFromItemsSkills": "Bonus from items/skills, applied on top of the base value",
       "EffectiveMod": "Effective modifier (base + bonus)",
       "EffectiveValue": "Effective value (base + bonus from items/skills)",
+      "EnhancedUnenhanced": "Enhanced / Unenhanced (p.57): The Unenhanced value is the base plus any from level ups, race, and class. The Enhanced value is the Unenhanced value plus any from gear, spells, and buffs. The Mod is based on the Enhanced value.",
       "Size": "Size",
       "CreatureType": "Type",
       "Move": "Move",
@@ -969,7 +969,7 @@
       },
       "ResistancesTitle": "Resistances: {name}",
       "ResistancesDialogHint": "Resistances, Immunities, and Vulnerabilities are calculated based on your Race, Class, worn gear, and Buffs.",
-      "ResistNoneLong": "No Resistances, Immunities or Vulnerabilities.",
+      "ResistNoneLong": "No Resistances, Immunities, or Vulnerabilities.",
       "DamageType": "Damage type",
       "ResistanceState": "State",
       "ResistanceSource": "From",
@@ -1021,7 +1021,8 @@
       "AiFavor": "AI Favor",
       "Cooldown": "Cooldown",
       "Limitations": "Limitations",
-      "EditDetails": "Edit Skill / Add Ranks"
+      "EditDetails": "Edit Skill / Add Ranks",
+      "FromGear": "From {items}: yours while worn or held. Mark it and its next Advancement Check makes it your own Skill."
     },
     "Spell": {
       "CastAtRank": "Cast at Rank {rank}",
@@ -1049,6 +1050,7 @@
     },
     "Item": {
       "Quantity": "Quantity",
+      "QuantityShort": "#",
       "Equipped": "Equipped",
       "Changes": "Bonuses",
       "CooldownHint": "How long before it can be used again, once rolled to chat or used (\"Once per day\", \"1 hour\"). Using it sooner asks first and is noted on its card."
@@ -1117,11 +1119,11 @@
       "PenitenceHint": "Penitence (p.312): a first offense doubles the tithe, a second quadruples it.",
       "Suspended": "Worship benefits are lost until the missed offering is made or the penance is paid (pp.163, 312).",
       "TierBenefits": "Church Benefits",
-      "NoTierBenefits": "Add Benefits with a Tier for the deity's Acolyte, Devotee and Zealot benefits.",
+      "NoTierBenefits": "Add Benefits with a Tier for the deity's Acolyte, Devotee, and Zealot benefits.",
       "Notes": "Notes",
       "TierNotReached": "Your church Tier is below this benefit's Tier, so it doesn't apply.",
       "BenefitSuspended": "Worship is suspended, so this benefit doesn't apply.",
-      "BoonNotAvailable": "No Boon is due: it takes five consecutive days of worship, a church Tier, and no missed offering, Shunning or Fall from Grace.",
+      "BoonNotAvailable": "No Boon is due: it takes five consecutive days of worship, a church Tier, and no missed offering, Shunning, or Fall from Grace.",
       "NoBoonsTable": "Could not find the \"Boons\" table in the Roll Tables compendium.",
       "BoonCardTitle": "Boon Received",
       "BoonCardSubtitle": "From {deity}"
@@ -1166,6 +1168,8 @@
       "AddDamageType": "Add Additional Damage Type",
       "RollAdvancement": "Roll Advancement Check",
       "ToggleMark": "Toggle Advancement Mark",
+      "RankSourceBase": "{value} (base)",
+      "RankSource": "{value} ({name})",
       "ToggleDetails": "Show Description & Upgrades",
       "Lock": "Lock (hide Edit/Delete, show Advancement Mark)",
       "Unlock": "Unlock (show Edit/Delete, hide Advancement Mark)"
@@ -1179,6 +1183,7 @@
       "TargetCustomPlaceholder": "Custom dotted key",
       "Mode": "Mode",
       "Value": "Value",
+      "ValueHint": "A number, dice, or a formula. A formula can use @floor (the current Floor), @lvl (the Level), @rank (the Rank of this Skill, Spell, or Damage Effect), and @stats.str.value (a Stat's Unenhanced value: str, dex, con, int, or cha), with math such as floor(@rank / 2).",
       "DamageDiceKind": "Damage Dice Kind",
       "DamageType": "Damage Type Override",
       "ResistanceState": "Resistance State",
@@ -1244,7 +1249,8 @@
       "HandToHandOnly": "With any Hand-to-Hand Attack",
       "HandToHandOnlyHint": "Lands with an Attack whose Skill has the Hand-to-Hand box, homebrew ones included. With Skills named above too, it lands with any of them or any Hand-to-Hand Attack.",
       "OnlyHandToHand": "Only with Hand-to-Hand Attacks",
-      "OnlyWithOrHandToHand": "Only with: {skills} or any Hand-to-Hand Attack",
+      "OnlyWithOrHandToHand": "Only with: {skills}",
+      "AnyHandToHand": "any Hand-to-Hand Attack",
       "AddSkill": "Add a Skill",
       "RemoveSkill": "Remove this Skill",
       "Trigger": {
@@ -1413,14 +1419,14 @@
       "MendButton": "Mend Debuff",
       "MendTitle": "Mend a Debuff",
       "MendConfirm": "Mend",
-      "NoConditions": "{name} has no active Conditions to mend.",
+      "NoConditions": "No active Conditions to mend on {name}.",
       "Mended": "Mended",
       "MendedNotice": "Mended a Debuff on {name}."
     },
     "Heals": {
       "ByRange": "By Range (Self only: Self; else Anyone)",
       "self": "Self only",
-      "others": "Others (not yourself, pets or minions)",
+      "others": "Others (not yourself, pets, or minions)",
       "pets": "Pets and minions",
       "anyone": "Anyone",
       "ChooseRecipient": "{name} is targeted. Cast {spell} on them, or on yourself?",
@@ -1564,7 +1570,7 @@
         "spellbook": "Spellbook",
         "other": "Other single-use item"
       },
-      "PotionHint": "Applies to the one targeted token, or else the user. A Potion counts toward Potion Sickness (more than one every other round in combat); other items don't.",
+      "PotionHint": "Applies to the one targeted token, or else the user. A Potion counts toward Potion Sickness (more than one every other round in combat); other items don't count.",
       "HealSlots": "Heal HB slots",
       "HealFull": "Heal to full",
       "MendLabel": "Mend",
@@ -1605,7 +1611,6 @@
       "SpellName": "Spell",
       "SpellRank": "Rank",
       "SpellUuid": "Spell link (optional UUID)",
-      "Use": "Use",
       "Drink": "Drink",
       "UseYourself": "Use it yourself",
       "GiveTo": "Give to {name}",
@@ -1736,7 +1741,7 @@
       "NoTauntSkill": "You don't have the Taunt Skill.",
       "NotArea": "An Area Attack hits everyone in the area - it can't be Taunted onto one crawler.",
       "NotMob": "Only a Mob's Attack can be Taunted.",
-      "TooLate": "{name}'s Taunt succeeded, but the Attack was settled or changed meanwhile (a target Evaded, blocked or took the damage, or another Taunt took it), so it isn't redirected. The Taunt still stands."
+      "TooLate": "{name}'s Taunt succeeded, but the Attack was settled or changed meanwhile (a target Evaded, blocked, or took the damage, or another Taunt took it), so it isn't redirected. The Taunt still stands."
     },
     "Roll": {
       "Formula": "Formula",
@@ -1766,11 +1771,12 @@
       "NoWeapon": "You need a weapon for {skill} in hand or in your Hotlist to make that Attack: gear whose Weapon Skill is set to {skill}.",
       "NoAttacks": "You have no Attack you can make: equip a weapon or put one in your Hotlist, and set its Weapon Skill on the item.",
       "AttackButton": "Attack!",
-      "AttackButtonHint": "Make an Attack with any Attack Skill you have a weapon for, in hand or in your Hotlist (it's swapped in for free).",
+      "AttackButtonHint": "Make an Attack with any Attack Skill you have a weapon for, in hand or in your Hotlist (it's swapped in for free). A weapon whose Skill you lack is offered too, untrained: Rank 0 with Disadvantage.",
       "AttackTitle": "Attack!",
       "AttackSkill": "Skill",
       "InHand": "{weapon}",
       "FromHotlist": "{weapon} from the Hotlist",
+      "Untrained": "{skill} (untrained, with Disadvantage)",
       "SwapNote": "{weapon} is swapped into your Main Hand from the Hotlist, free as part of the Attack."
     },
     "Dialog": {
@@ -1787,7 +1793,7 @@
       "Modifier": "Modifier",
       "DifficultyPreset": "Difficulty type",
       "DifficultyPresetHelpLabel": "What these mean",
-      "DifficultyPresetHelp": "<p><strong>Unopposed</strong> (p.59): nobody stands in the way - Climbing, Dumpster-Diving, Endurance and most Skills for surviving the dungeon. 10 + 2 x Floor.</p><p><strong>Stat Check</strong> (p.59): a Stat alone, with no Skill Ranks - resisting the environment or a Mob. 10 + Floor.</p><p><strong>Opposed</strong> (p.59): against a Mob, Boss or crawler. 10 + their Stat Mod (or Spell Rank, size class) + Floor.</p><p><strong>Custom</strong> (p.59): the GM may set any Difficulty that makes more sense than the formulas.</p>",
+      "DifficultyPresetHelp": "<p><strong>Unopposed</strong> (p.59): nobody stands in the way - Climbing, Dumpster-Diving, Endurance, and most Skills for surviving the dungeon. 10 + 2 x Floor.</p><p><strong>Stat Check</strong> (p.59): a Stat alone, with no Skill Ranks - resisting the environment or a Mob. 10 + Floor.</p><p><strong>Opposed</strong> (p.59): against a Mob, Boss, or crawler. 10 + their Stat Mod (or Spell Rank, size class) + Floor.</p><p><strong>Custom</strong> (p.59): the GM may set any Difficulty that makes more sense than the formulas.</p>",
       "NoDamageEffect": "None",
       "Preset": {
         "Unopposed": "Unopposed: {value}",
@@ -2108,7 +2114,7 @@
         "Quantity": "Quantity",
         "SkillPlaceholder": "Skill",
         "SpellPlaceholder": "Spell",
-        "DropHint": "Drop items here from the sidebar, a compendium or a sheet to add them.",
+        "DropHint": "Drop items here from the sidebar, a compendium, or a sheet to add them.",
         "AddMagic": "Add Magic Item",
         "Save": "Save",
         "UniqueTimes": "Something Unique ×{times}",
@@ -2215,7 +2221,7 @@
       "Other": "A number (a Spell Rank, a size class...)",
       "LabelNumber": "Opposed by {number}: {value}",
       "Note": "Opposed by {name}'s {stat} ({mod})",
-      "NoteNumber": "Opposed by {mod} (a Spell Rank, a size class or another force)"
+      "NoteNumber": "Opposed by {mod} (a Spell Rank, a size class, or another force)"
     },
     "FloorClock": {
       "Floor": "Floor {floor}",
@@ -2409,7 +2415,7 @@
       "Area": "Area",
       "Splash": "Splash",
       "GroupHitDamage": "To Hit and Damage",
-      "GroupRange": "Range, Area and Cooldown",
+      "GroupRange": "Range, Area, and Cooldown",
       "GroupDebuffs": "On-hit Debuffs",
       "DebuffsHint": "Applied to each defender it lands on when its damage is rolled: not on an Evade, not on a full Immunity, not to a Catcher at Rank 15.",
       "AddDebuff": "Add Debuff",
@@ -2470,7 +2476,7 @@
       },
       "Notice": {
         "surprise": "The crawlers surprised their foes: each crawler gets one free Action before the Mobs act.",
-        "declare": "The GM declares what each Mob is doing: its movement, its Attacks and their targets.",
+        "declare": "The GM declares what each Mob is doing: its movement, its Attacks, and their targets.",
         "react": "Use Interrupts against the declared Attacks: Evade, Taunt, Catcher, Heal, Intervene.",
         "resolve": "The Mobs' Attacks land on everyone who didn't Evade them.",
         "act": "Spend your remaining Actions, in any order."
@@ -2513,7 +2519,7 @@
     },
     "Actions": {
       "NoneLeft": "{name} has no Actions left this round. The GM can add one from the Combat Tracker (right-click).",
-      "NoAttackLeft": "{name} has no Action left that can Attack (a Mob's Move or an AI Favor Action can't). The GM can add one from the Combat Tracker.",
+      "NoAttackLeft": "{name} has no Action left that can Attack (a Mob's Move or an AI Favor Action can't Attack). The GM can add one from the Combat Tracker.",
       "NoFavor": "{name} has no AI Favor to spend.",
       "FavorUsed": "{name} already has this round's AI Favor Action.",
       "FavorButton": "AI Favor: spend 1 for an extra non-Attack Action this round",
@@ -2542,7 +2548,8 @@
         "CommandPet": "Command Pet: {name}",
         "Intervene": "Intervene: {name}",
         "Board": "Board {vehicle}",
-        "Exit": "Get out of {vehicle}"
+        "Exit": "Get out of {vehicle}",
+        "Lost": "Lost to {debuff}"
       },
       "Undo": {
         "Blocked": "That Action can't be undone. The GM can add an Action from the Combat Tracker instead.",
@@ -2552,6 +2559,7 @@
         "GearChanged": "Gear has been moved by a later Action since. Undo that one first.",
         "InterveneFirst": "Someone has Intervened on that Action's card. Their Intervene has to be undone first.",
         "DeclarationOver": "The Declaration Phase is over, so that declared Attack can't be withdrawn.",
+        "Shocked": "Shocked took that Action, so it can't be undone. The GM can add an Action from the Combat Tracker instead.",
         "Learned": "A Spell learned from a Spellbook can't be unlearned. The GM can add an Action from the Combat Tracker instead.",
         "TauntRedirected": "That Taunt pulled an Attack onto its taunter, which can't be taken back. The GM can add an Action from the Combat Tracker instead.",
         "Failed": "Something changed while that Action was being undone, so none of it was taken back and the Action stays spent. Try again, or the GM can add an Action from the Combat Tracker."
@@ -2752,6 +2760,7 @@
       },
       "Shocked": {
         "Label": "Shocked",
+        "Lost": "{name} loses an Action to Shocked.",
         "Effect": "Lose your next Action."
       },
       "SoreAsShit": {
@@ -2820,7 +2829,7 @@
         "fullDay": "a full day's rest (30 hours)"
       },
       "Cures": {
-        "minorInjury": "First Aid (Rank 5), Heal Self or Heal Critter (Rank 5), or a Gold Standard, Supreme or Heal Severe Injury Potion",
+        "minorInjury": "First Aid (Rank 5), Heal Self or Heal Critter (Rank 5), or a Gold Standard, Supreme, or Heal Severe Injury Potion",
         "majorInjury": "First Aid (Rank 15), Heal Self or Heal Critter (Rank 10), or a Supreme or Heal Severe Injury Potion",
         "longTermMinorInjury": "First Aid (Rank 10) or a Heal Severe Injury Potion",
         "longTermMajorInjury": "a Heal Severe Injury Potion"

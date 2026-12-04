@@ -29,6 +29,24 @@
     color: var(--carl-text-muted);
   }
 
+  // A Mob's and a Pet's Defenses spread across the box (a Character's sits
+  // to the left, its Resistances pushed right by an auto margin).
+  .carl-mob-defenses,
+  .carl-pet-defenses {
+    .carl-defenses-row {
+      justify-content: space-between;
+    }
+
+    .carl-resistances-button {
+      margin-left: 0;
+    }
+  }
+
+  // A Pet's has no legend (its Rank sits in it too, abilities-pet.hbs).
+  .carl-pet-defenses {
+    padding-top: 6px;
+  }
+
   .carl-mob-defenses .carl-resistances-button.is-open {
     border-color: var(--carl-accent);
   }

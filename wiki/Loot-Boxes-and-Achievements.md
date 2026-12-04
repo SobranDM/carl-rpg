@@ -4,7 +4,7 @@ Achievements and loot boxes work together. Awarding an achievement can give the 
 
 ## Achievements
 
-The GM makes, edits and awards achievements in the **Achievements** window, opened from the [GM Toolbox](GM-Toolbox).
+The GM makes, edits, and awards achievements in the **Achievements** window, opened from the [GM Toolbox](GM-Toolbox).
 
 ![The Achievements window](images/achievements-window.png)
 
@@ -29,6 +29,7 @@ Award an achievement to a crawler from the Achievements window.
 - The crawler's player gets a **New Achievement!** splash, which stays until they close it, even if they were offline when it was awarded.
 - A world setting can also post it to chat for everyone (off by default).
 - A Character's Details tab lists their achievements.
+- To leave a character who isn't really a crawler (a game guide, say) out of the Achievements window, the GM ticks **Hide from Achievements** on that Character's Details tab. Only the GM sees the box, and the character stays hidden even when offline crawlers are shown.
 
 ![The New Achievement! splash](images/achievement-splash.png)
 
@@ -53,7 +54,7 @@ A box holds what the book describes: one headline item, a consumable or two, and
 
 A box's theme comes from its name: "Bronze Goblin Box" is a Goblin box. For an achievement's box, that's the name in its Reward field.
 
-Themes with their own tables so far: Goblin, Pet, Crafter's, Mechanic's, Survivor's, Lucky Bastard and Weapon.
+Themes with their own tables so far: Goblin, Pet, Crafter's, Mechanic's, Survivor's, Lucky Bastard, and Weapon.
 
 - A Goblin box gives explosives and things to go with them. A Pet box gives pet supplies, and so on.
 - Any other theme, or no theme, uses the normal tables for its tier.
@@ -65,7 +66,7 @@ Themes with their own tables so far: Goblin, Pet, Crafter's, Mechanic's, Survivo
 The GM can decide what's in a box before it's opened, or leave it to be rolled when it's opened.
 
 - Prepare a crawler's box from its sheet, or by right-clicking the trophy from the Achievements window, before or after the achievement is awarded, provided the box hasn't yet been opened.
-- The **Loot Forge** is where you set the gold, quantities, and each magic item's name, slot, bonuses, image and description. A weapon also takes Two-Handed, Armor-Piercing and on-hit Debuffs.
+- The **Loot Forge** is where you set the gold, quantities, and each magic item's name, slot, bonuses, image, and description. A weapon also takes Two-Handed, Armor-Piercing, and on-hit Debuffs.
 - Closing the Forge saves your changes, the same as **Save**. If you didn't change anything, closing it leaves the box as it was.
 - **Roll When Opened** throws away what you prepared, so it's rolled instead. It asks first.
 
@@ -75,7 +76,7 @@ The GM can decide what's in a box before it's opened, or leave it to be rolled w
 
 The GM starts a session with **Open Loot** in the Toolbox. Everyone watches, one crawler at a time.
 
-- Each box shakes, glows and shows what you won. All of the loot goes straight onto the sheet.
+- Each box shakes, glows, and shows what you won. All of the loot goes straight onto the sheet.
 - Only that crawler's player or the GM can move on to the next box.
 - The GM can skip a player to avoid holding things up, in case a player stepped away.
 
@@ -89,7 +90,7 @@ Make one in the Actors sidebar as a **Treasure Chest**, then drag it onto the ma
 
 ### Filling a Chest (GM)
 
-- Set its **Tier**, **Theme** and **Size**. Size is how many boxes' worth it holds.
+- Set its **Tier**, **Theme**, and **Size**. Size is how many boxes' worth it holds.
 - **Prepare Contents** rolls it in the Loot Forge, ready to change before you save.
 - Magic items come out finished, aimed at your party: a Skill bonus goes to a Skill someone in the party has, and a percentage Stat is worked out from the party's average.
 - You can change any of it in the Forge, or drop items onto the chest to add them.
@@ -108,14 +109,14 @@ Make one in the Actors sidebar as a **Treasure Chest**, then drag it onto the ma
 You can change what boxes hold by making your own copy of a box table, with exactly the same name. The system uses yours instead of its own. The easiest way is to import the system's table from the **Roll Tables** compendium and edit your copy.
 
 - **Your copy can live** in your world or in a world compendium. If both have one, the one in your world wins. If several world compendiums have one, the first compendium the world lists wins. This is decided by Foundry in the order they were made, not the sidebar's order, so try to avoid this.
-- Each box draws from up to three tables: **Mundane** (Bronze only), **Weak Magic** (Bronze only, about a third of the time instead of the mundane item) and **Consumables** (every tier).
+- Each box draws from up to three tables: **Mundane** (Bronze only), **Weak Magic** (Bronze only, about a third of the time instead of the mundane item), and **Consumables** (every tier).
 
 ### The Tables
 
 The system ships these:
 
-- **For every box of a tier:** `Bronze Box: Mundane`, `Bronze Box: Weak Magic`, and `<Tier> Box: Consumables` for Bronze, Silver, Gold, Platinum, Legendary and Celestial.
-- **For themed boxes:** `Goblin Box`, `Pet Box`, `Crafter's Box`, `Mechanic's Box`, `Survivor's Box` and `Lucky Bastard Box`, each with a `: Mundane` and a `: Consumables` table, plus `Weapon Box: Mundane`.
+- **For every box of a tier:** `Bronze Box: Mundane`, `Bronze Box: Weak Magic`, and `<Tier> Box: Consumables` for Bronze, Silver, Gold, Platinum, Legendary, and Celestial.
+- **For themed boxes:** `Goblin Box`, `Pet Box`, `Crafter's Box`, `Mechanic's Box`, `Survivor's Box`, and `Lucky Bastard Box`, each with a `: Mundane` and a `: Consumables` table, plus `Weapon Box: Mundane`.
 
 ### Which Table a Box Uses
 
@@ -135,12 +136,12 @@ Good to know:
 
 ### Table Rows
 
-- **A text row** becomes a simple item with that name. "Torch ×10" gives 10 Torches, and the row's description becomes the item's.
+- **A text row** becomes a simple item with that name. "Torch ×10" gives 10 Torches, and the row's description becomes the item's description.
 - **A row linked to an item** (from the Gear or Consumables compendium, or your own) gives a copy of that item. Use this for anything with stats, like weapons.
 
 ### Magic Item Tables
 
-The magic item tables are the book's own. A copy in your world replaces them, but a copy in a world compendium doesn't.
+The magic item tables are the book's own. A copy in your world replaces them, but a copy in a world compendium doesn't replace them.
 
 - `Item Type`
 - `Enchanted Accessory (Jewel, Belt, Patch, Tattoo, etc.)`

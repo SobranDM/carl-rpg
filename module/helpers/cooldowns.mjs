@@ -35,6 +35,7 @@ import { showCarlDialog, cancelButton } from "../apps/carl-dialog.mjs";
 import { noteUndo } from "./actions.mjs";
 import { ownedRank } from "./modifiers.mjs";
 import { esc } from "./html.mjs";
+import { formatList } from "./lists.mjs";
 import { fightOf } from "./fights.mjs";
 
 const SCOPE = "carl-rpg";
@@ -397,7 +398,7 @@ export function whisperReadyCooldowns(actor, names) {
     .map((u) => u.id);
   const content = game.i18n.format("CARLRPG.Cooldown.Ready", {
     name: esc(actor.name),
-    items: names.map(esc).join(", "),
+    items: formatList(names.map(esc)),
   });
   return ChatMessage.create({
     content: `<p class="carl-cooldown-ready"><i class="fas fa-hourglass-end"></i> ${content}</p>`,

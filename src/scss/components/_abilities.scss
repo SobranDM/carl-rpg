@@ -13,6 +13,13 @@
     // first Stat drop by this much to line up with them.
     --carl-legend-border-offset: calc((var(--font-size-14) * 1.25 - 2px) / 2);
 
+    // The browser's own 2px side margin on a fieldset set the Defenses,
+    // Hotlist, and Level Grind boxes in from the Attack! button and the
+    // sheet's edges; flush, the margins match on both sides.
+    fieldset {
+      margin-inline: 0;
+    }
+
     // Stats take up very little space - a narrow fixed-width column beside
     // the Skills/Spells drawers, reflowing to stacked-above under a narrow
     // sheet width where there's no room for both side by side.
@@ -23,6 +30,14 @@
 
   .carl-stats-rest {
     display: contents;
+  }
+
+  // Core keeps a scrollbar's width free on every .scrollable, even when
+  // nothing scrolls, so the Defenses and Hotlist stopped short of the right
+  // edge and the right margin was wider than the left (as the Inventory
+  // tab, _crawler-pages.scss).
+  .tab.scrollable[data-tab="abilities"] {
+    scrollbar-gutter: auto;
   }
 
   // A Character's Combat tab (it has the Attack! button), side by side: a
@@ -141,6 +156,19 @@
     text-align: center;
   }
 
+  // A crawler's "20 / 10": the Unenhanced value after the Enhanced one
+  // (stats-column.hbs, p.57). Its row sizes to the text, so three digits fit.
+  .carl-stat-row:has(.carl-stat-unenhanced) {
+    grid-template-columns: auto auto;
+    justify-content: space-around;
+  }
+
+  .carl-stat-unenhanced {
+    font-weight: 400;
+    color: var(--carl-text-muted);
+    white-space: nowrap;
+  }
+
   .carl-stat-mod {
     text-align: center;
     font-weight: bold;
@@ -195,12 +223,6 @@
     input {
       text-align: center;
     }
-  }
-
-  .carl-evade-link {
-    margin-bottom: 2px;
-    font-weight: 700;
-    color: var(--carl-text);
   }
 
   // A Character's Attack! button, top of the Stats column: pick an Attack
@@ -298,6 +320,13 @@
       text-align: center;
     }
 
+    // A crawler's Move and Step: the total, read-only (abilities.hbs). The
+    // label's tooltip names the sources; a disabled input would swallow
+    // the hover.
+    input:disabled {
+      pointer-events: none;
+    }
+
     // Move ("20+S") and Actions ("auto", with its spinner): room for the
     // placeholder.
     .carl-defense-wide {
@@ -336,9 +365,32 @@
   }
 
   .carl-resistances-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 10px;
     font-weight: 400;
     color: var(--carl-text-muted);
+  }
+
+  // More than one kind: an icon and a count each (actor-sheet.mjs
+  // resistanceSummary), coloured as in the Resistances dialog.
+  .carl-resist-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+
+    i {
+      font-size: 9px;
+    }
+
+    &.carl-resist-immune i {
+      color: var(--carl-gold);
+    }
+
+    &.carl-resist-vulnerable i {
+      color: var(--carl-hazard);
+    }
   }
 
   // The read-only Resistances dialog (dialog/resistances.hbs).
