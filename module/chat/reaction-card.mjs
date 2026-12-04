@@ -33,6 +33,7 @@
  */
 import CarlDice, { extractNaturalD20 } from "../dice/dice.mjs";
 import { createCardMessage } from "./chat-card.mjs";
+import { tauntSkillFor } from "./taunt-card.mjs";
 import {
   checkDetail,
   checkNotes,
@@ -51,7 +52,7 @@ import { aiRerollAllowed, rerollFormula, spendAiFavor } from "../helpers/ai-favo
 import { askGM, registerAskHandler, tellUser } from "../helpers/chat-socket.mjs";
 import { queueForCard } from "../helpers/actor-queue.mjs";
 import { mobAttackRow } from "../helpers/attack-targets.mjs";
-import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { ownedSkill } from "../helpers/modifiers.mjs";
 import { currentPhase } from "../helpers/combat-phases.mjs";
 import { declaredAttacks } from "../helpers/declarations.mjs";
@@ -73,6 +74,7 @@ import {
   rollBlockAgain,
   rollShieldBash,
   shieldBlocker,
+  blockSkillFor,
 } from "../helpers/shield-block.mjs";
 import {
   applyAiReroll,
@@ -983,10 +985,13 @@ async function pickReactor(list, title) {
 /*  What this viewer can do                     */
 /* -------------------------------------------- */
 
-/** This viewer's crawlers who could Taunt now. */
+/**
+ * This viewer's crawlers who could Taunt now: any crawler, untrained or not
+ * (taunt-card.mjs tauntSkillFor); a Pet only with its Taunt.
+ */
 function taunters(state) {
   return reactors(state).filter(
-    (r) => skillOf(r.actor, "Taunt") && tauntableMobs(state, r.uuid).length,
+    (r) => (isCrawler(r.actor) || skillOf(r.actor, "Taunt")) && tauntableMobs(state, r.uuid).length,
   );
 }
 
@@ -1025,7 +1030,9 @@ async function onTaunt(message, state) {
   const list = taunters(state);
   const taunter = await pickReactor(list, game.i18n.localize("CARLRPG.Reaction.Op.taunt"));
   if (!taunter || !canAct(taunter.actor, "other")) return;
-  const { item, rank } = skillOf(taunter.actor, "Taunt");
+  const taunt = await tauntSkillFor(taunter.actor);
+  if (!taunt) return;
+  const { item, rank } = taunt;
   // "Enemies within 30 feet of you" - 60 at Rank 10 (p.200). Measured now,
   // taunter to Mob; one out of range is marked and asked about, not refused.
   const range = tauntRange(rank);
@@ -1091,6 +1098,9 @@ export async function rollTaunt(
         opponent: mob,
         post: false,
         skipDialog,
+        // Marked like any Skill Check (p.169); an untrained stand-in is
+        // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+        markUse: true,
       }),
   );
   if (!result) return null;
@@ -1239,15 +1249,20 @@ async function onBlock(message, state, uuid) {
   // The to-hit already carries the Mob's own Debuff rows (mobAttackRow), so
   // no opponent here. Its Debuffs used up, mark and cooldown come back if
   // its Action is undone (rollForOp).
+  // Their own Shield Block, or an untrained one (shield-block.mjs blockSkillFor).
+  const skill = await blockSkillFor(who.actor, who.blocker);
   const { result, undo } = await rollForOp(
     who.actor,
     game.i18n.localize("CARLRPG.ShieldBlock.Name"),
     () =>
-      CarlDice.rollOpposedSkillCheck(who.actor, who.blocker.skill, {
+      CarlDice.rollOpposedSkillCheck(who.actor, skill, {
         difficulty: first.row.difficulty,
         post: false,
         // Its Modifier reaches every Check after it (rollBlockAgain keeps it).
         combat: true,
+        // Marked like any Skill Check (p.169); an untrained stand-in is
+        // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+        markUse: true,
       }),
   );
   if (!result) return;

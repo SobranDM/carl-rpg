@@ -28,8 +28,9 @@ import { createRollMessage } from "./chat-card.mjs";
 import { askGM, registerAskHandler } from "../helpers/chat-socket.mjs";
 import { noteUndo, takeAction } from "../helpers/actions.mjs";
 import { activeRows, mobAttackRow, nextRowId } from "../helpers/attack-targets.mjs";
-import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { ownedSkill } from "../helpers/modifiers.mjs";
+import { skillOrUntrainedCopy } from "../helpers/race-class-grants.mjs";
 import { queueForCard } from "../helpers/actor-queue.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
 
@@ -50,6 +51,26 @@ const LOCK_FLAGS = ["damageApplied", "targetEffectsApplied", "evadeRolled"];
 export async function buildTauntLinkFooter() {
   const { renderTemplate } = foundry.applications.handlebars;
   return renderTemplate(FOOTER_TEMPLATE, {});
+}
+
+/**
+ * The Taunt Skill an actor rolls, and its live Rank: their own, or - for a
+ * crawler without it - an untrained Rank 0 stand-in, rolled with
+ * Disadvantage (p.58: Taunt isn't Passive, so it can be attempted
+ * untrained; ruled 2026-12-04). Rolled with markUse, the stand-in is gained
+ * on the Tutorial Floors (CarlDice.learnByUse). A Pet without Taunt can't:
+ * a Pet's Taunt is its Guard role's special ability (helpers/pets.mjs).
+ * @param {Actor} actor
+ * @returns {Promise<{item: Item, rank: number}|null>}
+ */
+export async function tauntSkillFor(actor) {
+  const owned = ownedSkill(actor, "Taunt");
+  if (owned) return owned;
+  if (!isCrawler(actor)) return null;
+  const { skill } = await skillOrUntrainedCopy(actor, "Taunt", {
+    system: { governingStat: "cha", opposedStat: "int" },
+  });
+  return { item: skill, rank: 0 };
 }
 
 export function isCardLocked(message) {
@@ -183,10 +204,8 @@ export async function tauntAttack(message, { taunter = null, skipDialog = false 
     return null;
   }
 
-  // Matched by slug (modifiers.mjs ownedSkill: any case or punctuation),
-  // the convention every by-name Skill lookup uses - Taunt is a specific
-  // named Skill, not a generic mechanic every actor has access to.
-  const tauntItem = ownedSkill(resolved.actor, "Taunt")?.item;
+  // Their own Taunt Skill, or an untrained one (tauntSkillFor).
+  const tauntItem = (await tauntSkillFor(resolved.actor))?.item;
   if (!tauntItem) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Taunt.NoTauntSkill"));
     return null;
@@ -210,6 +229,9 @@ export async function tauntAttack(message, { taunter = null, skipDialog = false 
         opponent: attackerActor,
         skipDialog,
         post: false,
+        // Marked like any Skill Check (p.169); an untrained stand-in is
+        // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+        markUse: true,
       });
       if (!rollData) return null; // Dialog cancelled - nothing to record, no Action spent.
       const { roll, breakdown, degree, debuffNote } = rollData;

@@ -62,6 +62,7 @@ import {
   damageShield,
   rollShieldBash,
   shieldBlocker,
+  blockSkillFor,
   shieldLossFor,
 } from "../helpers/shield-block.mjs";
 import {
@@ -780,11 +781,16 @@ export async function blockRow(message, rowId, { skipDialog = false } = {}) {
         if (!pays) ctx.free();
         else if (!ctx.require()) return null;
         const difficulty = rowEvadeDifficulty(row, flags);
-        const result = await CarlDice.rollOpposedSkillCheck(target.actor, blocker.skill, {
+        // Their own Shield Block, or an untrained one (shield-block.mjs blockSkillFor).
+        const skill = await blockSkillFor(target.actor, blocker);
+        const result = await CarlDice.rollOpposedSkillCheck(target.actor, skill, {
           difficulty,
           skipDialog,
           post: false,
           combat: true,
+          // Marked like any Skill Check (p.169); an untrained stand-in is
+          // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
+          markUse: true,
         });
         if (!result) return null;
         markLocal(message, row.id, { blocked: true });

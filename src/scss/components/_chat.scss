@@ -170,6 +170,13 @@
     font-size: 12px;
   }
 
+  // Foundry gives chat headings its own dark header color, which vanishes
+  // on the card's dark background: an awarded achievement's name, and any
+  // heading in an enriched description.
+  :is(h1, h2, h3, h4, h5, h6) {
+    color: var(--carl-text);
+  }
+
   .carl-chat-footer {
     margin-top: 4px;
     font-size: 11px;

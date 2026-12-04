@@ -1,5 +1,5 @@
 import { createCardMessage } from "../chat/chat-card.mjs";
-import { copyData, overridableTable, systemTable } from "./packs.mjs";
+import { copyData, overridableTable } from "./packs.mjs";
 import { currentFloor } from "./floor.mjs";
 import { esc } from "./html.mjs";
 import { changeEntry } from "../pdf-import/shared.mjs";
@@ -27,20 +27,21 @@ const WEAPON_EFFECTS_TABLE_NAME = "Enchanted Mundane Item or Weapon";
  *  - {kind: "text", name, img, quantity, description}: a table row naming
  *    no item - a simple item of that name, its description the row's;
  *  - {kind: "magic", ...}: a magic item draft (generateMagicDraft).
- * Turned into Item data by lootItemData. Tables are read by name, the
- * world's own copy first, so a GM's edits win. The box tables (what a box
- * holds besides its magic item - our own call, not the book's) are also
- * looked for in the world's compendiums before the system's (boxTable).
+ * Turned into Item data by lootItemData. Tables are read by name: the
+ * world's own copy first, then the world's compendiums, then the system's
+ * (packs.mjs overridableTable), so a GM's edits win.
  */
 
 /**
- * A loot Roll Table by name: the world's own copy (a GM's edits) first, else
- * the system's.
+ * A loot Roll Table by name (Random Spells, the magic item's Tables 38-42):
+ * the world's own copy first, then the world's compendiums, then the
+ * system's (packs.mjs overridableTable; ruled 2026-12-04, as for the box
+ * tables and character creation's).
  * @param {string} name
  * @returns {Promise<RollTable|null>}
  */
 export function lootTable(name) {
-  return systemTable(name, { world: true });
+  return overridableTable(name);
 }
 
 /**
@@ -50,8 +51,7 @@ export function lootTable(name) {
  * then the system's (ruled 2026-11-20). What a box holds besides its magic
  * item is our own call, not the book's, so a GM who imports one of these
  * tables into the world or a compendium of their own and changes it gets
- * theirs. The magic item's tables (Tables 38-42, the book's own) are read
- * by lootTable.
+ * theirs. The same lookup as lootTable.
  * @param {string} name
  * @returns {Promise<RollTable|null>}
  */

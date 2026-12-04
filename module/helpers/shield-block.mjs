@@ -13,7 +13,8 @@
  * +1d6 Shield Bash damage, and the halved damage is further reduced by the
  * STR Mod.
  *
- * The rules in one place: who can block (the Skill and a Shield in hand),
+ * The rules in one place: who can block (a Shield in hand, and the Skill -
+ * or untrained, for a crawler: shieldBlocker),
  * against what (physical, not Area - magical too from Rank 5), one Action
  * for every Attack it can block (BLOCK_TAG), what a
  * block does to the damage (damage-pipeline.mjs blockedDamage) and to the
@@ -26,12 +27,9 @@
 import CarlDice, { extractNaturalD20 } from "../dice/dice.mjs";
 import { rerollFormula } from "./ai-favor.mjs";
 import { isInHand, isShield } from "./gear.mjs";
-import {
-  buildItemSkillEntry,
-  effectiveRank,
-  shieldDrState,
-  slugifySkillName,
-} from "./modifiers.mjs";
+import { isCrawler } from "./actor-kinds.mjs";
+import { buildItemSkillEntry, effectiveRank, ownedSkill, shieldDrState } from "./modifiers.mjs";
+import { skillOrUntrainedCopy } from "./race-class-grants.mjs";
 import { passiveContext } from "./actions.mjs";
 
 /** The Skill's name, as the compendium has it. */
@@ -57,8 +55,9 @@ const SHIELD_LOSS = Object.freeze({ majorFail: 1, criticalFail: 2 });
  * @returns {Item|null}
  */
 export function shieldBlockSkill(actor) {
-  const slug = slugifySkillName(SHIELD_BLOCK);
-  return actor?.items?.find((i) => i.type === "skill" && slugifySkillName(i.name) === slug) ?? null;
+  // The one the sheet counts, as every by-name Skill lookup finds it
+  // (modifiers.mjs ownedSkill: any case or punctuation).
+  return ownedSkill(actor, SHIELD_BLOCK)?.item ?? null;
 }
 
 /**
@@ -85,14 +84,36 @@ export function wieldedShield(actor) {
 }
 
 /**
- * Who can Shield Block at all: owns the Skill and wields a Shield.
+ * Who can Shield Block at all: wields a Shield, and owns the Skill - or is a
+ * crawler without it, who blocks untrained at Rank 0, with Disadvantage
+ * (p.58: Shield Block isn't Passive; ruled 2026-12-04). `skill` is null
+ * then: blockSkillFor makes the stand-in to roll. A Pet needs the Skill.
  * @param {Actor|null} actor
- * @returns {{skill: Item, rank: number, shield: Item}|null}
+ * @returns {{skill: Item|null, rank: number, shield: Item}|null}
  */
 export function shieldBlocker(actor) {
+  const shield = wieldedShield(actor);
+  if (!shield) return null;
   const skill = shieldBlockSkill(actor);
-  const shield = skill ? wieldedShield(actor) : null;
-  return skill && shield ? { skill, rank: shieldBlockRank(actor), shield } : null;
+  if (skill) return { skill, rank: shieldBlockRank(actor), shield };
+  return isCrawler(actor) ? { skill: null, rank: 0, shield } : null;
+}
+
+/**
+ * The Skill a block is rolled with: the blocker's own, or an untrained Rank 0
+ * stand-in (STR), which is gained on the Tutorial Floors when the Check is
+ * marked (CarlDice.learnByUse).
+ * @param {Actor} actor
+ * @param {{skill: Item|null}} blocker  shieldBlocker's.
+ * @returns {Promise<Item>}
+ */
+export async function blockSkillFor(actor, blocker) {
+  if (blocker.skill) return blocker.skill;
+  const { skill } = await skillOrUntrainedCopy(actor, SHIELD_BLOCK, {
+    img: "icons/svg/shield.svg",
+    system: { governingStat: "str" },
+  });
+  return skill;
 }
 
 /**
