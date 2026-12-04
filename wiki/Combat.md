@@ -10,15 +10,15 @@ You can turn phased combat off in the system's settings. Combat then uses Foundr
 
 Each round goes through these phases, in order. The tracker shows which one you're in, and the GM's button moves to the next.
 
-1. **Surprise Round** (optional): if the crawlers surprised their foes, each crawler gets one free Action before the Mobs act.
-2. **Mob Action Declaration:** the GM declares what each Mob is doing: its movement, its Attacks, and their targets.
-3. **Crawler Reaction Phase:** crawlers answer the declared Attacks: Evade, Taunt, Shield Block, Catcher, Heal, or Intervene.
-4. **Mob Attack Resolution:** the Mobs' Attacks land on everyone who didn't avoid them.
-5. **Crawler Action Phase:** crawlers spend their remaining Actions, in any order.
+1. **Surprise Round** (optional): If the crawlers surprised their foes, each crawler gets one free Action before the Mobs act.
+2. **Mob Action Declaration:** The GM declares what each Mob is doing: its movement, its Attacks, and their targets.
+3. **Crawler Reaction Phase:** Crawlers answer the declared Attacks: Evade, Taunt, Shield Block, Catcher, Heal, or Intervene.
+4. **Mob Attack Resolution:** The Mobs' Attacks hit everyone that didn't successfully avoid them. Damage is rolled and applied.
+5. **Crawler Action Phase:** Crawlers spend their remaining Actions, in any order.
 
 ## Actions
 
-Each combatant's Actions show as bubbles in the Combat Tracker. They're spent automatically when you do something that costs one.
+Each combatant's Actions show as bubbles in the Combat Tracker. They're spent automatically when taking an appropriate action.
 
 - Click a spent bubble to undo what it did.
 - The GM can adjust anyone's Actions from the tracker's right-click menu.
@@ -30,16 +30,17 @@ During Declaration, selecting a Mob's token opens the **Declare Attacks** panel 
 
 ![The Declare Attacks panel](images/declare-panel.png)
 
-1. Select the Mob.
+1. Select the Mob or Mobs.
 2. Target the crawlers it's attacking (the `T` key, or double-right-click).
 3. Click one of its Attacks. It's declared against your targets right away, with no modifiers.
+    - When multiple mobs are selected, all of their attacks will be shown, allowing the GM to quickly allocate groups of mobs to a single crawler.
 
 Good to know:
 
-- The sliders button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
-- **Area Attacks always open the dialog,** so you can pick which crawlers only take Splash damage.
-- Declared Attacks are listed under the Mob. The X withdraws one.
-- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it, for stat blocks that say so. It starts at the Attack's setting and can be changed in the dialog. Crawlers see it as a ticked row in their Evade dialog; unticking it there unticks it for all their Evades that round.
+- The button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
+- **Area Attacks always open the dialog,** allowing you to pick which crawlers take full or Splash damage.
+- Declared Attacks are listed under the Mob. The X removes that attack so that you can reallocate it.
+- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it. Crawlers see it as a checkbox in their Evade dialog; unticking it removes it for all their Evades that round.
 
 ### Building Mobs
 
@@ -55,10 +56,10 @@ When the Reaction phase starts, every crawler's incoming Attacks show up togethe
 
 ![The Reaction card](images/reaction-card.png)
 
-- **Evade:** one Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog.
-- **Shield Block** (p.198): works the same way, one Action for every Attack you can block.
-- **Taunt:** pull a Mob's Attack onto yourself.
-- **Intervene** (p.82): another crawler adds +1d6 to someone's roll with one click.
+- **Evade:** One Evade Action covers every Attack aimed at a you that round. You make a separate Check against each one, from a single dialog.
+- **Shield Block** (p.198): As Evade, one Action for every Attack you can block.
+- **Taunt:** Pull a Mob's Attack onto yourself.
+- **Intervene** (p.82): Another crawler adds +1d6 to someone's roll with one click.
 
 Once a crawler reacts, their section of the card shows each Attack's result: whether it hit or was evaded, and its Degree. The card counts how many Attacks are settled. When everyone's done, the GM clicks **Lock Results** to end the Reaction phase.
 
@@ -89,7 +90,7 @@ A crawler's or Pet's Attack takes size into account (p.85). The roll dialog show
 - **A target 4+ sizes larger:** Advantage.
 - **A target 4+ sizes smaller:** Disadvantage, but a Melee hit adds the attacker's size to the damage.
 - **Melee** means a range of 10ft or less, so reach weapons count. An area, like a 10ft Cone, doesn't count.
-- **Several targets:** size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
+- **Several targets:** Size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
 
 ## The Roll Dialog in Combat
 
@@ -121,7 +122,7 @@ Damage goes through DR, Resistances, Vulnerabilities, and Immunities, then comes
 
 A failed Evade in a fight gives its Injury when combat ends (p.80): a Minor Injury for failing by 10 or more, a Major Injury for a Natural 1.
 
-- A second Injury of the same kind becomes a Long-Term one.
+- A second Injury of the same kind becomes Long-Term.
 - A chat card lists each crawler's Injuries, what they do, and how to heal them.
 - Outside a fight, the Attack card has a button to add the Injury instead.
 

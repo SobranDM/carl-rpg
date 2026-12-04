@@ -23,14 +23,14 @@ https://github.com/SobranDM/carl-rpg/releases/latest/download/system.json
 
 These are in **Game Settings → Configure Settings → Dungeon Crawler Carl RPG**.
 
-- **Phased combat:** runs fights against Mobs in the book's phases (Declaration, Reaction, Resolution, Crawler Actions). On by default.
+- **Phased combat:** Runs fights against Mobs in phases (Declaration, Reaction, Resolution, Crawler Actions). On by default.
   - Turn it off to use Foundry's normal turns instead. Mob Attacks then resolve as soon as they're rolled.
   - Fights between crawlers always use initiative either way.
-- **Character creation: Stats:** the Standard Array (2, 3, 4, 5, 6), rolling (1d6 in order, rerolling 1s), or let players pick.
-- **Character creation: backgrounds:** choosing, rolling, or either.
-- **Character creation: animal crawlers:** whether players can make an animal crawler.
-- **Post achievements to chat:** off by default, so only the crawler's player sees the achievement splash.
-- **Show AI Text on Hover:** shows a Mob's AI Text beside its token, and an AI Tooltip pin's text beside the pin, when anyone hovers over it.
+- **Character Creation: Stats:** The Standard Array (2, 3, 4, 5, 6), rolling (1d6 in order, rerolling 1s), or let players pick which method to use.
+- **Character Creation: Backgrounds:** Allow players to choose backgrounds, roll backgrounds, or select either as per their own preference.
+- **Character Creation: Animal Crawlers:** Whether players are allowed to make an animal crawler.
+- **Post achievements to chat:** Post achievements to chat for everyone to read. Off by default.
+- **Show AI Text on Hover:** Shows a Mob's AI Text beside its token, and an AI Tooltip pin's text beside the pin, when anyone hovers over it. On by default.
 
 Each player also has their own settings to mute the achievement, Level-up, and loot box sounds.
 
@@ -43,8 +43,7 @@ Each player also has their own settings to mute the achievement, Level-up, and l
 - **The compendiums** (Skills and Spells, Classes and Races, Gear, Consumables, Roll Tables) are in the Compendium sidebar.
 - **Import Rulebook PDF** is in the system's settings, and also in the Items sidebar (GM only).
 - **Import CrawlerForge** is a button in the Actors sidebar.
-- **Inventory folders:** the folder button in the Inventory's header makes a folder. Drag items onto a folder to file them.
-- **AI Tooltips** are map pins made with the robot tool in the Journal Notes controls. See below.
+- **AI Tooltips** are map pins made with the robot tool in the Journal Notes controls or by designating an entire journal AI Text. See below.
 
 ## AI Tooltips on the Map
 

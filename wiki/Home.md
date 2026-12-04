@@ -2,7 +2,7 @@ Welcome to the carl-rpg wiki!
 
 This is an unofficial Foundry VTT system for the _Dungeon Crawler Carl_ tabletop RPG. It's a fan project, not affiliated with or endorsed by Matt Dinniman or Renegade Game Studios.
 
-The system doesn't ship any rulebook text or art. If you own the PDFs, you can import them into your world. See [Importing](Importing).
+The system doesn't ship any rulebook art, maps, or mobs. If you own the PDFs, you can import them into your world. See [Importing](Importing).
 
 ## Where to Start
 
