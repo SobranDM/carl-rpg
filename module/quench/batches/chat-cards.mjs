@@ -5,6 +5,7 @@ import {
   canActTaunt,
   tauntAttack,
   tauntRedirectNow,
+  tauntSkillFor,
 } from "../../chat/taunt-card.mjs";
 import { applyDamageToActor, canApplyDamage, onApplyDamage } from "../../chat/damage-card.mjs";
 import { canApplyTargetEffects, onApplyTargetEffects } from "../../chat/target-effects-card.mjs";
@@ -21,6 +22,7 @@ import {
   createTestCharacter,
   createTestItem,
   createTestMob,
+  createTestPet,
   deleteTestActor,
   PIN_D20_MID,
   pressDialog,
@@ -603,6 +605,47 @@ export default function register(quench) {
             await deleteTestActor(pip);
           }
         });
+
+        it("untrained (ruled 2026-12-04): a crawler without Taunt rolls a Rank 0 stand-in; a Pet without it can't", async function () {
+          const pet = await createTestPet("taunt-pet");
+          try {
+            const own = await tauntSkillFor(chase);
+            assert.equal(own?.item.parent, chase, "an owned Taunt is used as it is");
+            assert.equal(own.rank, 10);
+            const untrained = await tauntSkillFor(wren);
+            assert.exists(untrained, "a crawler without it can still Taunt");
+            assert.equal(untrained.rank, 0);
+            assert.notExists(wren.items.get(untrained.item.id), "a stand-in, not on the sheet");
+            assert.equal(untrained.item.system.opposedStat || "int", "int", "INT-Opposed");
+            assert.isNull(await tauntSkillFor(pet), "a Pet's Taunt is its special ability");
+          } finally {
+            await deleteTestActor(pet);
+          }
+        });
+
+        for (const floor of [1, 3]) {
+          it(`untrained from the Attack card: the Taunt is made, and gained (Rank 0, marked) on the Tutorial Floors only (Floor ${floor})`, async function () {
+            const pip = await createTestCharacter(`taunt-untrained-${floor}`);
+            try {
+              const result = await withSetting("currentFloor", floor, () =>
+                withPinnedDice(PIN_D20_MID, () =>
+                  tauntAttack(card, { taunter: { actor: pip, token: null }, skipDialog: true }),
+                ),
+              );
+              assert.oneOf(result, ["redirected", "failed"], "rolled, not refused");
+              const taunt = pip.items.find((i) => i.type === "skill" && i.name === "Taunt");
+              if (floor < 3) {
+                assert.exists(taunt, "a Tutorial Floor: Taunt is gained");
+                assert.equal(taunt.system.rank, 0);
+                assert.isTrue(taunt.system.marked, "marked for its Advancement Check");
+              } else {
+                assert.notExists(taunt, "Floor 3 and below: not gained");
+              }
+            } finally {
+              await deleteTestActor(pip);
+            }
+          });
+        }
       });
 
       describe("Degree tags on the status rows (2026-11-27)", function () {

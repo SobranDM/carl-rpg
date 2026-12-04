@@ -346,12 +346,11 @@ export default function register(quench) {
           assert.equal(table.pack, "carl-rpg.roll-tables");
         });
 
-        it("the magic item's tables (the book's) aren't looked for in world compendiums", async function () {
+        it("the magic item's tables are looked for in world compendiums too (ruled 2026-12-04)", async function () {
           const name = "Item Type";
-          // The GM's own copy in the world would win; one in a world compendium already
-          // would make boxTable's check below meaningless.
+          // The GM's own copy in the world, or one in a world compendium already, would win.
           if (game.tables.getName(name)) this.skip();
-          if ((await boxTable(name))?.pack !== "carl-rpg.roll-tables") this.skip();
+          if ((await lootTable(name))?.pack !== "carl-rpg.roll-tables") this.skip();
           const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
             type: "RollTable",
             label: "Quench Magic Tables",
@@ -366,14 +365,9 @@ export default function register(quench) {
               },
               { pack: pack.collection },
             );
-            assert.equal(
-              (await boxTable(name))?.pack,
-              pack.collection,
-              "test setup: a box table lookup would find the compendium copy",
-            );
             const table = await lootTable(name);
             assert.exists(table);
-            assert.equal(table.pack, "carl-rpg.roll-tables", "the system's, not the compendium's");
+            assert.equal(table.pack, pack.collection, "the compendium's, not the system's");
           } finally {
             await pack.deleteCompendium();
           }
