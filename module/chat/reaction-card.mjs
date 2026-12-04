@@ -330,7 +330,10 @@ registerAskHandler(OP, async ({ cardId, op, data } = {}, user) => ({
  */
 async function sendRolledOp(message, op, data, undo) {
   const ok = await sendOp(message, op, { ...data, undo });
-  if (ok === false && undo.length) await undoHandlers.rollback?.(undo);
+  // Refused, or no GM online to apply it: taken back. Timed out with a GM
+  // online, it may still be applied late (with these records), so it stays.
+  const unapplied = ok === false || (ok === null && !game.users.activeGM);
+  if (unapplied && undo.length) await undoHandlers.rollback?.(undo);
   return ok;
 }
 
@@ -760,8 +763,8 @@ async function opCatch(state, { byUuid, byName, hitId }, owns) {
  * Check (rolled on the blocker's client) against each Attack on them they
  * can block at their Rank - recomputed here; a Check for anything else is
  * ignored. Refused when none of them can still be blocked, or the blocker
- * no longer has the Skill and an unbroken Shield in hand (helpers/
- * shield-block.mjs). As with Evade, the Action is tagged: a second block
+ * no longer has an unbroken Shield in hand, or - a Pet - the Skill
+ * (helpers/shield-block.mjs shieldBlocker: a crawler may block untrained). As with Evade, the Action is tagged: a second block
  * this round (an Attack that couldn't be rolled for them) is free, and the
  * first Check's numbers are kept for Attacks that land on them later.
  */
@@ -934,7 +937,8 @@ function rollRecords(records, actor) {
   const own = (uuid) =>
     typeof uuid === "string" && (uuid === actor.uuid || uuid.startsWith(`${actor.uuid}.Item.`));
   return records
-    .filter((r) => ["conditions", "set", "cooldown"].includes(r?.t) && own(r.uuid))
+    // "unlearn": a Skill gained by using it untrained (CarlDice.learnByUse).
+    .filter((r) => ["conditions", "set", "cooldown", "unlearn"].includes(r?.t) && own(r.uuid))
     .map((r) => foundry.utils.deepClone(r));
 }
 
@@ -1217,8 +1221,9 @@ async function onIntervene(message, state, ref) {
 
 /**
  * This viewer's crawler whose section this is, if they could Shield Block
- * now: theirs, with the Skill and a Shield in hand, and Attacks on them they
- * can block at their Rank (helpers/shield-block.mjs).
+ * now: theirs, with a Shield in hand (and the Skill, or untrained for a
+ * crawler: shieldBlocker), and Attacks on them they can block at their Rank
+ * (helpers/shield-block.mjs).
  * @returns {{uuid: string, name: string, actor: Actor, blocker: object, hits: object[]}|null}
  */
 function blockerFor(state, uuid) {

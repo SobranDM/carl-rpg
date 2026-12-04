@@ -24,15 +24,16 @@
  * other crawlers in the fight; Apply All to the GM.
  *
  * Shield Block (p.198; helpers/shield-block.mjs): a target's owner whose
- * crawler has the Skill and a Shield in hand can block a physical, non-Area
- * Attack on its row (magical too from Rank 5) - a Check against what its
- * Evade would roll against. Like a row's Evade, one Shield Block Action
- * covers every Attack this round (the 2026-11-18 ruling; shield-block.mjs
- * BLOCK_TAG): the first block pays, later ones that round - on other cards,
- * or after the Reaction card's - are free. On Success the row's
- * Apply halves the damage before DR (Rank 15: less the STR Mod); a Major or
- * Critical Fail costs the Shield DR when the row is applied. A Natural 20
- * at Rank 10 offers a free Shield Bash at the attacker.
+ * crawler has a Shield in hand (and the Skill, or untrained) can block a
+ * physical, non-Area Attack on its row (magical too from Rank 5) - a Check
+ * against what its Evade would roll against. Like a row's Evade, one
+ * Shield Block Action covers every Attack this round (the 2026-11-18
+ * ruling; shield-block.mjs BLOCK_TAG): the first block pays, later ones
+ * that round - on other cards, or after the Reaction card's - are free. On
+ * Success the row's Apply halves the damage before DR (Rank 15: less the
+ * STR Mod); a Major or Critical Fail costs the Shield DR when the row is
+ * applied. A Natural 20 at Rank 10 offers a free Shield Bash at the
+ * attacker.
  */
 import CarlDice from "../dice/dice.mjs";
 import { CARLRPG } from "../helpers/config.mjs";
@@ -517,8 +518,9 @@ function attackFacts(flags) {
  * Can this row's target Shield Block it now (helpers/shield-block.mjs)? A
  * landing hit on a creature that defends itself - not applied, blocked or
  * Evaded yet (a failed Evade can still be followed by a block), not a ram's
- * extra row or a Near Miss on its vehicle - whose target has the Skill and
- * a Shield in hand, and an Attack it can block at its Rank.
+ * extra row or a Near Miss on its vehicle - whose target has a Shield in
+ * hand (and the Skill, or untrained for a crawler: shieldBlocker), and an
+ * Attack it can block at its Rank.
  * @param {object} row
  * @param {object} flags  The card's flags.
  * @returns {boolean}

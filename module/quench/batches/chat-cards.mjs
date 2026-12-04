@@ -616,7 +616,7 @@ export default function register(quench) {
             assert.exists(untrained, "a crawler without it can still Taunt");
             assert.equal(untrained.rank, 0);
             assert.notExists(wren.items.get(untrained.item.id), "a stand-in, not on the sheet");
-            assert.equal(untrained.item.system.opposedStat || "int", "int", "INT-Opposed");
+            assert.equal(untrained.item.system.opposedStat, "int", "INT-Opposed");
             assert.isNull(await tauntSkillFor(pet), "a Pet's Taunt is its special ability");
           } finally {
             await deleteTestActor(pet);
