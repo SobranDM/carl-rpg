@@ -283,6 +283,8 @@ export default function register(quench) {
               system: { consumable: { kind: "potion" } },
             });
             const sheet = await openSheet(actor);
+            // Measured, so it must be the tab on show.
+            sheet.changeTab("items", "primary");
             const header = sheet.element.querySelector(".carl-inventory-list .items-header");
             const controls = header.querySelector(".item-controls");
             const order = [...controls.querySelectorAll("a")].map((a) => a.dataset.action);

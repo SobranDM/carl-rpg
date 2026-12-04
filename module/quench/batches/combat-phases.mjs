@@ -149,9 +149,10 @@ export default function register(quench) {
         });
 
         it("End Round still runs Clean Up (durations tick)", async function () {
-          await addConditionToActor(pc, "blinded");
           const remaining = () => pc.system.conditions.find((c) => c.key === "blinded")?.remaining;
           await combat.startCombat();
+          // In the fight: out of one it would run on the clock instead (0.8.7).
+          await addConditionToActor(pc, "blinded");
           assert.equal(remaining(), 2);
           await combat.nextTurn();
           await combat.nextTurn();

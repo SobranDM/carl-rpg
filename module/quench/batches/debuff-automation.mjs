@@ -1,5 +1,5 @@
 import CarlDice from "../../dice/dice.mjs";
-import { addConditionToActor } from "../../helpers/conditions.mjs";
+import { addConditionToActor, buildConditionEntry } from "../../helpers/conditions.mjs";
 import { processActorRoundEnd, processCombatEnd } from "../../helpers/round-end.mjs";
 import {
   createTestCharacter,
@@ -318,7 +318,8 @@ export default function register(quench) {
         it("'until the end of the next round' lasts two round ends", async function () {
           const actor = await createTestCharacter();
           try {
-            await addConditionToActor(actor, "blinded");
+            // As put on in a fight (out of one it runs on the clock, 0.8.7).
+            await actor.update({ "system.conditions": [buildConditionEntry("blinded")] });
             await processActorRoundEnd(actor);
             assert.include(keys(actor), "blinded");
             await processActorRoundEnd(actor);
@@ -388,9 +389,10 @@ export default function register(quench) {
           const actor = await createTestCharacter();
           let combat;
           try {
-            await addConditionToActor(actor, "blinded");
             ({ combat } = await createTestCombat(actor));
             await combat.startCombat();
+            // In the fight: out of one it would run on the clock instead (0.8.7).
+            await addConditionToActor(actor, "blinded");
             assert.equal(
               actor.system.conditions.find((c) => c.key === "blinded").remaining,
               2,

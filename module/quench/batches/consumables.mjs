@@ -130,7 +130,8 @@ export default function register(quench) {
             assert.isNull(item.system.consumable.heal.slots);
             assert.deepEqual(item.system.consumable.cures, []);
             assert.deepEqual(actor.system.permanentPotions, { stat: 0, skill: 0 });
-            await addConditionToActor(actor, "blinded");
+            // An open-ended Debuff: no clock (a "rounds" one out of a fight has one, 0.8.7).
+            await addConditionToActor(actor, "held");
             const [entry] = actor.system.conditions;
             assert.isNull(entry.expiresAt);
             assert.isNull(entry.durationType);

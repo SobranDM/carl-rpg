@@ -14,6 +14,7 @@ import {
   PIN_D20_MID,
   useQuenchTimeout,
   withPinnedDice,
+  withSetting,
 } from "../helpers.mjs";
 
 /**
@@ -192,27 +193,35 @@ export default function register(quench) {
           }
         });
 
-        it("no Endurance Skill: the untrained check is rolled instead", async function () {
-          const { actor, target } = await grinder({ endurance: false });
-          try {
-            const [result] = await withPinnedDice(PIN_D20_MID, () =>
-              runGrind({
-                actors: [actor],
-                hours: 6,
-                skills: { [actor.id]: target.id },
-                difficulty: 2,
-              }),
-            );
-            assert.lengthOf(result.endurance, 1);
-            assert.isTrue(result.endurance[0].rolled);
-            assert.isFalse(
-              actor.items.some((i) => i.name === "Endurance"),
-              "the stand-in isn't saved on the crawler",
-            );
-          } finally {
-            await deleteTestActor(actor);
-          }
-        });
+        for (const floor of [1, 3]) {
+          it(`no Endurance Skill: the untrained check is rolled instead; gained on Floor 1 only (Floor ${floor})`, async function () {
+            const { actor, target } = await grinder({ endurance: false });
+            try {
+              const [result] = await withSetting("currentFloor", floor, () =>
+                withPinnedDice(PIN_D20_MID, () =>
+                  runGrind({
+                    actors: [actor],
+                    hours: 6,
+                    skills: { [actor.id]: target.id },
+                    difficulty: 2,
+                  }),
+                ),
+              );
+              assert.lengthOf(result.endurance, 1);
+              assert.isTrue(result.endurance[0].rolled);
+              const endurance = actor.items.filter((i) => i.name === "Endurance");
+              if (floor < 3) {
+                assert.lengthOf(endurance, 1, "a Tutorial Floor: Endurance is gained (p.58)");
+                assert.equal(endurance[0].system.rank, 0);
+                assert.isTrue(endurance[0].system.marked);
+              } else {
+                assert.lengthOf(endurance, 0, "the stand-in isn't saved on the crawler");
+              }
+            } finally {
+              await deleteTestActor(actor);
+            }
+          });
+        }
 
         it("a crawler with no Skill to grind still gets the map's hours toward their Level", async function () {
           const { actor } = await grinder({ skill: false, endurance: false });
