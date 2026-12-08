@@ -51,52 +51,10 @@
   <p class="carl-dialog-hint carl-dialog-weapon-note"><i class="fa-solid fa-right-left"></i> {{weaponNote}}</p>
   {{/if}}
   {{#unless hideOptions}}
-  {{#if showRollMode}}
-  <div class="form-group carl-dialog-roll-mode">
-    <label>{{localize "CARLRPG.Dialog.Advantage"}}</label>
-    <div class="form-fields">
-      <select name="advantage">
-        <option value="normal" {{#unless defaultAdvantage}}selected{{/unless}}>{{localize "CARLRPG.Dialog.Normal"}}</option>
-        <option value="advantage" {{#if (eq defaultAdvantage "advantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Advantage"}}</option>
-        <option value="disadvantage">{{localize "CARLRPG.Dialog.Disadvantage"}}</option>
-      </select>
-    </div>
-    {{#if defaultAdvantage}}
-    <p class="carl-dialog-hint">{{localize "CARLRPG.Dialog.AdvantageAutoApplied"}}</p>
-    {{/if}}
-  </div>
-  {{/if}}
-  {{#if showDifficulty}}
-  {{!-- Pre-filled from p.59's formulas at the current Floor (the roll's own:
-        Unopposed, Stat Check, Opposed vs a targeted creature, or one passed
-        in); the hint says which. A GM's situational call goes straight into
-        this number (ruled 2026-11-18: no separate modifier). --}}
-  <div class="form-group carl-dialog-difficulty">
-    <label>{{#if difficultyLabel}}{{difficultyLabel}}{{else}}{{localize "CARLRPG.Dialog.Difficulty"}}{{/if}}</label>
-    <div class="form-fields carl-dialog-preset">
-      <input type="number" name="difficulty" value="{{difficulty}}" placeholder="{{localize 'CARLRPG.Dialog.DifficultyPlaceholder'}}"{{#if combatLock}} disabled{{/if}} />
-      {{#if difficultyBasis}}
-      <i class="fa-solid fa-circle-question carl-dialog-help" tabindex="0" role="img"
-        data-tooltip-html="{{localize 'CARLRPG.Dialog.DifficultyPresetHelp'}}" data-tooltip-direction="UP"
-        aria-label="{{localize 'CARLRPG.Dialog.DifficultyPresetHelpLabel'}}: {{difficultyHelpText}}"></i>
-      {{/if}}
-    </div>
-    {{#if (or difficultyBasis opposedHtml)}}<p class="carl-dialog-hint carl-dialog-difficulty-basis">{{difficultyBasis}}</p>{{/if}}
-  </div>
-  {{#if combatLock}}
-  {{!-- A combat roll (ruled 2026-11-27): the Difficulty above is the rules';
-        a situational call goes here, and reaches every Check this dialog
-        covers (each Attack an Evade or Shield Block answers, each target). --}}
-  <div class="form-group carl-dialog-modifier">
-    <label>{{localize "CARLRPG.Dialog.Modifier"}}</label>
-    <div class="form-fields">
-      <input type="number" name="modifier" value="0" step="1" />
-    </div>
-  </div>
-  {{/if}}
-  {{!-- Opposed (p.59; dice/opposed.mjs): by whom and with which Stat - or a
-        number (a Spell Rank, a size class) - sets the Difficulty above. --}}
-  {{{opposedHtml}}}
+  {{#if baseLine}}
+  {{!-- Every standing term of the roll, named (#49 ruling 15): Rank, Stat
+        Mod, gear. Situational sources are in the table below. --}}
+  <p class="carl-dialog-base-line">{{localize "CARLRPG.Dialog.BaseRoll"}}: <strong data-carl-base-line>{{baseLine}}</strong></p>
   {{/if}}
   {{#if evadeModeChoices}}
   {{!-- A Mob Attack (CarlDice.rollMobAttack): Advantage or Disadvantage on
@@ -145,32 +103,75 @@
     </div>
   </div>
   {{/if}}
-  {{!-- Active Debuffs that change this roll (module/helpers/debuff-effects.mjs),
-        pre-ticked per row.defaultOn - untick one the fiction says doesn't
-        apply (e.g. Blinded on a Check that doesn't need sight). --}}
   {{#if sizeNote}}
   {{!-- Size (p.85): targets whose sizes don't all give the same Advantage
         or Disadvantage give none (ruled 2026-11-27) - say why. --}}
   <p class="carl-dialog-hint carl-dialog-size-note"><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i> {{sizeNote}}</p>
   {{/if}}
-  {{#if debuffRows.length}}
-  <div class="form-group carl-dialog-conditions carl-dialog-debuffs">
-    <label>{{localize "CARLRPG.Dialog.Debuffs"}}</label>
-    <div class="form-fields carl-dialog-conditions-list">
-      {{#each debuffRows as |row|}}
-      <label class="carl-dialog-condition" {{#if row.dexOnly}}data-carl-dex-only {{#unless ../statIsDex}}hidden{{/unless}}{{/if}}>
-        <input type="checkbox" name="debuffs.{{row.id}}" {{#if row.defaultOn}}checked{{/if}} />
-        {{row.label}} <span class="carl-dialog-condition-source">({{row.detail}})</span>
-      </label>
-      {{/each}}
+  {{#if situational.rows.length}}
+  {{!-- The Situational table (#49; dice/situational.mjs): each source that
+        changes this roll - Debuffs, vehicle rows, the target's Held or size,
+        gear and Skill conditions, and locked ones (untrained, day/night, the
+        Nat 20 Evade bonus). Ticking a row recalculates "Roll with" below. --}}
+  <div class="carl-situational">
+    <div class="carl-dialog-section-title">{{localize "CARLRPG.Dialog.Situational"}}</div>
+    <div class="carl-situational-scroll">
+      <table class="carl-situational-table">
+        <thead>
+          <tr>
+            <th class="carl-sit-source">{{localize "CARLRPG.Dialog.SourceColumn"}}</th>
+            {{#if showRollMode}}<th data-tooltip-text="{{localize 'CARLRPG.Dialog.RollColumnHint'}}">{{localize "CARLRPG.Dialog.RollColumn"}}</th>{{/if}}
+            <th data-tooltip-text="{{localize 'CARLRPG.Dialog.DiffColumnHint'}}">{{localize "CARLRPG.Dialog.DiffColumn"}}</th>
+            {{#if showRollMode}}<th>{{localize "CARLRPG.Dialog.AdvColumn"}}</th>{{/if}}
+          </tr>
+        </thead>
+        <tbody>
+          {{#each situational.rows as |row|}}
+          {{#if row.section}}
+          <tr class="carl-sit-section"><td colspan="{{../situational.columns}}">{{row.section}}</td></tr>
+          {{else}}
+          <tr class="carl-sit-row" {{#if row.dexOnly}}data-carl-dex-only {{#unless ../statIsDex}}hidden{{/unless}}{{/if}} {{#if row.actionOnly}}data-carl-action-only {{#unless ../actionShown}}hidden{{/unless}}{{/if}}>
+            <td class="carl-sit-source">
+              <label>
+                {{#if row.locked}}
+                <i class="fas fa-lock carl-sit-lock" role="img" aria-label="{{localize 'CARLRPG.Dialog.AlwaysApplies'}}" data-tooltip-text="{{localize 'CARLRPG.Dialog.AlwaysApplies'}}"></i>
+                {{else}}
+                <input type="checkbox" name="{{row.field}}" data-carl-sit="{{row.index}}" {{#if row.checked}}checked{{/if}} />
+                {{/if}}
+                <span>{{row.label}}{{#if row.detail}}<span class="carl-sit-detail">{{row.detail}}</span>{{/if}}</span>
+              </label>
+            </td>
+            {{#if ../showRollMode}}<td class="{{row.rollClass}}">{{row.rollText}}</td>{{/if}}
+            <td class="{{row.diffClass}}">{{row.diffText}}</td>
+            {{#if ../showRollMode}}<td class="{{row.advClass}}">{{row.advText}}</td>{{/if}}
+          </tr>
+          {{/if}}
+          {{/each}}
+        </tbody>
+        <tfoot>
+          {{#each situational.lines as |line|}}
+          <tr class="carl-sit-calc" data-carl-calc="{{line.id}}">
+            <td class="carl-sit-source">{{line.calcLabel}}</td>
+            {{#if ../showRollMode}}<td data-carl-calc-cell="roll" class="{{line.view.rollClass}}">{{line.view.rollText}}</td>{{/if}}
+            <td data-carl-calc-cell="diff" class="{{line.view.diffClass}}">{{line.view.diffText}}</td>
+            {{#if ../showRollMode}}<td class="carl-sit-counts"><span class="carl-sit-good" data-carl-calc-cell="adv">{{line.view.advText}}</span> <span class="carl-sit-bad" data-carl-calc-cell="dis">{{line.view.disText}}</span></td>{{/if}}
+          </tr>
+          {{/each}}
+        </tfoot>
+      </table>
     </div>
+    {{#each situational.lines as |line|}}
+    <p class="carl-sit-summary" data-carl-summary="{{line.id}}">{{#if ../situational.grouped}}{{line.label}}: {{/if}}<strong>{{line.view.summary}}</strong></p>
+    {{/each}}
   </div>
   {{/if}}
-  {{#if conditions.length}}
+  {{#if otherConditions.length}}
+  {{!-- Conditional modifiers that don't change the to-hit (damage, ...):
+        their own list (#49 ruling 3). --}}
   <div class="form-group carl-dialog-conditions">
     <label>{{localize "CARLRPG.Dialog.OptionalModifiers"}}</label>
     <div class="form-fields carl-dialog-conditions-list">
-      {{#each conditions as |cm|}}
+      {{#each otherConditions as |cm|}}
       {{#each cm.conditions as |cond|}}
       <label class="carl-dialog-condition">
         <input type="checkbox" name="conditions.{{cm.id}}.{{cond.id}}" {{#if cond.default}}checked{{/if}} />
@@ -180,6 +181,57 @@
       {{/each}}
     </div>
   </div>
+  {{/if}}
+  {{#if (or showDifficulty showRollMode)}}
+  {{!-- "Roll with" (#49): filled from the Calculated row, and what's rolled.
+        Changed by hand, it says so (and so does the chat card). An Evade
+        answering several Attacks has a line for each (p.81). --}}
+  <fieldset class="carl-roll-with">
+    <legend>{{localize "CARLRPG.Dialog.RollWith"}}</legend>
+    {{#each situational.lines as |line|}}
+    <div class="carl-roll-with-line" data-carl-line="{{line.id}}">
+      <div class="carl-roll-with-head">
+        {{#if ../situational.grouped}}<strong>{{line.label}}</strong>{{/if}}
+        <span class="carl-changed-badge" data-carl-changed hidden>{{localize "CARLRPG.Dialog.ChangedByHand"}}</span>
+      </div>
+      <div class="carl-roll-with-fields">
+        {{#if ../showDifficulty}}
+        <label class="carl-roll-with-field">
+          <span>{{#if ../difficultyLabel}}{{../difficultyLabel}}{{else}}{{localize "CARLRPG.Dialog.Difficulty"}}{{/if}}</span>
+          <input type="number" name="{{line.names.difficulty}}" value="{{line.calc.difficulty}}" data-carl-with="difficulty" placeholder="{{localize 'CARLRPG.Dialog.DifficultyPlaceholder'}}" />
+          {{#if (and @first ../difficultyBasis)}}
+          <i class="fa-solid fa-circle-question carl-dialog-help" tabindex="0" role="img"
+            data-tooltip-html="{{localize 'CARLRPG.Dialog.DifficultyPresetHelp'}}" data-tooltip-direction="UP"
+            aria-label="{{localize 'CARLRPG.Dialog.DifficultyPresetHelpLabel'}}: {{../difficultyHelpText}}"></i>
+          {{/if}}
+        </label>
+        {{/if}}
+        {{#if ../showRollMode}}
+        <label class="carl-roll-with-field">
+          <span>{{localize "CARLRPG.Dialog.Modifier"}}</span>
+          <input type="text" name="{{line.names.modifier}}" value="{{line.calc.modifier}}" data-carl-with="modifier" />
+        </label>
+        <label class="carl-roll-with-field">
+          <span>{{localize "CARLRPG.Dialog.RollMode"}}</span>
+          <select name="{{line.names.advantage}}" data-carl-with="mode">
+            <option value="normal" {{#if (eq line.calc.mode "normal")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Normal"}}</option>
+            <option value="advantage" {{#if (eq line.calc.mode "advantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Advantage"}}</option>
+            <option value="disadvantage" {{#if (eq line.calc.mode "disadvantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Disadvantage"}}</option>
+          </select>
+        </label>
+        {{/if}}
+      </div>
+      {{#if (and @first ../showDifficulty)}}
+      {{#if (or ../difficultyBasis ../opposedHtml)}}<p class="carl-dialog-hint carl-dialog-difficulty-basis">{{../difficultyBasis}}</p>{{/if}}
+      {{/if}}
+    </div>
+    {{/each}}
+    {{#if showDifficulty}}
+    {{!-- Opposed (p.59; dice/opposed.mjs): by whom and with which Stat - or a
+          number (a Spell Rank, a size class) - sets the Difficulty's base. --}}
+    {{{opposedHtml}}}
+    {{/if}}
+  </fieldset>
   {{/if}}
   {{#if showUsesAction}}
   {{!-- In a fight (helpers/actions.mjs): a Check the GM calls for "generally

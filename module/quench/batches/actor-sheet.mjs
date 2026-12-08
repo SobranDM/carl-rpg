@@ -850,7 +850,7 @@ export default function register(quench) {
           }
         });
 
-        it("dropping an owned Item anywhere else does nothing (core would re-sort)", async function () {
+        it("dropping an owned Item on another row moves it there, without a copy (#45)", async function () {
           const actor = await createTestCharacter("own elsewhere");
           try {
             const first = await createTestItem(actor, "item", "first", { sort: 100 });
@@ -862,10 +862,13 @@ export default function register(quench) {
               second.toDragData(),
             );
             assert.equal(dispatches, 1);
-            assert.isNull(result);
+            assert.equal(result?.id, second.id, "moved");
             assert.equal(actor.items.size, 2, "no copy");
-            assert.equal(actor.items.get(first.id).sort, 100);
-            assert.equal(actor.items.get(second.id).sort, 200);
+            assert.isBelow(
+              actor.items.get(second.id).sort,
+              actor.items.get(first.id).sort,
+              "now before the row it was dropped on",
+            );
             await sheet.close();
           } finally {
             await deleteTestActor(actor);

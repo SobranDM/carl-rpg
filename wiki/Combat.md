@@ -33,14 +33,14 @@ During Declaration, selecting a Mob's token opens the **Declare Attacks** panel 
 1. Select the Mob or Mobs.
 2. Target the crawlers it's attacking (the `T` key, or double-right-click).
 3. Click one of its Attacks. It's declared against your targets right away, with no modifiers.
-    - When multiple mobs are selected, all of their attacks will be shown, allowing the GM to quickly allocate groups of mobs to a single crawler.
+   - When multiple mobs are selected, all of their attacks will be shown, allowing the GM to quickly allocate groups of mobs to a single crawler.
 
 Good to know:
 
 - The button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
 - **Area Attacks always open the dialog,** allowing you to pick which crawlers take full or Splash damage.
 - Declared Attacks are listed under the Mob. The X removes that attack so that you can reallocate it.
-- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it. Crawlers see it as a checkbox in their Evade dialog; unticking it removes it for all their Evades that round.
+- **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it. Crawlers see it as a row in their Evade dialog, under that Attack, and can untick it. Unticked, it stays off for Attacks that land later that round.
 
 ### Building Mobs
 
@@ -56,7 +56,7 @@ When the Reaction phase starts, every crawler's incoming Attacks show up togethe
 
 ![The Reaction card](images/reaction-card.png)
 
-- **Evade:** One Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog.
+- **Evade:** One Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog with a **Roll with** line for each Attack. Evading marks your Dodge Skill for Advancement until it reaches Rank 5 (p.190).
 - **Shield Block** (p.198): As Evade, one Action for every Attack you can block. You need a Shield in hand. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
 - **Taunt:** Pull a Mob's Attack onto yourself. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
 - **Intervene** (p.82): Another crawler adds +1d6 to someone's roll with one click.
@@ -92,15 +92,16 @@ A crawler's or Pet's Attack takes size into account (p.85). The roll dialog show
 - **Melee** means a range of 10ft or less, so reach weapons count. An area, like a 10ft Cone, doesn't count.
 - **Several targets:** Size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
 
-## The Roll Dialog in Combat
+## The Roll Dialog
 
-For an Attack, Evade, or Shield Block, the dialog shows the Difficulty the rules give it, but you can't change it.
+Every roll's dialog lists what changes it in a **Situational** table: Debuffs, a Held target, size, gear and Skill conditions, and the rows that always apply, shown with a lock (an untrained Skill's Disadvantage, a Night Elf's Hide in Shadows at night, and the Nat 20 Evade bonus).
 
-- Use the **Modifier** field for anything situational instead.
-- When one roll covers several Attacks or targets, the Modifier applies to every one of them.
-- With no target (and so no Difficulty), the Difficulty field stays open to type in.
-
-![The Evade dialog, with its Modifier field](images/evade-dialog.png)
+- Each row shows what it does to the roll, the Difficulty, and Advantage or Disadvantage. Green helps you; red hurts you.
+- The **Calculated** row adds up the ticked rows. Advantage and Disadvantage cancel one for one (p.60).
+- **Roll with** starts at the calculated Difficulty, Modifier, and Normal/Advantage/Disadvantage, and what it says is what gets rolled. Ticking a row recalculates it.
+- Change any of them by hand and the dialog says **Changed by hand**, as does the chat card.
+- The Difficulty can be changed on any roll, in combat too. The Modifier also takes a formula, like `1d4`.
+- A quick roll (no dialog) uses the calculated values.
 
 ## Degrees of Success
 

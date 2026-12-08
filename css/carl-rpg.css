@@ -652,18 +652,26 @@
 }
 .carl-chat-card .carl-debuff-note,
 .carl-chat-card .carl-free-evade-note,
-.carl-chat-card .carl-off-stat-note {
+.carl-chat-card .carl-off-stat-note,
+.carl-chat-card .carl-locked-note,
+.carl-chat-card .carl-changed-note {
   margin: 4px 0;
   font-size: 11px;
   color: var(--carl-text-muted);
 }
 .carl-chat-card .carl-debuff-note i,
 .carl-chat-card .carl-free-evade-note i,
-.carl-chat-card .carl-off-stat-note i {
+.carl-chat-card .carl-off-stat-note i,
+.carl-chat-card .carl-locked-note i,
+.carl-chat-card .carl-changed-note i {
   color: var(--carl-danger);
   margin-right: 2px;
 }
 .carl-chat-card .carl-free-evade-note {
+  font-weight: 700;
+  color: var(--carl-text);
+}
+.carl-chat-card .carl-changed-note {
   font-weight: 700;
   color: var(--carl-text);
 }
@@ -751,6 +759,182 @@
   margin: 2px 0 0;
   font-size: 11px;
   font-style: italic;
+  opacity: 0.75;
+}
+.carl-dialog .carl-dialog-base-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--carl-text-muted);
+}
+.carl-dialog .carl-dialog-base-line strong {
+  color: var(--carl-text);
+}
+.carl-dialog .carl-dialog-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--carl-accent);
+}
+.carl-dialog .carl-situational {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.carl-dialog .carl-situational-scroll {
+  max-height: min(45vh, 420px);
+  overflow-y: auto;
+  border: 1px solid var(--carl-border-soft);
+  scrollbar-color: var(--carl-accent) var(--carl-bg-solid);
+}
+.carl-dialog .carl-situational-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.carl-dialog .carl-situational-table th,
+.carl-dialog .carl-situational-table td {
+  border: 1px solid var(--carl-border-soft);
+  padding: 4px 6px;
+  text-align: center;
+}
+.carl-dialog .carl-situational-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--carl-header-bg);
+  color: var(--carl-header-text);
+  font-size: 12px;
+}
+.carl-dialog .carl-situational-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--carl-bg-solid);
+  font-weight: 700;
+}
+.carl-dialog .carl-situational-table .carl-sit-source {
+  text-align: left;
+}
+.carl-dialog .carl-situational-table .carl-sit-source label {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+}
+.carl-dialog .carl-situational-table .carl-sit-source input[type=checkbox] {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+}
+.carl-dialog .carl-situational-table .carl-sit-lock {
+  flex: 0 0 auto;
+  width: 13px;
+  margin-top: 3px;
+  text-align: center;
+}
+.carl-dialog .carl-situational-table .carl-sit-detail {
+  display: block;
+  font-size: 11px;
+  color: var(--carl-text-muted);
+}
+.carl-dialog .carl-situational-table .carl-sit-section td {
+  text-align: left;
+  background: color-mix(in srgb, var(--carl-accent) 14%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.carl-dialog .carl-situational-table .carl-sit-row:has(input[type=checkbox]:not(:checked)) {
+  opacity: 0.55;
+}
+.carl-dialog .carl-situational-table .carl-sit-row[hidden] {
+  display: none;
+}
+.carl-dialog .carl-situational-table .carl-sit-counts {
+  white-space: nowrap;
+}
+.carl-dialog .carl-situational-table .carl-sit-counts .carl-sit-bad {
+  padding: 1px 4px;
+}
+.carl-dialog .carl-sit-good {
+  color: #7ee2a0;
+  font-weight: 700;
+}
+.carl-dialog .carl-sit-bad {
+  color: #ff8a95;
+  background: #000;
+  font-weight: 700;
+}
+.carl-dialog .carl-sit-summary {
+  margin: 0;
+  font-size: 13px;
+}
+.carl-dialog .carl-roll-with {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: var(--carl-groove);
+  border-radius: 4px;
+}
+.carl-dialog .carl-roll-with legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--carl-accent);
+}
+.carl-dialog .carl-roll-with-line + .carl-roll-with-line {
+  padding-top: 6px;
+  border-top: 1px solid var(--carl-border-soft);
+}
+.carl-dialog .carl-roll-with-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.carl-dialog .carl-roll-with-head:empty {
+  display: none;
+}
+.carl-dialog .carl-changed-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: #000;
+  color: var(--carl-gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+.carl-dialog .carl-changed-badge[hidden] {
+  display: none;
+}
+.carl-dialog .carl-roll-with-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.carl-dialog .carl-roll-with-field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+}
+.carl-dialog .carl-roll-with-field input {
+  width: 90px;
+  flex: 0 0 90px;
+}
+.carl-dialog .carl-roll-with-field select {
+  width: 130px;
+}
+.carl-dialog .carl-roll-with-field .carl-dialog-help {
+  cursor: help;
   opacity: 0.75;
 }
 .carl-dialog .carl-dialog-weapon-note {

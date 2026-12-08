@@ -5,10 +5,11 @@
       doll, do. The star pins it to the Hotlist (helpers/hotlist.mjs). On a Character an item is in exactly one
       place: the list, the doll or the Hotlist - worn and Hotlisted items
       aren't listed here (actor-sheet.mjs _prepareItems). Gold sits above
-      the doll, so it doesn't push the list down. Folders follow the loose
-      items, each collapsible on this sheet; drag a row onto a folder (its
-      header or one of its rows) to file it there, or onto a loose row to
-      take it out (helpers/inventory-folders.mjs). --}}
+      the doll, so it doesn't push the list down. Loose items and folders share
+      one list (#45), each folder collapsible on this sheet; drag a row or a
+      folder's header to place it before the row it's dropped on - a row
+      into that row's folder, or onto a folder's header to file it there
+      (helpers/inventory-folders.mjs). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="items">
   <div class="carl-inventory-layout">
   <ol class="items-list carl-inventory-list">
@@ -45,16 +46,10 @@
         {{/if}}
       </div>
     </li>
-    {{#each gear as |item|}}
-    {{> gearRow item=item}}
-    {{else}}
-    {{#if inventoryEmpty}}
-    <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Inventory.Empty"}}</li>
-    {{/if}}
-    {{/each}}
-    {{#each inventoryFolders as |folder|}}
+    {{#each inventoryEntries as |folder|}}
+    {{#if folder.isFolder}}
     <li class="carl-inventory-folder{{#if folder.collapsed}} is-collapsed{{/if}}" data-folder-id="{{folder.id}}">
-      <div class="carl-inventory-folder-header flexrow">
+      <div class="carl-inventory-folder-header flexrow"{{#if @root.owner}} data-folder-drag{{/if}}>
         <a class="carl-inventory-folder-name" data-action="toggleInventoryFolder"
           data-tooltip-text="{{localize (ifThen folder.collapsed 'CARLRPG.InventoryFolder.Expand' 'CARLRPG.InventoryFolder.Collapse')}}">
           <i class="fas {{#if folder.collapsed}}fa-folder{{else}}fa-folder-open{{/if}}"></i>
@@ -80,6 +75,13 @@
       </ol>
       {{/unless}}
     </li>
+    {{else}}
+    {{> gearRow item=folder.item}}
+    {{/if}}
+    {{else}}
+    {{#if inventoryEmpty}}
+    <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Inventory.Empty"}}</li>
+    {{/if}}
     {{/each}}
   </ol>
 

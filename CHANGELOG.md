@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 0.8.9
+
+- **Situational Modifiers in the Roll Dialog:** Every roll's dialog lists everything that changes it in one table, and what "Roll with" says is what gets rolled (#49).
+  - Untrained Disadvantage now shows as a row, so Advantage from other sources can cancel it the way the rules describe.
+  - Anything changed by hand is flagged in the dialog and on the chat card.
+  - The Difficulty can now be changed on any roll, combat included, and every dialog has a Modifier field.
+- **Identical Items Stack:** An item exactly like one a crawler already has adds to that item's quantity instead of making a second entry (#44).
+  - This covers opened loot boxes, Treasure Chests, and anything dropped on a sheet.
+- **Inventory Order:** Drag items and folders to put the Inventory in any order. Sorting by name now places folders among the items (#45).
+- **Dodge:** Evading marks Dodge for advancement until it reaches Rank 5 (#46).
+- **Pending Achievements:** The Achievements window can show only the achievements whose loot box a crawler has not opened yet (#48).
+- **Export and Import Achievements:** Move your achievements to another world (#39).
+- **Light Theme:** The system's windows no longer turn their buttons black when Foundry's Applications theme is set to Light (#43).
+
 ## 0.8.8
 
 - **Magic Item Tables:** Your own copy in a world compendium now replaces the system's table, the same as every other table. This includes Random Spells.

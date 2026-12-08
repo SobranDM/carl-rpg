@@ -521,9 +521,12 @@
   // Debuff automation notes (module/helpers/debuff-effects.mjs's
   // buildDebuffNote, CarlDice.rollMobAttack's free-Evade note) and the
   // end-of-round summary list (module/helpers/round-end.mjs).
+  // The roll dialog's locked rows and changes by hand (#49, roll-prompt.mjs).
   .carl-debuff-note,
   .carl-free-evade-note,
-  .carl-off-stat-note {
+  .carl-off-stat-note,
+  .carl-locked-note,
+  .carl-changed-note {
     margin: 4px 0;
     font-size: 11px;
     color: var(--carl-text-muted);
@@ -535,6 +538,11 @@
   }
 
   .carl-free-evade-note {
+    font-weight: 700;
+    color: var(--carl-text);
+  }
+
+  .carl-changed-note {
     font-weight: 700;
     color: var(--carl-text);
   }
@@ -654,6 +662,223 @@
     font-size: 11px;
     font-style: italic;
     opacity: 0.75;
+  }
+
+  // The roll dialog's Situational table and "Roll with" (#49; roll-options.hbs,
+  // dice/situational.mjs). Green helps the roller; red hurts, always on
+  // black so it reads (ruling 11). The table scrolls past a cap with its
+  // header and Calculated row pinned, so "Roll with" and the buttons stay
+  // in view (ruling 19).
+  .carl-dialog-base-line {
+    margin: 0;
+    font-size: 13px;
+    color: var(--carl-text-muted);
+
+    strong {
+      color: var(--carl-text);
+    }
+  }
+
+  .carl-dialog-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--carl-accent);
+  }
+
+  .carl-situational {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .carl-situational-scroll {
+    max-height: min(45vh, 420px);
+    overflow-y: auto;
+    border: 1px solid var(--carl-border-soft);
+    scrollbar-color: var(--carl-accent) var(--carl-bg-solid);
+  }
+
+  .carl-situational-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+      border: 1px solid var(--carl-border-soft);
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--carl-header-bg);
+      color: var(--carl-header-text);
+      font-size: 12px;
+    }
+
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      background: var(--carl-bg-solid);
+      font-weight: 700;
+    }
+
+    .carl-sit-source {
+      text-align: left;
+
+      label {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        margin: 0;
+      }
+
+      input[type="checkbox"] {
+        flex: 0 0 auto;
+        margin: 2px 0 0;
+      }
+    }
+
+    .carl-sit-lock {
+      flex: 0 0 auto;
+      width: 13px;
+      margin-top: 3px;
+      text-align: center;
+    }
+
+    .carl-sit-detail {
+      display: block;
+      font-size: 11px;
+      color: var(--carl-text-muted);
+    }
+
+    .carl-sit-section td {
+      text-align: left;
+      background: color-mix(in srgb, var(--carl-accent) 14%, transparent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    // An unticked row's numbers don't count: dimmed.
+    .carl-sit-row:has(input[type="checkbox"]:not(:checked)) {
+      opacity: 0.55;
+    }
+
+    .carl-sit-row[hidden] {
+      display: none;
+    }
+
+    .carl-sit-counts {
+      white-space: nowrap;
+
+      .carl-sit-bad {
+        padding: 1px 4px;
+      }
+    }
+  }
+
+  .carl-sit-good {
+    color: #7ee2a0;
+    font-weight: 700;
+  }
+
+  .carl-sit-bad {
+    color: #ff8a95;
+    background: #000;
+    font-weight: 700;
+  }
+
+  .carl-sit-summary {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .carl-roll-with {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+    border: var(--carl-groove);
+    border-radius: 4px;
+
+    legend {
+      padding: 0 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--carl-accent);
+    }
+  }
+
+  .carl-roll-with-line + .carl-roll-with-line {
+    padding-top: 6px;
+    border-top: 1px solid var(--carl-border-soft);
+  }
+
+  .carl-roll-with-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .carl-changed-badge {
+    margin-left: auto;
+    padding: 2px 7px;
+    border-radius: 9px;
+    background: #000;
+    color: var(--carl-gold);
+    font-size: 11px;
+    font-weight: 700;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .carl-roll-with-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+
+  // Difficulty and Modifier the same width (ruling 17).
+  .carl-roll-with-field {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+    font-size: 13px;
+
+    input {
+      width: 90px;
+      flex: 0 0 90px;
+    }
+
+    select {
+      width: 130px;
+    }
+
+    .carl-dialog-help {
+      cursor: help;
+      opacity: 0.75;
+    }
   }
 
   // The Attack dialog's "swapped in from the Hotlist" line (roll-options.hbs).

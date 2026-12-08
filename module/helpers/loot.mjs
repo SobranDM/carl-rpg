@@ -2,6 +2,7 @@ import { createCardMessage } from "../chat/chat-card.mjs";
 import { copyData, overridableTable } from "./packs.mjs";
 import { currentFloor } from "./floor.mjs";
 import { esc } from "./html.mjs";
+import { stackOrCreate, undoStackOrCreate } from "./stacking.mjs";
 import { changeEntry } from "../pdf-import/shared.mjs";
 import { enchantmentKind, itemTypeKind, lootRowQuantity, lootRowSpecial } from "./enchantments.mjs";
 
@@ -877,7 +878,8 @@ export async function rerollEnchantment(
 }
 
 /**
- * Give a LootDraft to an actor: its items created on them, its gold added
+ * Give a LootDraft to an actor: its items created on them - or added to a
+ * matching stack they have (helpers/stacking.mjs, #44) - and its gold added
  * to theirs (system.details.gold; an actor with none just gets the items).
  * @param {{gold?: number, entries: object[]}} draft
  * @param {Actor} actor
@@ -887,7 +889,28 @@ export async function rerollEnchantment(
  */
 export async function grantLoot(draft, actor, { itemData = null } = {}) {
   const data = itemData ?? (await lootItemData(draft));
-  const items = data.length ? await actor.createEmbeddedDocuments("Item", data) : [];
+  // One at a time, each onto a matching stack if the actor has one (#44):
+  // two of the same in one box stack with each other too.
+  // One failing takes back the ones before it, so the box isn't half given
+  // (it stays unopened, to try again).
+  const items = [];
+  const done = [];
+  try {
+    for (const entry of data) {
+      const result = await stackOrCreate(actor, entry);
+      done.push(result);
+      if (result.item && !items.includes(result.item)) items.push(result.item);
+    }
+  } catch (err) {
+    for (const result of done.reverse()) {
+      try {
+        await undoStackOrCreate(result);
+      } catch (undoErr) {
+        console.error("CarlRPG | Couldn't take back loot", undoErr);
+      }
+    }
+    throw err;
+  }
   const gold = Math.max(0, Math.floor(Number(draft?.gold) || 0));
   const hasGold = foundry.utils.hasProperty(actor.system ?? {}, "details.gold");
   if (gold && hasGold)

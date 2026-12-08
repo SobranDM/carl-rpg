@@ -142,6 +142,9 @@ export function resolveD20Formula(
   return "1d20";
 }
 
+/** The d20 for a "Roll with" mode chosen in the dialog (#49): final, not netted again. */
+export const MODE_FORMULA = { normal: "1d20", advantage: "2d20kh", disadvantage: "2d20kl" };
+
 /** The face value of the kept d20 (post keep-modifier), for crit/fumble detection. */
 export function extractNaturalD20(roll) {
   const d20Term = roll.dice?.find((d) => d.faces === 20);
@@ -672,6 +675,36 @@ function skillTerms(sys, rank, untrained, statKey) {
   return terms;
 }
 
+/** Each Stat's Mod: the roll dialog's Base roll line follows the Stat picked. */
+function statModsOf(sys) {
+  return Object.fromEntries(
+    Object.entries(sys.stats ?? {}).map(([key, stat]) => [key, stat?.mod ?? 0]),
+  );
+}
+
+/**
+ * A Night Elf's Hide in Shadows at night (helpers/day-night.mjs) as the
+ * roll dialog's locked row; none otherwise.
+ * @returns {object[]}
+ */
+function timeAdvantageRows(actor, skillItem) {
+  return dayNightAdvantage(actor, skillItem)
+    ? [
+        {
+          key: "time",
+          label: game.i18n.localize("CARLRPG.Dialog.NightAdvantage"),
+          detail: game.i18n.localize("CARLRPG.Dialog.NightAdvantageDetail"),
+          adv: 1,
+        },
+      ]
+    : [];
+}
+
+/** The card's lines from the roll dialog: rows that always applied, and what was changed by hand. */
+function dialogNote(options) {
+  return options?.final?.note ?? "";
+}
+
 /**
  * Roll a d20 Check (p.55-60): the d20 - Disadvantage when untrained, the
  * dialog's Advantage choice and the Debuffs' net, never more than one extra
@@ -687,6 +720,12 @@ function skillTerms(sys, rank, untrained, statKey) {
  * @param {number} [args.modifier]  The dialog's situational modifier.
  * @param {{modifiers: object[], checked: Set<string>, types: string[]}|null} [args.conditionals]
  * @param {number|null} args.difficulty
+ * @param {{mode: string, override: string|null}|null} [args.final]  The
+ *   roll dialog's "Roll with" (roll-prompt.mjs, #49): the d20 is `mode`
+ *   as it stands - its sources were added up in the dialog - and an
+ *   `override` typed by hand replaces the Debuff penalties and to-hit
+ *   conditionals. `modifier` is then the hand change. Without one (a quick
+ *   roll, a preset), the sources are netted here as before.
  * @returns {Promise<{roll: Roll, total: number, breakdown: string, naturalRoll: number|null, degree: string, dieFormula: string, formula: string|null}>}
  *   dieFormula: the d20 expression asked for; formula: the one rolled (d20Formula).
  */
@@ -699,20 +738,30 @@ async function rollD20Check({
   modifier,
   conditionals = null,
   difficulty,
+  final = null,
 }) {
-  const dieFormula = resolveD20Formula(untrained, advantage, effect);
+  const dieFormula = final
+    ? (MODE_FORMULA[final.mode] ?? "1d20")
+    : resolveD20Formula(untrained, advantage, effect);
   const parts = new RollParts(rollData);
   parts.add(dieFormula, game.i18n.localize("CARLRPG.Roll.Die"));
   for (const [value, label] of terms) parts.add(value, label);
-  addDebuffPenalties(parts, effect.penalties);
-  parts.add(modifier, game.i18n.localize("CARLRPG.Roll.Situational"));
-  if (conditionals)
-    applyCheckedConditionalModifiers(
-      parts,
-      conditionals.modifiers,
-      conditionals.checked,
-      conditionals.types,
+  if (final?.override) {
+    parts.add(final.override, game.i18n.localize("CARLRPG.Roll.ChangedByHand"));
+  } else {
+    addDebuffPenalties(parts, effect.penalties);
+    parts.add(
+      modifier,
+      game.i18n.localize(final ? "CARLRPG.Roll.ChangedByHand" : "CARLRPG.Roll.Situational"),
     );
+    if (conditionals)
+      applyCheckedConditionalModifiers(
+        parts,
+        conditionals.modifiers,
+        conditionals.checked,
+        conditionals.types,
+      );
+  }
   const { roll, total, breakdown } = await parts.evaluate();
   const naturalRoll = extractNaturalD20(roll);
   return {
@@ -773,6 +822,49 @@ async function rowD20s(roll, natural, formulas) {
 /** The conditional modifier types a Skill Check (and an Attack's to-hit) applies. */
 const SKILL_CONDITIONAL_TYPES = ["skillRank", "stat", "rollMode", "custom"];
 
+/** Conditional modifier target types an Evade Check adds. */
+const EVADE_CONDITIONAL_TYPES = ["stat", "rollMode", "custom"];
+
+/** An Evade Check's terms after the d20: DEX Mod, Evade Buffs, Evade dice. */
+function evadeTerms(sys) {
+  const evadeLabel = game.i18n.localize("CARLRPG.Roll.EvadeBonus");
+  return [
+    [sys.stats?.dex?.mod ?? 0, game.i18n.localize(CARLRPG.statAbbreviations.dex)],
+    [sys.bonuses?.evadeBonus ?? 0, evadeLabel],
+    // Dice "added to Evade Checks" (Elf (High)'s 1d4) - modifiers.mjs.
+    ...(sys.evadeDice ?? []).map(({ formula: dice, label }) => [dice, label || evadeLabel]),
+  ];
+}
+
+/** An Attack's id as a form-field segment (no "."). */
+const attackKey = (id) => String(id).replace(/[^\w-]/g, "_");
+
+/**
+ * Several Attacks' own Evade rows (helpers/evade-mode.mjs) for one dialog
+ * (#49): each row grouped under its Attack, its id made unique to it.
+ * @param {{id: string, label: string, difficulty: number|null, attackRows: object[]}[]} attacks
+ * @returns {{rows: object[], ids: Set<string>, attacks: {id: string, label: string, difficulty: number|null}[]}}
+ */
+function evadeAttackGroups(attacks) {
+  const key = attackKey;
+  const rows = attacks.flatMap((attack) =>
+    decorateRows(attack.attackRows ?? [], "roll").map((r) => ({
+      ...r,
+      id: `${r.id}_${key(attack.id)}`,
+      baseId: r.id,
+      group: key(attack.id),
+    })),
+  );
+  return {
+    rows,
+    ids: new Set(rows.map((r) => r.id)),
+    attacks: attacks.map((a) => ({ id: key(a.id), label: a.label, difficulty: a.difficulty })),
+  };
+}
+
+/** The Skill an Evade marks (CarlDice.markDodge, p.190). */
+const DODGE = "Dodge";
+
 /**
  * A Skill Check that can't be made: a Passive Skill (no Check at all), an
  * untrained Spell, or a Debuff that blocks it. Warns.
@@ -809,10 +901,20 @@ function skillCheckRefused(actor, skillItem, rank) {
 function checkActionRows(rows, usesAction) {
   const isAction = usesAction !== false;
   if (isAction) return { rows, isAction };
-  const actionOnly = (r) =>
-    r.kind === "disadvantage" && CARLRPG.debuffs[r.key]?.mechanics?.disadvantage === "nextAction";
-  return { rows: rows.filter((r) => !actionOnly(r)), isAction };
+  return { rows: rows.filter((r) => !isActionOnlyRow(r)), isAction };
 }
+
+/** A "next Action" Disadvantage: only a Check that uses an Action takes it. */
+const isActionOnlyRow = (r) =>
+  r.kind === "disadvantage" && CARLRPG.debuffs[r.key]?.mechanics?.disadvantage === "nextAction";
+
+/**
+ * The rows for a dialog with a "Uses an Action" box: its "next Action" rows
+ * marked, so the dialog leaves them out while the box is unticked (#49),
+ * as checkActionRows does the roll.
+ */
+const markActionOnly = (rows) =>
+  rows.map((r) => (isActionOnlyRow(r) ? { ...r, actionOnly: true } : r));
 
 /**
  * A Mob stat block's constant "to hit" value (p.267: "Remember to add the
@@ -1107,7 +1209,10 @@ export default class CarlDice {
         difficulty: selectedPresetValue(difficultyPresets),
         difficultyPresets,
         showDifficulty: true,
-        debuffRows,
+        baseTerms: [
+          [stat.mod ?? 0, game.i18n.localize(CARLRPG.statAbbreviations[statKey] ?? statKey)],
+        ],
+        debuffRows: markActionOnly(debuffRows),
         usesAction: usesActionDefault,
         // Opposed (p.58: "Difficulty 10 + the Cha of the perv trying to
         // manipulate you"): 10 + their Mod + Floor, with the same Stat.
@@ -1136,6 +1241,7 @@ export default class CarlDice {
       terms: [[stat.mod ?? 0, game.i18n.localize(CARLRPG.statAbbreviations[statKey] ?? statKey)]],
       modifier: options.modifier,
       difficulty: options.difficulty,
+      final: options.final,
     });
 
     await removeConditionsById(
@@ -1143,7 +1249,8 @@ export default class CarlDice {
       endedConditionIds(sys, debuffEffect.applied, { isAction: actionRows.isAction }),
     );
 
-    const body = opposedNote(options.opposed) + buildDebuffNote(debuffEffect.applied);
+    const body =
+      opposedNote(options.opposed) + buildDebuffNote(debuffEffect.applied) + dialogNote(options);
     const message = await createRollMessage({
       rolls: [roll],
       rollMeta: [{ label: statLabel, breakdown }],
@@ -1238,13 +1345,17 @@ export default class CarlDice {
       const base = difficultyPresets.find((p) => p.selected);
       const prompted = await promptRollOptions({
         title: game.i18n.format("CARLRPG.Dialog.SkillCheckTitle", { name: skillItem.name }),
-        defaultAdvantage: timeAdvantage ? "advantage" : null,
+        // Untrained (Disadvantage) and day/night (Advantage) are locked rows (#49).
+        untrained: isUntrained(rank),
+        lockedRows: timeAdvantageRows(actor, skillItem),
+        baseTerms: skillTerms(sys, rank, isUntrained(rank), null),
+        statMods: statModsOf(sys),
         difficulty: selectedPresetValue(difficultyPresets),
         difficultyPresets,
         showDifficulty: true,
         conditionalModifiers,
         manaCostChoices,
-        debuffRows,
+        debuffRows: markActionOnly(debuffRows),
         usesAction: usesActionDefault,
         // Off-Stat (p.58): rolled with another Stat than its own.
         statChoice: buildStatChoice(skillSys.governingStat ?? ""),
@@ -1282,6 +1393,7 @@ export default class CarlDice {
         types: SKILL_CONDITIONAL_TYPES,
       },
       difficulty: options.difficulty,
+      final: options.final,
     });
 
     await removeConditionsById(
@@ -1300,7 +1412,8 @@ export default class CarlDice {
       (cooldown.early ? earlyUseNote() : "") +
       opposedNote(options.opposed) +
       offStatNote(statKey, skillSys.governingStat) +
-      buildDebuffNote(debuffEffect.applied);
+      buildDebuffNote(debuffEffect.applied) +
+      dialogNote(options);
     const message = await createRollMessage({
       rolls: [roll],
       rollMeta: [{ label: skillItem.name, breakdown }],
@@ -1640,12 +1753,25 @@ export default class CarlDice {
     } else if (!skipDialog || promptArgsOnly) {
       const promptArgs = {
         title: game.i18n.format("CARLRPG.Dialog.AttackTitle", { name: skillItem.name }),
+        // Emptied, the Difficulty reads as calculated: an Attack is rolled against one.
+        keepDifficulty: true,
+        // The target's Evade; its ticked Debuff rows change it from there,
+        // and the Difficulty is open to change (#49 ruling 14).
         difficulty: targetDifficulty,
-        difficultyLabel: targetRows.length
-          ? game.i18n.localize("CARLRPG.Dialog.BaseDifficulty")
-          : null,
-        defaultAdvantage: advantageEntitled ? "advantage" : null,
-        combat: true,
+        // Untrained and the Nat 20 Evade bonus are locked rows (#49).
+        untrained: isUntrained(rank),
+        lockedRows: advantageEntitled
+          ? [
+              {
+                key: "evadeBonus",
+                label: game.i18n.localize("CARLRPG.Dialog.AdvantageAutoApplied"),
+                detail: game.i18n.localize("CARLRPG.Dialog.AdvantageAutoAppliedDetail"),
+                adv: 1,
+              },
+            ]
+          : [],
+        baseTerms: skillTerms(sys, rank, isUntrained(rank), null),
+        statMods: statModsOf(sys),
         conditionalModifiers,
         damageEffectChoices,
         manaCostChoices,
@@ -1744,6 +1870,7 @@ export default class CarlDice {
         types: SKILL_CONDITIONAL_TYPES,
       },
       difficulty,
+      final: options.final,
     });
     // "A Nat 1 always misses" (p.92) - even with no Difficulty to roll against.
     const hit = difficulty === null ? degree !== "criticalFail" : isHitDegree(degree);
@@ -1761,15 +1888,27 @@ export default class CarlDice {
     // with the roller's own Debuffs and the dialog's choice. When targets
     // disagree, one extra d20 is rolled and each row keeps the die its own
     // Advantage/Disadvantage allows; the rest of the total is shared.
+    // From the dialog (#49): its "Roll with" mode was for the first target.
+    // Left as calculated, each other target's is calculated the same way
+    // with its own Held; changed by hand, it's every target's (not ruled
+    // further - docs/release-0.8.9.md).
     const ownEffect = resolveRollerRows(rollerRows, options.checkedDebuffs);
+    const handMode = !!options.final?.changed?.mode;
+    const otherSelection = options.final
+      ? advantageEntitled
+        ? "advantage"
+        : "normal"
+      : options.advantage;
     const rowFormulas = targets.map((t, i) =>
       i === 0 || isArea || !t.actor
         ? primaryFormula
-        : resolveD20Formula(untrained, options.advantage, {
-            advantageCount:
-              ownEffect.advantageCount + collectAdvantageAgainstRows(t.actor.system).length,
-            disadvantageCount: ownEffect.disadvantageCount,
-          }),
+        : handMode
+          ? primaryFormula
+          : resolveD20Formula(untrained, otherSelection, {
+              advantageCount:
+                ownEffect.advantageCount + collectAdvantageAgainstRows(t.actor.system).length,
+              disadvantageCount: ownEffect.disadvantageCount,
+            }),
     );
     const { firstDie, secondDie, extraD20Rolls } = await rowD20s(
       attackRoll,
@@ -2014,7 +2153,8 @@ export default class CarlDice {
       (cooldownEarly ? earlyUseNote() : "") +
       offStatNote(statKey, skillSys.governingStat) +
       buildDebuffNote([...rollerEffect.applied.filter((r) => !r.size), ...targetEffect.applied]) +
-      sizeNote(rollerEffect.applied);
+      sizeNote(rollerEffect.applied) +
+      dialogNote(options);
 
     // AI Favor reroll and Intervene (module/chat/check-revision.mjs): enough
     // to re-resolve this Attack from a new d20 or total - CarlDice.reviseAttack.
@@ -2462,6 +2602,8 @@ export default class CarlDice {
       const prompted = await promptRollOptions({
         title: game.i18n.format("CARLRPG.MobAttack.DialogTitle", { name: attackName }),
         difficulty: baseToHit,
+        // Emptied, the to-hit reads as calculated (it falls back to it anyway).
+        keepDifficulty: true,
         difficultyLabel: game.i18n.localize("CARLRPG.MobAttack.ToHitLabel"),
         showRollMode: false,
         debuffRows,
@@ -2650,7 +2792,7 @@ export default class CarlDice {
       body += `<p class="carl-mob-attack-effect"><em>${esc(attack.effect)}</em></p>`;
     if (attack.range)
       body += `<p class="carl-mob-attack-range">${esc(game.i18n.localize("CARLRPG.Attack.Range"))}: ${esc(attack.range)}</p>`;
-    body += buildDebuffNote(resolved.applied);
+    body += buildDebuffNote(resolved.applied) + dialogNote(options);
     if (targetRowList.some((r) => r.freeEvade))
       body += `<p class="carl-free-evade-note"><i class="fas fa-person-running"></i> ${game.i18n.localize("CARLRPG.MobAttack.FreeEvadeNote")}</p>`;
 
@@ -3070,7 +3212,13 @@ export default class CarlDice {
    *   row (helpers/evade-mode.mjs evadeModeRows), pre-ticked. With a
    *   `preset` it's applied on top of the preset's ticks, which were
    *   another Attack's dialog - unless that dialog's row was unticked
-   *   (`attackEvadeOff`): then it's off for every Evade.
+   *   (`attackEvadeOff`): then it's off for every Evade. A preset with a
+   *   `final` (one Attack's line of a dialog that answered several) is
+   *   that line as it stands: its own ticks and Difficulty.
+   *   attacks: every Attack one Evade answers (the Reaction card, p.81):
+   *   [{id, label, difficulty, attackRows}], the first being this Check's.
+   *   With two or more, the dialog has a line for each, and the result's
+   *   `options.presetFor(id)` is the preset for that Attack's Check.
    * @returns {Promise<ChatMessage|{roll: Roll, total: number, breakdown: string, naturalRoll: number|null, degree: string}|null>}
    *   null if the roll-options dialog was cancelled, regardless of `post`.
    */
@@ -3099,6 +3247,7 @@ export default class CarlDice {
       isAction = true,
       preset = null,
       attackRows = [],
+      attacks = [],
     } = {},
   ) {
     const sys = actor.system;
@@ -3122,7 +3271,11 @@ export default class CarlDice {
       checked: new Set(),
       checkedDebuffs: null,
     };
-    if (preset) {
+    if (preset?.final) {
+      // One Attack's line of a dialog that answered several (#49): as it
+      // stands - its ticks, its Difficulty, its "Roll with".
+      options = { ...options, ...preset };
+    } else if (preset) {
       // The choices of an earlier dialog (one Evade Action rolled against
       // several Attacks - module/chat/reaction-card.mjs), or a fixed
       // Advantage for an automatic free Evade; this Check's own Difficulty.
@@ -3137,21 +3290,51 @@ export default class CarlDice {
       }
     } else if (!skipDialog) {
       const difficultyPresets = difficulty === null ? [] : givenPresets(difficulty);
+      // Several Attacks (#49): the shared rows, then each Attack's own,
+      // grouped under it - "Roll with" has a line for each.
+      const grouped = attacks.length > 1 ? evadeAttackGroups(attacks) : null;
+      // A Debuff the first Check uses up (next Check, next Action) is that
+      // Attack's only: the later Checks are made without it, as before.
+      const firstOnly = grouped ? attackKey(attacks[0].id) : "";
+      const shared = debuffRows
+        .filter((r) => !attackRows.some((a) => a.id === r.id))
+        .map((r) => (grouped && r.consume ? { ...r, group: firstOnly } : r));
       const prompted = await promptRollOptions({
         title: game.i18n.localize("CARLRPG.Dialog.EvadeTitle"),
-        combat: true,
         difficulty,
         difficultyPresets,
+        baseTerms: evadeTerms(sys),
         conditionalModifiers,
-        debuffRows,
+        toHitTypes: EVADE_CONDITIONAL_TYPES,
+        debuffRows: grouped ? [...shared, ...grouped.rows] : debuffRows,
+        attacks: grouped ? grouped.attacks : [],
         // Unticked once they have Evaded this round: one Evade Action covers
         // every Attack (p.81). Hidden for an uncommanded Pet, whose Evade is free.
         usesAction: evadesWithoutAction(actor) ? null : actionBox(ctx, !evadeIsFree(actor)),
       });
       if (!prompted) return null;
       options = prompted;
+      if (grouped) {
+        // Each Attack's line, with its own ticks under their own ids.
+        const presetFor = (attackId) => {
+          const id = attackKey(attackId);
+          const own = grouped.rows
+            .filter((r) => r.group === id && prompted.checkedDebuffs.has(r.id))
+            .map((r) => r.baseId);
+          const line = prompted.perAttack?.[id] ?? {};
+          return {
+            ...prompted,
+            ...line,
+            checkedDebuffs: new Set([
+              ...[...prompted.checkedDebuffs].filter((x) => !grouped.ids.has(x)),
+              ...own,
+            ]),
+          };
+        };
+        options = { ...presetFor(attacks[0].id), presetFor };
+      }
       // Its Attack's "Target's Evade" row unticked: off for the rest too
-      // (a preset made from these choices, above).
+      // (a preset made from these choices, above, for one arriving later).
       options.attackEvadeOff =
         attackRows.length > 0 &&
         !!options.checkedDebuffs &&
@@ -3165,28 +3348,24 @@ export default class CarlDice {
     if (!settleAction(ctx, usesAction)) return null;
 
     const debuffEffect = resolveRollerRows(debuffRows, options.checkedDebuffs);
-    const evadeLabel = game.i18n.localize("CARLRPG.Roll.EvadeBonus");
     const { roll, total, breakdown, naturalRoll, degree, formula } = await rollD20Check({
       rollData,
       advantage: options.advantage,
       effect: debuffEffect,
-      terms: [
-        [sys.stats?.dex?.mod ?? 0, game.i18n.localize(CARLRPG.statAbbreviations.dex)],
-        [sys.bonuses?.evadeBonus ?? 0, evadeLabel],
-        // Dice "added to Evade Checks" (Elf (High)'s 1d4) - modifiers.mjs.
-        ...(sys.evadeDice ?? []).map(({ formula: dice, label }) => [dice, label || evadeLabel]),
-      ],
+      terms: evadeTerms(sys),
       modifier: options.modifier,
       conditionals: {
         modifiers: conditionalModifiers,
         checked: options.checked,
-        types: ["stat", "rollMode", "custom"],
+        types: EVADE_CONDITIONAL_TYPES,
       },
       difficulty: options.difficulty,
+      final: options.final,
     });
-    const debuffNote = buildDebuffNote(debuffEffect.applied);
+    const debuffNote = buildDebuffNote(debuffEffect.applied) + dialogNote(options);
 
     await removeConditionsById(actor, endedConditionIds(sys, debuffEffect.applied, { isAction }));
+    await CarlDice.markDodge(actor);
 
     if (!post)
       return {
@@ -3269,7 +3448,6 @@ export default class CarlDice {
       post = true,
       markUse = true,
       isAction = true,
-      combat = false,
     } = {},
   ) {
     const sys = actor.system;
@@ -3322,15 +3500,16 @@ export default class CarlDice {
         difficulty === null ? buildSkillCheckPresets(skillItem) : givenPresets(difficulty);
       const prompted = await promptRollOptions({
         title: game.i18n.format("CARLRPG.Dialog.OpposedCheckTitle", { name: skillItem.name }),
-        defaultAdvantage: dayNightAdvantage(actor, skillItem) ? "advantage" : null,
-        // Locked only to a Difficulty the caller knows (an Attack's to-hit):
-        // with none, the preset filled in below stays open to change.
-        combat: combat && difficulty !== null,
+        // A Difficulty given (the opponent's number) is rolled against, emptied or not.
+        keepDifficulty: difficulty !== null,
+        // Untrained and day/night are locked rows (#49). The Difficulty is
+        // open to change, in combat too (#49 ruling 14).
+        untrained: isUntrained(rank),
+        lockedRows: timeAdvantageRows(actor, skillItem),
+        baseTerms: skillTerms(sys, rank, isUntrained(rank), null),
+        statMods: statModsOf(sys),
         difficulty: difficulty ?? selectedPresetValue(difficultyPresets),
         difficultyPresets,
-        difficultyLabel: opponentRows.length
-          ? game.i18n.localize("CARLRPG.Dialog.BaseDifficulty")
-          : null,
         conditionalModifiers,
         manaCostChoices,
         debuffRows: [...rollerRows, ...opponentRows],
@@ -3363,13 +3542,15 @@ export default class CarlDice {
         types: SKILL_CONDITIONAL_TYPES,
       },
       difficulty: finalDifficulty,
+      final: options.final,
     });
     // A caller folding this roll into its own card (Taunt, Command Pet, a
     // Driving Check) shows this note, the early-use one included.
     const debuffNote =
       (cooldown.early ? earlyUseNote() : "") +
       offStatNote(statKey, skillSys.governingStat) +
-      buildDebuffNote([...rollerEffect.applied, ...opponentEffect.applied]);
+      buildDebuffNote([...rollerEffect.applied, ...opponentEffect.applied]) +
+      dialogNote(options);
 
     await removeConditionsById(actor, endedConditionIds(sys, rollerEffect.applied, { isAction }));
     if (opponent)
@@ -3527,6 +3708,21 @@ export default class CarlDice {
     }
 
     return { success, roll, newRank };
+  }
+
+  /**
+   * Dodge: "Mark the Skill for Advancement when Evading until you reach Rank
+   * 5" (p.190; ruled 2026-12-07, #46 - the one Passive Skill marked by
+   * itself). Every Evade Check, free or not, hit or miss: the crawler's own
+   * Dodge is marked. markForAdvancement's gate (passive-until-5, by its own
+   * Rank) stops it at Rank 5; a Pet's or Mob's Skills never mark by use.
+   * @param {Actor} actor  The one who Evaded.
+   * @returns {Promise<void>}
+   */
+  static async markDodge(actor) {
+    if (!isCrawler(actor) || !actor.isOwner) return;
+    const dodge = ownedSkill(actor, DODGE, ["skill"])?.item ?? null;
+    if (dodge) await CarlDice.markForAdvancement(dodge);
   }
 
   /**

@@ -69,7 +69,7 @@ function hasVehiclePerk(upgrade) {
 export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "item"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "item"],
     position: { width: 560, height: 620 },
     form: {
       submitOnChange: true,

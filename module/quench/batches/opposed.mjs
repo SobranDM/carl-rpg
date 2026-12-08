@@ -174,6 +174,10 @@ export default function register(quench) {
           );
           assert.equal(result.difficulty, opposedDifficulty(4, floor));
           assert.deepEqual(result.opposed, { name: "Troll", statKey: "con", mod: 4 });
+          assert.isFalse(
+            result.final.changed.difficulty,
+            "Opposed sets the calculated Difficulty: not a change by hand (#49)",
+          );
         });
       });
 

@@ -14,7 +14,7 @@ import { labelChoices } from "../helpers/html.mjs";
 export class CarlRPGAchievementSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "item", "carl-achievement-sheet"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "item", "carl-achievement-sheet"],
     position: { width: 480, height: "auto" },
     form: { submitOnChange: true },
   };

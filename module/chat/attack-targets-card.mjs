@@ -789,7 +789,6 @@ export async function blockRow(message, rowId, { skipDialog = false } = {}) {
           difficulty,
           skipDialog,
           post: false,
-          combat: true,
           // Marked like any Skill Check (p.169); an untrained stand-in is
           // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
           markUse: true,

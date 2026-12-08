@@ -66,7 +66,7 @@ export async function showCarlDialog({
   return DialogV2.wait({
     window: { title },
     ...(position ? { position } : {}),
-    classes: ["carl-rpg", "carl-dialog", ...classes],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-dialog", ...classes],
     content,
     buttons: (buttons ?? [rollButton()]).map(wrapButton),
     rejectClose,

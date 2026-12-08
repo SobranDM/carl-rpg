@@ -21,7 +21,7 @@ export default class OpeningSessionApp extends HandlebarsApplicationMixin(Applic
   /** @override */
   static DEFAULT_OPTIONS = {
     id: "carl-opening-session",
-    classes: ["carl-rpg", "carl-opening-session"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-opening-session"],
     window: { title: "CARLRPG.Opening.Title", icon: "fas fa-box-open", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {

@@ -18,6 +18,7 @@ import { refuseWhileSwapping } from "../helpers/swap-lock.mjs";
 import { inherentCopyRecords } from "../helpers/inherent-copy.mjs";
 import { keepRaisedGearSkill } from "../helpers/gear-skills.mjs";
 import { formatList } from "../helpers/lists.mjs";
+import { endSort, isManualOrder } from "../helpers/inventory-folders.mjs";
 import { canAct, combatantInFight, gearRecord, spendAction } from "../helpers/actions.mjs";
 import {
   HANDS,
@@ -98,6 +99,12 @@ export class CarlRPGItem extends Item {
         const { ForcedDeletion } = foundry.data.operators;
         this.updateSource({ flags: { "carl-rpg": { folder: new ForcedDeletion() } } });
       }
+    }
+    // In an Inventory with a manual order (#45), new gear goes at the end
+    // of its level: the list, or the folder it's filed in. (An undone
+    // deletion keeps its place.)
+    if (this.type === "item" && isManualOrder(this.parent) && !options.carlUndo) {
+      this.updateSource({ sort: endSort(this.parent, this.getFlag("carl-rpg", "folder") ?? "") });
     }
     const raceOrClass = this.type === "race" || this.type === "class";
     if (raceOrClass && !options.carlPreBaked && this.getFlag("carl-rpg", "bakedGrantIds")?.length) {

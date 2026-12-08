@@ -23,6 +23,7 @@ import { keepStoredForBlankNumbers, mergeSystemSubmit } from "../helpers/form-ar
 import { itemFor } from "../helpers/sheet-rows.mjs";
 import { esc, labelChoices } from "../helpers/html.mjs";
 import { deleteItemAsking } from "../helpers/confirm.mjs";
+import { stackOrCreate } from "../helpers/stacking.mjs";
 
 /**
  * Treasure Chest sheet (helpers/loot-box.mjs). Closed: the GM sets its tier,
@@ -36,7 +37,7 @@ import { deleteItemAsking } from "../helpers/confirm.mjs";
 export class CarlRPGLootBoxSheet extends DragDropMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "actor", "loot-box"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "actor", "loot-box"],
     position: { width: 560, height: 640 },
     form: {
       submitOnChange: true,
@@ -161,9 +162,9 @@ export class CarlRPGLootBoxSheet extends DragDropMixin(HandlebarsApplicationMixi
       return null;
     }
     if (isLootBoxItem(item)) return takeLootItem(item, this.actor);
+    // Onto a matching stack in the chest, if it has one (#44).
     const itemData = game.items.fromCompendium(item, { clearFolder: true });
-    const [created] = await this.actor.createEmbeddedDocuments("Item", [itemData]);
-    return created ?? null;
+    return (await stackOrCreate(this.actor, itemData)).item;
   }
 
   /**

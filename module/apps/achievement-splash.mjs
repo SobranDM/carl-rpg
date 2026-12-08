@@ -20,7 +20,7 @@ export default class AchievementSplash extends HandlebarsApplicationMixin(Applic
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "carl-achievement-splash"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-achievement-splash"],
     // No window chrome: the paint-splash banner is the splash, with its own
     // X (the built-in "close" action). A frameless window isn't positioned
     // by Foundry: its CSS places it, centred, 100px from the top.

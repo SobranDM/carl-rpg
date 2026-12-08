@@ -306,7 +306,9 @@ export default function register(quench) {
                   `input[name="conditions.${changeId}.flank"]`,
                 );
                 assert.exists(box, "the Flanking box is offered");
+                // As a click: the change recalculates "Roll with" (#49).
                 box.checked = true;
+                box.dispatchEvent(new Event("change", { bubbles: true }));
                 pressDialog(dialog, "roll");
               },
               "carl-roll-dialog",

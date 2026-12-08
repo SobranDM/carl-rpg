@@ -13,8 +13,16 @@
       <input type="checkbox" data-action="toggleOffline" {{#if showOffline}}checked{{/if}} />
       {{localize "CARLRPG.Achievement.Grid.ShowOffline"}}
     </label>
+    {{!-- Pending (#48): only achievements awarded with a loot box a shown
+          crawler hasn't opened yet. --}}
+    <label class="checkbox" data-tooltip-text="{{localize 'CARLRPG.Achievement.Grid.PendingHint'}}">
+      <input type="checkbox" data-action="togglePending" {{#if pendingOnly}}checked{{/if}} />
+      {{localize "CARLRPG.Achievement.Grid.Pending"}}
+    </label>
     <input type="search" class="carl-grid-search" name="carlAchievementSearch" value="{{search}}" aria-label="{{localize 'CARLRPG.Achievement.Grid.Search'}}"
       placeholder="{{localize 'CARLRPG.Achievement.Grid.Search'}}" />
+    <button type="button" data-action="exportLibrary" data-tooltip-text="{{localize 'CARLRPG.Achievement.Grid.ExportHint'}}"><i class="fas fa-file-export"></i> {{localize "CARLRPG.Achievement.Grid.Export"}}</button>
+    <button type="button" data-action="importLibrary" data-tooltip-text="{{localize 'CARLRPG.Achievement.Grid.ImportHint'}}"><i class="fas fa-file-import"></i> {{localize "CARLRPG.Achievement.Grid.Import"}}</button>
     <button type="button" data-action="newAchievement"><i class="fas fa-plus"></i> {{localize "CARLRPG.Achievement.Grid.New"}}</button>
   </div>
 
@@ -63,6 +71,8 @@
     </table>
     <p class="carl-hint carl-grid-no-match" hidden>{{localize "CARLRPG.Achievement.Grid.NoMatches"}}</p>
   </div>
+  {{else if noPending}}
+  <p class="carl-hint">{{localize "CARLRPG.Achievement.Grid.NoPending"}}</p>
   {{else}}
   <p class="carl-hint">{{localize "CARLRPG.Achievement.Grid.NoAchievements"}}</p>
   {{/if}}

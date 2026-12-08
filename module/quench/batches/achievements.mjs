@@ -29,6 +29,9 @@ import {
   createLibraryAchievement,
   deleteLibraryAchievement,
   ensureAchievementLibrary,
+  EXPORT_KIND,
+  importLibrary,
+  libraryExportData,
   updateLibraryAchievement,
 } from "../../helpers/achievement-library.mjs";
 import { pickerGroups } from "../../apps/actor-picker.mjs";
@@ -433,6 +436,41 @@ export default function register(quench) {
         });
       });
 
+      describe("Export and import (#39)", function () {
+        useQuenchTimeout(this, 30000);
+
+        it("an export holds the library; importing it back keeps the id, and a second import skips it", async function () {
+          const def = await makeDefinition({ category: "Quench Export" }, "Quench Exported");
+          const { id, name } = def;
+          let gone = false;
+          try {
+            const data = await libraryExportData();
+            assert.equal(data.kind, EXPORT_KIND);
+            const entry = data.achievements.find((a) => a._id === id);
+            assert.exists(entry, "in the export");
+            assert.equal(entry.system.category, "Quench Export");
+            const only = { ...data, achievements: [entry] };
+            await deleteLibraryAchievement(def);
+            gone = true;
+            const first = await importLibrary(only);
+            assert.equal(first.made, 1);
+            const back = await achievementLibrary().getDocument(id);
+            assert.exists(back, "same id");
+            assert.equal(back.name, name);
+            assert.equal(back.system.category, "Quench Export");
+            gone = false;
+            const again = await importLibrary(only);
+            assert.deepInclude(again, { made: 0, skipped: 1 });
+            assert.isNull(await importLibrary({ kind: "something else", achievements: [] }));
+          } finally {
+            if (!gone) {
+              const left = await achievementLibrary().getDocument(id);
+              if (left) await deleteLibraryAchievement(left);
+            }
+          }
+        });
+      });
+
       describe("The GM's grid", function () {
         useQuenchTimeout(this, 30000);
 
@@ -470,6 +508,37 @@ export default function register(quench) {
             assert.isFalse((await grid._prepareContext({})).showOffline, "the GM's choice stands");
           } finally {
             await grid.close();
+          }
+        });
+
+        it("Pending shows only achievements with an awarded, unopened loot box (#48)", async function () {
+          const withBox = await makeDefinition({}, "Quench Pending Box");
+          const noBox = await makeDefinition({ lootBox: false }, "Quench Pending None");
+          const actor = await createTestCharacter("pending");
+          const grid = AchievementGrid.open();
+          const listed = async () =>
+            (await grid._prepareContext({})).sections.flatMap((s) => s.rows.map((r) => r.uuid));
+          try {
+            await waitFor(() => grid.rendered);
+            grid.showOffline = true;
+            await awardAchievement(withBox, actor);
+            await awardAchievement(noBox, actor);
+            grid.pendingOnly = true;
+            let uuids = await listed();
+            assert.include(uuids, withBox.uuid, "awarded, box unopened");
+            assert.notInclude(uuids, noBox.uuid, "no loot box");
+            const box = achievementBoxOf(awardedCopy(actor, withBox.uuid));
+            await openBox(box);
+            uuids = await listed();
+            assert.notInclude(uuids, withBox.uuid, "its box is opened");
+            grid.pendingOnly = false;
+            uuids = await listed();
+            assert.includeMembers(uuids, [withBox.uuid, noBox.uuid], "off: every achievement");
+          } finally {
+            await grid.close();
+            await deleteTestActor(actor);
+            await deleteLibraryAchievement(withBox);
+            await deleteLibraryAchievement(noBox);
           }
         });
 
