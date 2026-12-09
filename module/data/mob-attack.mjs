@@ -9,6 +9,9 @@ import { EVADE_MODES } from "../helpers/evade-mode.mjs";
  *  - `toHit`, `damage`: as printed ("13+F", "1d8+3"); "F" is the Floor.
  *  - `range`: as printed ("30ft range", "20ft Cone") - nothing reads its shape.
  *  - `isArea` / `splash`: an Area Attack (p.83), and whether it has a Splash zone.
+ *  - `areaOverride`: its area on the map, by hand ("20ft Cone +10ft Splash");
+ *    blank, it's read from the Range and the effect (helpers/mob-attacks.mjs
+ *    mobAreaSpec).
  *  - `armorPiercing`: its damage ignores DR, but Anti-Piercing gear's (p.225).
  *  - `evadeMode`: the target's Evade against it, when the stat block gives
  *    them Advantage or Disadvantage on it - "" (Normal), "advantage" or
@@ -40,6 +43,7 @@ export default class CarlRPGMobAttack extends CarlRPGItemBase {
     schema.cooldown = new fields.StringField({ required: true, blank: true, initial: "" });
     schema.isArea = new fields.BooleanField({ required: true, initial: false });
     schema.splash = new fields.BooleanField({ required: true, initial: false });
+    schema.areaOverride = new fields.StringField({ required: false, blank: true, initial: "" });
     // "..., Armor-Piercing" in the stat block: ignores DR, except DR from
     // gear marked Anti-Piercing (p.95, p.225).
     schema.armorPiercing = new fields.BooleanField({ required: true, initial: false });

@@ -31,6 +31,7 @@
  * card, refusing anything that no longer fits - and writes the whole state
  * back. The card is updated in place and drawn per viewer from its flags.
  */
+import { hiddenFromUser } from "../helpers/area-template.mjs";
 import CarlDice, { extractNaturalD20 } from "../dice/dice.mjs";
 import { createCardMessage } from "./chat-card.mjs";
 import { tauntSkillFor } from "./taunt-card.mjs";
@@ -936,10 +937,12 @@ function rollRecords(records, actor) {
   if (!Array.isArray(records)) return [];
   const own = (uuid) =>
     typeof uuid === "string" && (uuid === actor.uuid || uuid.startsWith(`${actor.uuid}.Item.`));
-  return records
-    // "unlearn": a Skill gained by using it untrained (CarlDice.learnByUse).
-    .filter((r) => ["conditions", "set", "cooldown", "unlearn"].includes(r?.t) && own(r.uuid))
-    .map((r) => foundry.utils.deepClone(r));
+  return (
+    records
+      // "unlearn": a Skill gained by using it untrained (CarlDice.learnByUse).
+      .filter((r) => ["conditions", "set", "cooldown", "unlearn"].includes(r?.t) && own(r.uuid))
+      .map((r) => foundry.utils.deepClone(r))
+  );
 }
 
 function sameRef(a, b) {
@@ -1136,13 +1139,13 @@ async function onCatch(message, state) {
 
 /**
  * A section's Evade: one Evade Action, a separate Check against each Attack
- * (p.81) - one dialog, then the same choices for the rest. Only the first
- * counts as the crawler's Action for "next Action" Debuffs. The choices go
- * to the card too, for Attacks that land on them later. An Attack's own
- * Advantage/Disadvantage on Evades against it (helpers/evade-mode.mjs) is
- * that Attack's alone: the dialog shows the first one's, and each of the
- * rest is rolled with its own on top of the same choices - unless the
- * first one's was unticked, which unticks them all.
+ * (p.81) - one dialog with a "Roll with" line per Attack (#49), each
+ * Attack's own Advantage/Disadvantage on Evades against it (helpers/
+ * evade-mode.mjs) grouped under it. Only the first Check counts as the
+ * crawler's Action for "next Action" Debuffs. The shared ticks go to the
+ * card too, for Attacks that land on them later: those are calculated
+ * afresh with their own row - unless the first Attack's was unticked,
+ * which unticks them all. (A change by hand stays with its own line.)
  */
 async function onEvade(message, state, uuid) {
   const evader = evaderFor(state, uuid);
@@ -1156,6 +1159,13 @@ async function onEvade(message, state, uuid) {
   const hits = evadableHitsFor(state, evader.uuid);
   const checks = {};
   let preset = null;
+  let presetFor = null;
+  const attacks = hits.map((hit) => ({
+    id: hit.id,
+    label: hitLabel(state, hit),
+    difficulty: hit.row.difficulty,
+    attackRows: hitEvadeRows(state, hit),
+  }));
   // The "next Action" Debuffs the first Check uses up come back if its Action is undone (rollForOp).
   const { undo } = await rollForOp(
     evader.actor,
@@ -1166,18 +1176,29 @@ async function onEvade(message, state, uuid) {
           difficulty: hit.row.difficulty,
           post: false,
           isAction: !preset,
-          preset,
-          // Each Attack's own Advantage/Disadvantage on it, on top of the
-          // first dialog's choices (rollEvadeCheck's attackRows).
+          // The dialog's line for this Attack, or (one dialog for one
+          // Attack) its choices with this Attack's own row on top.
+          preset: presetFor ? presetFor(hit.id) : preset,
           attackRows: hitEvadeRows(state, hit),
+          // The first Check's dialog answers them all.
+          attacks: preset ? [] : attacks,
         });
         if (!result) {
           if (!preset) return null; // the dialog was cancelled
           continue;
         }
         if (!preset) {
-          const { difficulty, ...rest } = result.options ?? {};
-          preset = rest;
+          const {
+            difficulty,
+            presetFor: forAttack,
+            perAttack,
+            final,
+            ...rest
+          } = result.options ?? {};
+          presetFor = forAttack ?? null;
+          // Kept for Attacks that land later: the ticks, calculated afresh
+          // there - "Roll with" was this dialog's, for its own Attacks.
+          preset = final ? { ...rest, advantage: "normal", modifier: 0 } : rest;
         }
         showDice(result.roll);
         checks[hit.id] = checkPayload(result);
@@ -1263,8 +1284,8 @@ async function onBlock(message, state, uuid) {
       CarlDice.rollOpposedSkillCheck(who.actor, skill, {
         difficulty: first.row.difficulty,
         post: false,
-        // Its Modifier reaches every Check after it (rollBlockAgain keeps it).
-        combat: true,
+        // What its dialog rolled with reaches every Check after it
+        // (rollBlockAgain keeps the d20 and the rest of the total).
         // Marked like any Skill Check (p.169); an untrained stand-in is
         // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
         markUse: true,
@@ -1697,7 +1718,15 @@ export function decorateReactionCard(message, html) {
     }
   }
 
+  // A creature a Mob's placed area caught that this user can't see
+  // (helpers/area-template.mjs hiddenFromUser): its section isn't shown.
+  const unseen = (section) =>
+    section.hits.length > 0 &&
+    !section.taunts.length &&
+    section.hits.every((hit) => state.attacks?.[hit.attackId]?.area) &&
+    hiddenFromUser(section.uuid);
   const sections = sectionsOf(state)
+    .filter((section) => !unseen(section))
     .map((section) =>
       statusSection({
         name: section.name,

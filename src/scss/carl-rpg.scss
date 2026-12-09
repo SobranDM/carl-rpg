@@ -32,6 +32,7 @@
 @use "components/opening-session";
 @use "components/floor-clock";
 @use "components/settings-info";
+@use "components/area";
 
 /* Styles limited to carl-rpg sheets */
 .carl-rpg {
@@ -63,6 +64,7 @@
   @include opening-session.styles;
   @include floor-clock.styles;
   @include settings-info.styles;
+  @include area.styles;
 }
 
 /* A Mob's AI Text beside its hovered token (module/apps/ai-text-tooltip.mjs):
@@ -127,6 +129,13 @@
   .carl-tooltip-name {
     display: block;
     margin-bottom: 0.3em;
+  }
+
+  // A Skill's or Spell's range, above its description (rich-text.mjs
+  // rangeTooltipHtml).
+  .carl-tooltip-range {
+    margin-bottom: 0.4em;
+    font-style: italic;
   }
 
   // A gear item cooling down, under its description (helpers/cooldowns.mjs).

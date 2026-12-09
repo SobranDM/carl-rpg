@@ -8,7 +8,10 @@ import {
   deleteFolder,
   fileItem,
   folderOf,
+  inventoryEntries,
   inventoryFolders,
+  isManualOrder,
+  moveInventoryEntry,
   renameFolder,
 } from "../../helpers/inventory-folders.mjs";
 import { assignItemToSlot, clearSlot } from "../../helpers/equip-slots.mjs";
@@ -18,6 +21,7 @@ import {
   createTestMob,
   deleteTestActor,
   dropOnSheet,
+  makeDragEvent,
   pressDialog,
   useQuenchTimeout,
   waitFor,
@@ -47,6 +51,24 @@ const folderIds = (sheet, id) =>
   [...(folderEl(sheet, id)?.querySelectorAll("li.item[data-item-id]") ?? [])].map(
     (li) => li.dataset.itemId,
   );
+
+/** The list's top level as shown: "item:<id>" and "folder:<id>". */
+const topOrder = (sheet) =>
+  [
+    ...(inventoryList(sheet)?.querySelectorAll(
+      ":scope > li.item[data-item-id], :scope > li.carl-inventory-folder",
+    ) ?? []),
+  ].map((li) =>
+    li.dataset.folderId ? `folder:${li.dataset.folderId}` : `item:${li.dataset.itemId}`,
+  );
+
+/** inventoryEntries' top level, in the same form. */
+const entryOrder = (entries) =>
+  entries.map((e) => (e.kind === "folder" ? `folder:${e.id}` : `item:${e.item.id}`));
+
+/** Gear named exactly this (no slots, so it stays listed). */
+const gearNamed = (actor, name, system = {}, data = {}) =>
+  createTestItem(actor, "item", name, { name, system: { slots: [], ...system }, ...data });
 
 /** Render a sheet and wait for its Inventory list. */
 async function openSheet(actor) {
@@ -364,6 +386,251 @@ export default function register(quench) {
           }
         });
 
+        it("the default order interleaves a folder by name; Name descending reverses both levels (#45)", async function () {
+          const actor = await createTestCharacter("order default");
+          let sheet;
+          try {
+            const bag = await createFolder(actor, "Quench Bag");
+            const apple = await gearNamed(actor, "Quench Apple");
+            const cord = await gearNamed(actor, "Quench Cord");
+            const bead = await gearNamed(
+              actor,
+              "Quench Bead",
+              {},
+              { flags: { [SCOPE]: { folder: bag.id } } },
+            );
+            const bolt = await gearNamed(
+              actor,
+              "Quench Bolt",
+              {},
+              { flags: { [SCOPE]: { folder: bag.id } } },
+            );
+            sheet = await openSheet(actor);
+            assert.deepEqual(topOrder(sheet), [
+              `item:${apple.id}`,
+              `folder:${bag.id}`,
+              `item:${cord.id}`,
+            ]);
+            assert.deepEqual(folderIds(sheet, bag.id), [bead.id, bolt.id]);
+
+            const items = actor.items.filter((i) => i.type === "item");
+            const down = inventoryEntries(actor, items, { key: "name", dir: -1 });
+            assert.deepEqual(entryOrder(down), [
+              `item:${cord.id}`,
+              `folder:${bag.id}`,
+              `item:${apple.id}`,
+            ]);
+            assert.deepEqual(
+              down[1].items.map((i) => i.id),
+              [bolt.id, bead.id],
+            );
+          } finally {
+            await sheet?.close();
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a first drag writes the order shown and sets the manual order; new gear goes at the end (#45)", async function () {
+          const actor = await createTestCharacter("order first drag");
+          let sheet;
+          try {
+            const bag = await createFolder(actor, "Quench Bag");
+            const apple = await gearNamed(actor, "Quench Apple");
+            const cord = await gearNamed(actor, "Quench Cord");
+            sheet = await openSheet(actor);
+            assert.isFalse(isManualOrder(actor));
+            // The Cord onto the Apple's row: before it.
+            const appleRow = inventoryList(sheet).querySelector(
+              `li.item[data-item-id="${apple.id}"]`,
+            );
+            await dropOnSheet(sheet, appleRow, actor.items.get(cord.id).toDragData());
+            await waitFor(() => isManualOrder(actor), { message: "no manual order" });
+            await waitFor(
+              () =>
+                topOrder(sheet).join() ===
+                [`item:${cord.id}`, `item:${apple.id}`, `folder:${bag.id}`].join(),
+              { message: `shown: ${topOrder(sheet)}` },
+            );
+            assert.equal(actor.items.size, 2, "moved, not copied");
+
+            // New gear and a new folder: at the end.
+            const zest = await gearNamed(actor, "Quench Aardvark");
+            const box = await createFolder(actor, "Quench Aaa Box");
+            await waitFor(() => topOrder(sheet).length === 5);
+            assert.deepEqual(topOrder(sheet).slice(3), [`item:${zest.id}`, `folder:${box.id}`]);
+          } finally {
+            await sheet?.close();
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a folder dragged by its header goes before the row it's dropped on (#45)", async function () {
+          const actor = await createTestCharacter("order folder drag");
+          let sheet;
+          try {
+            const apple = await gearNamed(actor, "Quench Apple");
+            const cord = await gearNamed(actor, "Quench Cord");
+            const zoo = await createFolder(actor, "Quench Zoo");
+            sheet = await openSheet(actor);
+            assert.deepEqual(topOrder(sheet), [
+              `item:${apple.id}`,
+              `item:${cord.id}`,
+              `folder:${zoo.id}`,
+            ]);
+            const header = folderEl(sheet, zoo.id).querySelector(".carl-inventory-folder-header");
+            assert.isTrue(header.draggable, "the header can be dragged");
+            const start = makeDragEvent("dragstart");
+            header.dispatchEvent(start);
+            const data = JSON.parse(start.dataTransfer.getData("text/plain"));
+            assert.equal(data.folderId, zoo.id);
+
+            const drop = new DataTransfer();
+            drop.setData("text/plain", JSON.stringify(data));
+            inventoryList(sheet)
+              .querySelector(`li.item[data-item-id="${cord.id}"]`)
+              .dispatchEvent(makeDragEvent("drop", drop));
+            await waitFor(
+              () =>
+                topOrder(sheet).join() ===
+                [`item:${apple.id}`, `folder:${zoo.id}`, `item:${cord.id}`].join(),
+              { message: `shown: ${topOrder(sheet)}` },
+            );
+          } finally {
+            await sheet?.close();
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("an item moves within a folder and into another; a folder dropped on its own row stays (#45)", async function () {
+          const actor = await createTestCharacter("order move");
+          try {
+            const bag = await createFolder(actor, "Quench Bag");
+            const box = await createFolder(actor, "Quench Box");
+            const inBag = { flags: { [SCOPE]: { folder: bag.id } } };
+            const bead = await gearNamed(actor, "Quench Bead", {}, inBag);
+            const bolt = await gearNamed(actor, "Quench Bolt", {}, inBag);
+            const coin = await gearNamed(
+              actor,
+              "Quench Coin",
+              {},
+              { flags: { [SCOPE]: { folder: box.id } } },
+            );
+            const shown = () =>
+              inventoryEntries(
+                actor,
+                actor.items.filter((i) => i.type === "item"),
+              );
+            const contents = (id) =>
+              shown()
+                .find((e) => e.id === id)
+                .items.map((i) => i.id);
+
+            await moveInventoryEntry(
+              actor,
+              shown(),
+              { kind: "item", id: bolt.id },
+              { before: bead.id },
+            );
+            assert.deepEqual(contents(bag.id), [bolt.id, bead.id], "within the folder");
+            await moveInventoryEntry(
+              actor,
+              shown(),
+              { kind: "item", id: bead.id },
+              { before: coin.id },
+            );
+            assert.deepEqual(
+              contents(box.id),
+              [bead.id, coin.id],
+              "into the other folder, before the row",
+            );
+            assert.equal(folderOf(actor.items.get(bead.id)), box.id);
+            await moveInventoryEntry(
+              actor,
+              shown(),
+              { kind: "item", id: bolt.id },
+              { folder: box.id },
+            );
+            assert.deepEqual(
+              contents(box.id),
+              [bead.id, coin.id, bolt.id],
+              "onto a header: at the end",
+            );
+            assert.isFalse(
+              await moveInventoryEntry(
+                actor,
+                shown(),
+                { kind: "folder", id: box.id },
+                { before: coin.id },
+              ),
+            );
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("the Quantity sort leaves folders in place (#45)", async function () {
+          const actor = await createTestCharacter("order quantity");
+          try {
+            const bag = await createFolder(actor, "Quench Bag");
+            const apple = await gearNamed(actor, "Quench Apple", { quantity: 1 });
+            const cord = await gearNamed(actor, "Quench Cord", { quantity: 9 });
+            const items = actor.items.filter((i) => i.type === "item");
+            assert.deepEqual(entryOrder(inventoryEntries(actor, items)), [
+              `item:${apple.id}`,
+              `folder:${bag.id}`,
+              `item:${cord.id}`,
+            ]);
+            assert.deepEqual(
+              entryOrder(inventoryEntries(actor, items, { key: "quantity", dir: -1 })),
+              [`item:${cord.id}`, `folder:${bag.id}`, `item:${apple.id}`],
+            );
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a drag while a column sort is on keeps the order shown and turns the sort off (#45)", async function () {
+          const actor = await createTestCharacter("order sorted drag");
+          let sheet;
+          try {
+            const apple = await gearNamed(actor, "Quench Apple");
+            const bead = await gearNamed(actor, "Quench Bead");
+            const cord = await gearNamed(actor, "Quench Cord");
+            sheet = await openSheet(actor);
+            const nameHeader = () =>
+              inventoryList(sheet).querySelector('[data-action="sortList"][data-sort-key="name"]');
+            nameHeader().click();
+            await waitFor(() => nameHeader()?.querySelector(".fa-sort-up"));
+            nameHeader().click();
+            await waitFor(() => nameHeader()?.querySelector(".fa-sort-down"));
+            assert.deepEqual(topOrder(sheet), [
+              `item:${cord.id}`,
+              `item:${bead.id}`,
+              `item:${apple.id}`,
+            ]);
+            // The Apple onto the Bead's row.
+            const beadRow = inventoryList(sheet).querySelector(
+              `li.item[data-item-id="${bead.id}"]`,
+            );
+            await dropOnSheet(sheet, beadRow, actor.items.get(apple.id).toDragData());
+            await waitFor(
+              () => nameHeader()?.querySelector(".fa-sort:not(.fa-sort-up):not(.fa-sort-down)"),
+              {
+                message: "the sort never switched off",
+              },
+            );
+            await waitFor(
+              () =>
+                topOrder(sheet).join() ===
+                [`item:${cord.id}`, `item:${apple.id}`, `item:${bead.id}`].join(),
+              { message: `shown: ${topOrder(sheet)}` },
+            );
+          } finally {
+            await sheet?.close();
+            await deleteTestActor(actor);
+          }
+        });
+
         it("an item dragged from another actor onto a folder is created in it", async function () {
           const giver = await createTestCharacter("drag giver");
           const taker = await createTestCharacter("drag taker");
@@ -385,10 +652,24 @@ export default function register(quench) {
             assert.exists(copy, "the copy arrived");
             assert.equal(folderOf(copy), mine.id, "in the folder it was dropped on");
 
-            // Dropped on the loose list: loose, not the giver's folder id.
+            // The same again: stacked onto the copy (#44), which stays in its folder.
             await dropOnSheet(sheet, inventoryList(sheet), giver.items.get(gem.id).toDragData());
-            const loose = taker.items.filter((i) => i.name === gem.name).find((i) => i !== copy);
-            assert.exists(loose, "a second copy arrived");
+            assert.lengthOf(
+              taker.items.filter((i) => i.name === gem.name),
+              1,
+              "stacked, not a second copy",
+            );
+            assert.equal(taker.items.get(copy.id).system.quantity, 2);
+            assert.equal(folderOf(taker.items.get(copy.id)), mine.id);
+
+            // Another item dropped on the loose list: loose, not the giver's folder id.
+            const pebble = await createTestItem(giver, "item", "pebble", {
+              system: { slots: [] },
+              flags: { [SCOPE]: { folder: theirs.id } },
+            });
+            await dropOnSheet(sheet, inventoryList(sheet), giver.items.get(pebble.id).toDragData());
+            const loose = taker.items.find((i) => i.name === pebble.name);
+            assert.exists(loose, "it arrived");
             assert.notOk(loose.getFlag(SCOPE, "folder"));
           } finally {
             await sheet?.close();

@@ -1,4 +1,4 @@
-import CarlDice from "../../dice/dice.mjs";
+import CarlDice, { lacksMana } from "../../dice/dice.mjs";
 import { rowOutcome } from "../../helpers/attack-targets.mjs";
 import { addConditionToActor } from "../../helpers/conditions.mjs";
 import {
@@ -169,7 +169,7 @@ export default function register(quench) {
         useQuenchTimeout(this);
 
         it("a healToFull tier skips dice and sets flags.healFull", async function () {
-          const actor = await createTestCharacter();
+          const actor = await createTestCharacter("caster", { system: { mana: { value: 20 } } });
           try {
             const spell = await createTestItem(actor, "spell", "Heal Self", {
               system: {
@@ -186,7 +186,7 @@ export default function register(quench) {
         });
 
         it("a dice tier rolls healDice and sets flags.healAmount", async function () {
-          const actor = await createTestCharacter();
+          const actor = await createTestCharacter("caster", { system: { mana: { value: 20 } } });
           try {
             const spell = await createTestItem(actor, "spell", "Heal Self", {
               system: {
@@ -222,7 +222,7 @@ export default function register(quench) {
         });
 
         it("turning on a shield-granting toggle Spell fills shield.value to its effective max", async function () {
-          const actor = await createTestCharacter();
+          const actor = await createTestCharacter("caster", { system: { mana: { value: 20 } } });
           try {
             const spell = await createTestItem(actor, "spell", "Shield", {
               system: { isToggled: true, active: false, rank: 5, shieldSlots: 4 },
@@ -230,6 +230,174 @@ export default function register(quench) {
             await CarlDice.rollToggleSpell(actor, spell);
             await settle();
             assert.equal(actor.system.shield.value, 4);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+      });
+
+      describe("Figure 3 with targets: only as an Area Attack", function () {
+        useQuenchTimeout(this);
+
+        it("the dialog's Area box unticked: single-target, no scatter; ticked: it scatters", async function () {
+          const pc = await createTestCharacter("bomber", { system: { mana: { value: 20 } } });
+          const mob = await createTestMob("bombed");
+          const made = [];
+          try {
+            const bomb = await createTestItem(pc, "spell", "bomb", {
+              system: {
+                rank: 1,
+                manaCost: 0,
+                castingKeywords: ["attack"],
+                range: "80 feet",
+                description:
+                  "1d6 Fire damage, 10ft Blast radius. On Fail, roll 1d8 for direction (see Figure 3).",
+              },
+            });
+            const cast = (isArea) =>
+              withFakeTargets([{ actor: mob }], () =>
+                CarlDice.rollAttack(pc, bomb, {
+                  scatterD8: 3,
+                  presetOptions: {
+                    advantage: "normal",
+                    difficulty: 30,
+                    modifier: 0,
+                    checked: new Set(),
+                    manaCostChoice: 0,
+                    checkedDebuffs: null,
+                    isArea,
+                  },
+                }),
+              );
+            const single = await cast(false);
+            made.push(single);
+            assert.notProperty(single?.flags?.["carl-rpg"] ?? {}, "scatters");
+            const area = await cast(true);
+            made.push(area);
+            assert.isTrue(area?.flags?.["carl-rpg"]?.scatters);
+          } finally {
+            for (const m of made) if (m && game.messages.get(m.id)) await m.delete();
+            await deleteTestActor(pc);
+            await deleteTestActor(mob);
+          }
+        });
+      });
+
+      describe("Mana: a Spell needs enough to cast (ruling 2026-12-08)", function () {
+        useQuenchTimeout(this);
+
+        const healSpell = (actor, manaCost) =>
+          createTestItem(actor, "spell", "Heal Self", {
+            system: {
+              rank: 5,
+              manaCost,
+              castingKeywords: ["heal"],
+              upgrades: [{ rankThreshold: 5, healDice: "1d6" }],
+            },
+          });
+
+        it("too little: refused, nothing spent, no card", async function () {
+          const actor = await createTestCharacter("short", { system: { mana: { value: 2 } } });
+          try {
+            const spell = await healSpell(actor, 3);
+            const before = game.messages.size;
+            const result = await CarlDice.rollHeal(actor, spell, { skipDialog: true });
+            assert.isNull(result);
+            assert.equal(actor.system.mana.value, 2, "no Mana spent");
+            assert.equal(game.messages.size, before, "no card");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("exactly enough: cast, down to 0", async function () {
+          const actor = await createTestCharacter("exact", { system: { mana: { value: 3 } } });
+          try {
+            const spell = await healSpell(actor, 3);
+            const message = await CarlDice.rollHeal(actor, spell, { skipDialog: true });
+            assert.isNumber(message.getFlag("carl-rpg", "healAmount"));
+            assert.equal(actor.system.mana.value, 0);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a Scroll's cast pays none, so 0 Mana is enough", async function () {
+          const actor = await createTestCharacter("scroll");
+          try {
+            const spell = await healSpell(actor, 3);
+            const message = await CarlDice.rollHeal(actor, spell, {
+              skipDialog: true,
+              castAs: { rank: 5 },
+            });
+            assert.isNumber(message.getFlag("carl-rpg", "healAmount"));
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a toggle Spell: refused on at 0 Mana; off is free", async function () {
+          const actor = await createTestCharacter("toggle");
+          try {
+            const spell = await createTestItem(actor, "spell", "Toggle", {
+              system: { isToggled: true, active: false, rank: 5, manaCost: 2 },
+            });
+            assert.isNull(await CarlDice.rollToggleSpell(actor, spell));
+            assert.isFalse(spell.system.active, "not turned on");
+            await spell.update({ "system.active": true });
+            await CarlDice.rollToggleSpell(actor, spell);
+            await settle();
+            assert.isFalse(spell.system.active, "turned off at 0 Mana");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("lacksMana: a Mob has no Mana and is never refused; a Pet is", async function () {
+          const mob = await createTestMob("caster");
+          const pet = await createTestPet("caster");
+          try {
+            const mobSpell = await createTestItem(mob, "spell", "Bolt", {
+              system: { manaCost: 3 },
+            });
+            const petSpell = await createTestItem(pet, "spell", "Bolt", {
+              system: { manaCost: 99 },
+            });
+            assert.notProperty(mob.system, "mana", "a Mob has no Mana");
+            assert.isFalse(lacksMana(mob, mobSpell), "so its Spells are never refused");
+            assert.isTrue(lacksMana(pet, petSpell));
+          } finally {
+            await deleteTestActor(mob);
+            await deleteTestActor(pet);
+          }
+        });
+
+        it("a Mob's toggle Spell turns on, and its card names no Mana", async function () {
+          const mob = await createTestMob("toggle");
+          try {
+            const spell = await createTestItem(mob, "spell", "Toggle", {
+              system: { isToggled: true, active: false, rank: 5, manaCost: 2 },
+            });
+            const message = await CarlDice.rollToggleSpell(mob, spell);
+            await settle();
+            assert.isTrue(spell.system.active, "turned on");
+            const mana = game.i18n.format("CARLRPG.Dialog.ManaCostSpent", { cost: 2 });
+            assert.notInclude(message.content, mana, "no Mana spent");
+            assert.notProperty(mob.system, "mana");
+          } finally {
+            await deleteTestActor(mob);
+          }
+        });
+
+        it("lacksMana: the cheapest cost opens the dialog; the one picked is checked", async function () {
+          const actor = await createTestCharacter("variants", { system: { mana: { value: 2 } } });
+          try {
+            const spell = await createTestItem(actor, "spell", "Bolt", {
+              system: { manaCost: 2, manaCostVariants: [{ manaCost: 5, description: "bigger" }] },
+            });
+            assert.isFalse(lacksMana(actor, spell), "the base cost can be paid");
+            assert.isFalse(lacksMana(actor, spell, { manaCostChoice: 0 }));
+            assert.isTrue(lacksMana(actor, spell, { manaCostChoice: 1 }), "the bigger one can't");
           } finally {
             await deleteTestActor(actor);
           }

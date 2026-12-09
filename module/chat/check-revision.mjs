@@ -644,6 +644,8 @@ async function writeCard(message, parts) {
     };
   if (flags.targetRows) flags.targetRows = ForcedReplacement.create(flags.targetRows);
   if (flags.attackDice) flags.attackDice = ForcedReplacement.create(flags.attackDice);
+  // An Area Attack moved by a scatter (helpers/area-scatter.mjs): where it is now.
+  if (flags.area) flags.area = ForcedReplacement.create(flags.area);
   const { ForcedDeletion } = foundry.data.operators;
   for (const key of parts.unset ?? []) {
     if (message.flags?.[SCOPE]?.[key] !== undefined) flags[key] = new ForcedDeletion();

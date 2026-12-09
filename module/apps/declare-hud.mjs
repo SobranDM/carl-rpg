@@ -25,7 +25,8 @@ import {
   describeDeclaration,
   removeDeclaration,
 } from "../helpers/declarations.mjs";
-import { mobAttacksOf } from "../helpers/mob-attacks.mjs";
+import { mobAttackData, mobAttacksOf } from "../helpers/mob-attacks.mjs";
+import { mapCaster } from "../helpers/area-template.mjs";
 import { isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { actionBubbles } from "../helpers/actions.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
@@ -162,16 +163,23 @@ async function declareFrom(button, { skipDialog }) {
     (m) => m.token.id === button.closest("[data-token-id]")?.dataset.tokenId,
   );
   if (!entry) return;
-  if (!game.user.targets.size) {
+  const attackId = button.dataset.attackId;
+  const item = mobAttacksOf(entry.actor).find((i) => i.id === attackId);
+  // An Area Attack placed on the map finds its own targets, and their zones
+  // (helpers/area-template.mjs aimMobArea).
+  const placed = !!(item && mobAttackData(item).areaSpec && mapCaster(entry.actor, entry.token));
+  if (!placed && !game.user.targets.size) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Declare.NoTargets"));
     return;
   }
-  const attackId = button.dataset.attackId;
-  // An Area Attack always asks: the dialog is where its splash is picked.
-  const isArea = !!mobAttacksOf(entry.actor).find((item) => item.id === attackId)?.system.isArea;
+  // Any other Area Attack always asks: the dialog is where its splash is picked.
+  const isArea = !!item?.system.isArea;
   declaring = true;
   try {
-    await CarlDice.rollMobAttack(entry.actor, attackId, { skipDialog: skipDialog && !isArea });
+    await CarlDice.rollMobAttack(entry.actor, attackId, {
+      skipDialog: skipDialog && (placed || !isArea),
+      token: entry.token,
+    });
   } finally {
     declaring = false;
   }

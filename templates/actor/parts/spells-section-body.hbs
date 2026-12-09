@@ -1,11 +1,14 @@
 {{!-- Spells list body - the content of the Spells drawer: a Character's
       Skills tab (skills-tab.hbs), a Mob's or Pet's Abilities tab.
       A Character pins a Spell to the Hotlist with the star. A Spell
-      cooling down shows its chip (module/helpers/cooldowns.mjs). --}}
+      cooling down shows its chip (module/helpers/cooldowns.mjs). A Mob has
+      no Mana, so its list has no Mana Cost column. --}}
 <ol class="items-list">
   <li class="item flexrow items-header">
     <div class="item-name carl-sort-header" data-action="sortList" data-list="spells" data-sort-key="name">{{localize "Name"}} <i class="fas {{@root.listSort.spells.name}}"></i></div>
+    {{#unless @root.isMob}}
     <div class="item-prop carl-sort-header" data-action="sortList" data-list="spells" data-sort-key="manaCost">{{localize "CARLRPG.Spell.ManaCost"}} <i class="fas {{@root.listSort.spells.manaCost}}"></i></div>
+    {{/unless}}
     <div class="item-prop carl-sort-header" data-action="sortList" data-list="spells" data-sort-key="rank">{{localize "CARLRPG.Ranked.Rank"}} <i class="fas {{@root.listSort.spells.rank}}"></i></div>
     <div class="item-controls">
       <a class="item-control item-create" data-action="createItem" data-type="spell">
@@ -35,7 +38,9 @@
       {{cooldownChip item}}
     </div>
     {{!-- What this caster pays: Favored Class, day or night (helpers/mana-cost.mjs). --}}
+    {{#unless @root.isMob}}
     <div class="item-prop">{{lookup @root.manaCosts item._id}}</div>
+    {{/unless}}
     {{!-- The live Rank (gear's "+1" included) and its sum (issue #37). --}}
     {{#with (lookup @root.liveRanks item._id) as |live|}}
     <div class="item-prop"{{#if live.tooltip}} data-tooltip-html="{{live.tooltip}}"{{/if}}>{{live.rank}}</div>
@@ -71,6 +76,13 @@
   <li class="carl-nested-drawer{{#unless item.system.detailsExpanded}} collapsed{{/unless}}">
     <div class="carl-skill-details">
       <div class="carl-skill-details-inner">
+        {{!-- Its range as printed (ruling 20); none for a melee Weapon Skill. --}}
+        {{#if item.system.range}}
+        <div class="carl-skill-upgrade carl-skill-range">
+          <strong>{{localize "CARLRPG.Attack.Range"}}</strong>
+          <span>{{item.system.range}}</span>
+        </div>
+        {{/if}}
         {{!-- Enriched, open drawers only (actor-sheet.mjs #prepareDrawerDescriptions). --}}
         {{#with (lookup @root.drawerHTML item._id) as |descriptionHTML|}}
         <div class="carl-skill-description">{{{descriptionHTML}}}</div>

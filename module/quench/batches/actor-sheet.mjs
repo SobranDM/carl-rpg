@@ -850,7 +850,7 @@ export default function register(quench) {
           }
         });
 
-        it("dropping an owned Item anywhere else does nothing (core would re-sort)", async function () {
+        it("dropping an owned Item on another row moves it there, without a copy (#45)", async function () {
           const actor = await createTestCharacter("own elsewhere");
           try {
             const first = await createTestItem(actor, "item", "first", { sort: 100 });
@@ -862,10 +862,13 @@ export default function register(quench) {
               second.toDragData(),
             );
             assert.equal(dispatches, 1);
-            assert.isNull(result);
+            assert.equal(result?.id, second.id, "moved");
             assert.equal(actor.items.size, 2, "no copy");
-            assert.equal(actor.items.get(first.id).sort, 100);
-            assert.equal(actor.items.get(second.id).sort, 200);
+            assert.isBelow(
+              actor.items.get(second.id).sort,
+              actor.items.get(first.id).sort,
+              "now before the row it was dropped on",
+            );
             await sheet.close();
           } finally {
             await deleteTestActor(actor);
@@ -986,7 +989,7 @@ export default function register(quench) {
       describe("Inventory tab: one place per item, Gold above the doll", function () {
         useQuenchTimeout(this);
 
-        it("lists only gear that's neither worn nor Hotlisted; the doll's slots edit their item", async function () {
+        it("lists only gear that isn't worn, Hotlisted gear included; the doll's slots edit their item", async function () {
           const actor = await createTestCharacter("one place");
           const sheet = actor.sheet;
           try {
@@ -1015,9 +1018,9 @@ export default function register(quench) {
               ),
             ].map((li) => li.dataset.itemId);
             assert.deepEqual(
-              listed,
-              [rope.id],
-              "only the rope: the helm and ring are worn, the torch is Hotlisted",
+              listed.sort(),
+              [rope.id, torch.id].sort(),
+              "the rope and the torch: the helm and ring are worn; the Hotlisted torch stays listed (2026-12-08)",
             );
 
             for (const [type, key, item] of [

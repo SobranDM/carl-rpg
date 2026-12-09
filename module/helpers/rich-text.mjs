@@ -119,6 +119,19 @@ export async function itemDescriptions(items) {
   return out;
 }
 
+/**
+ * A Skill's or Spell's range as printed, above its tooltip's description (ruling 20,
+ * docs/area-templates.md): nothing when it has none.
+ * @param {Item} item
+ * @returns {string}
+ */
+export function rangeTooltipHtml(item) {
+  if (item.type !== "skill" && item.type !== "spell") return "";
+  const range = String(item.system?.range ?? "").trim();
+  if (!range) return "";
+  return `<p class="carl-tooltip-range"><i class="fas fa-ruler-horizontal"></i> ${esc(game.i18n.localize("CARLRPG.Attack.Range"))}: ${esc(range)}</p>`;
+}
+
 /** An item's name as a tooltip's heading. */
 function tooltipName(item) {
   return `<strong class="carl-tooltip-name">${esc(item.name)}</strong>`;
@@ -132,14 +145,18 @@ function tooltipName(item) {
  * @param {Record<string, string>} descriptions  itemDescriptions' result.
  * @param {Record<string, string>} [notes]  Extra HTML under some items' (their
  *   cooldown - helpers/cooldowns.mjs cooldownTooltipHtml), by item id.
+ * @param {Record<string, string>} [leads]  Extra HTML above some items'
+ *   descriptions (a Skill's or Spell's range - rangeTooltipHtml), by item id.
  * @returns {Record<string, string>}  HTML by item id.
  */
-export function itemTooltips(items, descriptions, notes = {}) {
+export function itemTooltips(items, descriptions, notes = {}, leads = {}) {
   return Object.fromEntries(
-    [...items].map((item) => [
-      item.id,
-      (descriptions[item.id] ?? tooltipName(item)) + (notes[item.id] ?? ""),
-    ]),
+    [...items].map((item) => {
+      const lead = leads[item.id] ?? "";
+      const description = descriptions[item.id];
+      const body = description ? lead + description : tooltipName(item) + lead;
+      return [item.id, body + (notes[item.id] ?? "")];
+    }),
   );
 }
 
@@ -150,13 +167,17 @@ export function itemTooltips(items, descriptions, notes = {}) {
  * @param {Iterable<Item>} items
  * @param {Record<string, string>} descriptions  itemDescriptions' result.
  * @param {Record<string, string>} [notes]  Extra HTML under some (itemTooltips').
+ * @param {Record<string, string>} [leads]  Extra HTML above some descriptions (itemTooltips').
  * @returns {Record<string, string>}  HTML by item id.
  */
-export function namedItemTooltips(items, descriptions, notes = {}) {
+export function namedItemTooltips(items, descriptions, notes = {}, leads = {}) {
   return Object.fromEntries(
     [...items].map((item) => [
       item.id,
-      tooltipName(item) + (descriptions[item.id] ?? "") + (notes[item.id] ?? ""),
+      tooltipName(item) +
+        (leads[item.id] ?? "") +
+        (descriptions[item.id] ?? "") +
+        (notes[item.id] ?? ""),
     ]),
   );
 }

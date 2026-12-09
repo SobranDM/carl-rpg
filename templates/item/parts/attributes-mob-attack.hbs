@@ -66,6 +66,13 @@
           <input type="checkbox" name="system.splash" {{checked system.splash}} {{#unless system.isArea}}disabled{{/unless}} />
           {{localize "CARLRPG.MobAttack.Splash"}}
         </label>
+        {{!-- Its area on the map (helpers/mob-attacks.mjs mobAreaSpec): blank
+              reads it from the Range and effect, shown as the placeholder. --}}
+        <div>
+          <label class="resource-label" data-tooltip="CARLRPG.Area.MobOverrideHint">{{localize "CARLRPG.Area.Override"}}</label>
+          <input type="text" class="carl-w-medium" name="system.areaOverride" value="{{system.areaOverride}}"
+            placeholder="{{areaParsed}}" {{#unless system.isArea}}disabled{{/unless}} />
+        </div>
       </div>
     </div>
 

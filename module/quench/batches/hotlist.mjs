@@ -709,7 +709,7 @@ export default function register(quench) {
           }
         });
 
-        it("one place at a time: a Hotlisted item isn't listed; a listed one worn goes to the doll", async function () {
+        it("a Hotlisted item stays listed, starred; a listed one worn goes to the doll", async function () {
           const actor = await createTestCharacter("worn");
           const sheet = actor.sheet;
           try {
@@ -721,16 +721,21 @@ export default function register(quench) {
               sheet.element.querySelector(
                 `section[data-tab="items"] li.item[data-item-id="${cloak.id}"]`,
               );
-            assert.notExists(row(), "in the Hotlist, so not in the Inventory list");
+            // Still listed while Hotlisted (ruled 2026-12-08), its star filled.
+            assert.exists(row(), "in the Hotlist, and still in the Inventory list");
+            assert.exists(row().querySelector(".carl-hotlist-pin .fas.fa-star"), "starred");
 
-            // Back out of the Hotlist: listed again, with no Equipped box
-            // (the doll is how it's worn, ruled 2026-12-02); then worn.
+            // Out of the Hotlist: still listed, unstarred, with no Equipped
+            // box (the doll is how it's worn, ruled 2026-12-02); then worn.
             sheet.element
               .querySelector('[data-slot-type="hotlist"][data-slot-key="0"] .carl-slot-clear')
               .click();
-            await waitFor(() => !isInHotlist(actor, cloak) && row(), {
-              message: "never listed again",
-            });
+            await waitFor(
+              () =>
+                !isInHotlist(actor, cloak) &&
+                row()?.querySelector(".carl-hotlist-pin .far.fa-star"),
+              { message: "never unstarred" },
+            );
             assert.notExists(row().querySelector(".carl-equip-toggle"), "no Equipped box");
             await actor.items.get(cloak.id).update({ "system.equipped": true });
             await waitFor(() => actor.items.get(cloak.id).system.equipped, {

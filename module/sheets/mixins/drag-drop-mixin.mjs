@@ -31,7 +31,8 @@ export default function DragDropMixin(Base) {
      */
     get _dragDrop() {
       return (this.#carlDragDrop ??= new ux.DragDrop.implementation({
-        dragSelector: "[data-item-id]",
+        // An Item's row, or an Inventory folder's header (actor-sheet.mjs).
+        dragSelector: "[data-item-id], [data-folder-drag]",
         dropSelector: null,
         permissions: {
           dragstart: this._canDragStart.bind(this),

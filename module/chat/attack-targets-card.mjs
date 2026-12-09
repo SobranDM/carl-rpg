@@ -35,6 +35,7 @@
  * applied. A Natural 20 at Rank 10 offers a free Shield Bash at the
  * attacker.
  */
+import { hiddenFromUser } from "../helpers/area-template.mjs";
 import CarlDice from "../dice/dice.mjs";
 import { CARLRPG } from "../helpers/config.mjs";
 import { getDegreeOfSuccess, isHitDegree } from "../helpers/rules.mjs";
@@ -277,7 +278,8 @@ function attackTotalFor(row, flags) {
  * @returns {number|null}
  */
 function areaDifficulty(flags) {
-  return flags.targetRows?.t0?.difficulty ?? flags.targetDifficulty ?? null;
+  // The card's own first: after a scatter, t0 is whoever it landed on.
+  return flags.targetDifficulty ?? flags.targetRows?.t0?.difficulty ?? null;
 }
 
 /**
@@ -290,6 +292,8 @@ function areaDifficulty(flags) {
  * @returns {string|null}
  */
 function attackDegree(row, flags) {
+  // Where a scatter landed, the roll wasn't against them: no Degree.
+  if (flags.scatter) return null;
   if (flags.isArea && rollsLikeCrawler(flags.attackerType)) {
     const difficulty = areaDifficulty(flags);
     if (difficulty === null || typeof flags.attackTotal !== "number") return null;
@@ -381,6 +385,8 @@ function targetRow(message, row, flags, { status, check, which }) {
   if (check) num = versusNum(check.total, check.difficulty);
   else if (status === "incoming") {
     num = `<span class="carl-status-vs">${esc(i18n.localize("CARLRPG.Roll.Evade"))}</span> <b>${esc(rowEvadeDifficulty(row, flags) ?? "-")}</b>`;
+  } else if (flags.scatter) {
+    // Hit where it landed, not by the roll: the header has the roll.
   } else if (rollsLikeCrawler(flags.attackerType)) {
     // An Area Attack is one roll against the chosen foe, for every row.
     num = flags.isArea
@@ -572,7 +578,9 @@ export function decorateTargetRows(message, html) {
   const container = html.querySelector(".carl-target-rows");
   if (!container) return;
   const flags = message.flags?.[SCOPE] ?? {};
-  const rows = activeRows(flags.targetRows).map((row) => withLocal(message, row));
+  const rows = activeRows(flags.targetRows)
+    .map((row) => withLocal(message, row))
+    .filter((row) => !hiddenFromViewer(row, flags));
   const i18n = game.i18n;
 
   // A targeted Attack that missed everyone still rolls its damage (a Taunt
@@ -596,9 +604,11 @@ export function decorateTargetRows(message, html) {
       const hits = rows.filter((row) => row.hit).length;
       headerProgress(
         html,
-        hits
-          ? i18n.format("CARLRPG.Targets.Hits", { n: hits })
-          : i18n.localize("CARLRPG.Targets.AllMissed"),
+        flags.scatter
+          ? i18n.format("CARLRPG.Area.ScatterHits", { n: hits })
+          : hits
+            ? i18n.format("CARLRPG.Targets.Hits", { n: hits })
+            : i18n.localize("CARLRPG.Targets.AllMissed"),
       );
     } else {
       const settled = statuses.filter((s) => s.status !== "incoming").length;
@@ -615,6 +625,19 @@ export function decorateTargetRows(message, html) {
   const pending = rows.some((row) => !rowResolved(row, flags.isArea));
   if (!game.user.isGM || !pending) html.querySelector(".carl-apply-all-row")?.remove();
   drawDigest(html, rows);
+}
+
+/**
+ * Whether a row of a placed Area Attack is kept from this viewer: a
+ * creature they can't see (ruling 14), unless it's their own. The GM sees
+ * every row. Read when the card is drawn: a token seen later shows once the
+ * card is drawn again.
+ * @param {object} row
+ * @param {object} flags
+ * @returns {boolean}
+ */
+function hiddenFromViewer(row, flags) {
+  return !!flags.area && hiddenFromUser(row.uuid);
 }
 
 /**
@@ -789,7 +812,6 @@ export async function blockRow(message, rowId, { skipDialog = false } = {}) {
           difficulty,
           skipDialog,
           post: false,
-          combat: true,
           // Marked like any Skill Check (p.169); an untrained stand-in is
           // gained instead, on the Tutorial Floors (CarlDice.learnByUse).
           markUse: true,

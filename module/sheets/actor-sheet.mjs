@@ -88,6 +88,7 @@ import { currentFloor } from "../helpers/floor.mjs";
 import {
   enrichDescription,
   itemDescriptions,
+  rangeTooltipHtml,
   itemTooltips,
   namedItemTooltips,
 } from "../helpers/rich-text.mjs";
@@ -101,13 +102,18 @@ import {
   deleteFolder,
   fileItem,
   fileItemData,
-  groupByFolder,
   hasFolder,
+  inventoryEntries,
   inventoryFolders,
+  moveInventoryEntry,
   renameFolder,
 } from "../helpers/inventory-folders.mjs";
+import { findStack, stackOrCreate } from "../helpers/stacking.mjs";
 import { effectiveManaCost } from "../helpers/mana-cost.mjs";
 import { formatList } from "../helpers/lists.mjs";
+
+/** Drag data type of an Inventory folder dragged by its header (#45). */
+const FOLDER_DRAG = "CarlInventoryFolder";
 
 /** Skill list order on the sheet (skill.mjs `category`); anything else sorts last. */
 const SKILL_CATEGORY_ORDER = ["attack", "utility", "passive"];
@@ -176,7 +182,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "actor"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "actor"],
     position: { width: 700, height: 750 },
     form: {
       submitOnChange: true,
@@ -419,6 +425,13 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   #collapsedFolders = new Set();
 
   /**
+   * The Inventory's entries as last shown (helpers/inventory-folders.mjs
+   * inventoryEntries): a drag starts from this order.
+   * @type {object[]}
+   */
+  #shownInventory = [];
+
+  /**
    * Rows of an array of objects (the Conditions tab) submit only the fields
    * they show, keyed by index ("system.conditions.0.label"). Foundry
    * replaces an array outright, so each submitted row is merged onto the
@@ -656,8 +669,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         .map((i) => [i.id, inherentTooltipHtml(i) + cooldownTooltipHtml(i)])
         .filter(([, html]) => html),
     );
-    context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes);
-    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes);
+    // Above a Skill's or Spell's description: its range (ruling 20).
+    const rangeLeads = Object.fromEntries(
+      actor.items.map((i) => [i.id, rangeTooltipHtml(i)]).filter(([, html]) => html),
+    );
+    context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
+    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
     // Each Spell's cost to this caster (helpers/mana-cost.mjs), by item id.
     context.manaCosts = Object.fromEntries(
       actor.items.filter((i) => i.type === "spell").map((i) => [i.id, effectiveManaCost(i, actor)]),
@@ -1076,14 +1093,14 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         spell.showHotlistPin = spell.inHotlist || canHotlist(this.actor, spell);
       }
     }
-    // On a Character an item is in one place at a time: the Inventory list,
-    // the Equipment Doll or the Hotlist (ruled 2026-11-18). Gear on the doll
-    // or in the Hotlist isn't listed; the doll's slots have their own edit
-    // control, and the Hotlist's (x) puts an item back in the list.
+    // On a Character, gear on the Equipment Doll isn't listed; the doll's
+    // slots have their own edit control. Hotlisted gear stays listed, its
+    // star filled (ruled 2026-12-08 for 0.8.9, reversing 2026-11-18: players
+    // found it less confusing to still see it in the Inventory).
     // (Equipped with no slot - old data - stays listed, so it's reachable.)
     const listed =
       this.actor.type === "character"
-        ? gear.filter((item) => !isItemWorn(this.actor, item.id) && !item.inHotlist)
+        ? gear.filter((item) => !isItemWorn(this.actor, item.id))
         : gear;
     raceAndClass.sort(
       (a, b) => (a.type === b.type ? 0 : a.type === "race" ? -1 : 1) || byName(a, b),
@@ -1110,7 +1127,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     context.listSort = {};
     for (const [list, keys] of Object.entries(CarlRPGActorSheet.LIST_SORT_KEYS)) {
       const sort = this.#listSort[list];
-      if (sort) this._sortList(context[list], keys[sort.key], sort.dir);
+      // Gear is sorted with its folders, below.
+      if (sort && list !== "gear") this._sortList(context[list], keys[sort.key], sort.dir);
       context.listSort[list] = Object.fromEntries(
         Object.keys(keys).map((key) => [
           key,
@@ -1119,17 +1137,17 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       );
     }
 
-    // Inventory folders (helpers/inventory-folders.mjs): loose gear first,
-    // then each folder's, in the order just sorted. An item filed in a
-    // folder the actor doesn't have is loose.
-    const { loose, folders } = groupByFolder(this.actor, context.gear);
-    context.gear = loose;
-    context.inventoryFolders = folders.map((folder) => ({
-      ...folder,
-      collapsed: this.#collapsedFolders.has(folder.id),
-    }));
+    // The Inventory (helpers/inventory-folders.mjs, #45): one list of loose
+    // gear and folders, in the default, manual, or column-sorted order. An
+    // item filed in a folder the actor doesn't have is loose.
+    this.#shownInventory = inventoryEntries(this.actor, context.gear, this.#listSort.gear ?? null);
+    context.inventoryEntries = this.#shownInventory.map((entry) =>
+      entry.kind === "folder"
+        ? { ...entry, isFolder: true, collapsed: this.#collapsedFolders.has(entry.id) }
+        : entry,
+    );
     // The list's "nothing carried" line: no gear at all - not just none
-    // loose (a Character's worn and Hotlisted gear isn't listed).
+    // loose (a Character's worn gear isn't listed).
     context.inventoryEmpty = !this.actor.items.some((i) => i.type === "item");
 
     // Many-to-one Skill<->Damage Effect nesting for the merged Abilities
@@ -1262,6 +1280,18 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * @override
    */
   _onDragStart(event) {
+    // A folder header (#45): the drag carries the folder, for this sheet's
+    // _onDrop to place.
+    const folderId = event.currentTarget?.closest?.("[data-folder-drag]")
+      ? event.currentTarget.closest("[data-folder-id]")?.dataset.folderId
+      : null;
+    if (folderId) {
+      event.dataTransfer.setData(
+        "text/plain",
+        JSON.stringify({ type: FOLDER_DRAG, actorUuid: this.actor.uuid, folderId }),
+      );
+      return;
+    }
     super._onDragStart(event);
     if (this.actor.type !== "character") return;
     const item = itemFor(this.actor, event.target);
@@ -1677,6 +1707,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return onDeleteArrayItem(event, target, this.actor);
   }
 
+  /** Show Loot Boxes / Hide Loot Boxes (the Inventory). */
+  static #onToggleBoxes() {
+    this.#showBoxes = !this.#showBoxes;
+    this.render();
+  }
+
   /**
    * Toggle a drawer's open/closed state. `data-scope="actor"` (whole-section
    * drawers) targets the actor's own `system.uiState.*`; `data-scope="item"`
@@ -1684,12 +1720,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * `system.damageEffectsExpanded`, resolved from the closest `[data-item-id]`.
    * @private
    */
-  /** Show Loot Boxes / Hide Loot Boxes (the Inventory). */
-  static #onToggleBoxes() {
-    this.#showBoxes = !this.#showBoxes;
-    this.render();
-  }
-
   static #onToggleDrawer(event, target) {
     const scope = target.dataset.scope;
     const doc = scope === "item" ? itemFor(this.actor, target) : this.actor;
@@ -1725,10 +1755,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return this.actor.update({ "system.shield.value": Math.max(0, next) });
   }
 
-  /**
-   * Open the Spend Stat Points dialog (see module/apps/spend-stat-points-dialog.mjs).
-   * @private
-   */
   /**
    * Command Pet (p.232) - the owner's Animal Handling Check
    * (module/helpers/pet-command.mjs).
@@ -1943,6 +1969,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return this.actor.update(update);
   }
 
+  /**
+   * Open the Spend Stat Points dialog (see module/apps/spend-stat-points-dialog.mjs).
+   * @private
+   */
   static #onSpendStatPoints(event, target) {
     event.preventDefault();
     if (isPet(this.actor) && this.actor.system.isMount) return;
@@ -2037,10 +2067,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
           if (folderId) await fileItem(item, folderId);
           return item;
         }
-        // Hotlisted gear isn't listed, and stays where it is.
         if (item.type !== "item") return null;
-        if (this.actor.type === "character" && isInHotlist(this.actor, item.id)) return null;
-        return (await fileItem(item, folderId)) ? item : null;
+        // Placed where it was dropped, in that folder or loose (#45). A
+        // Hotlisted item stays in the Hotlist too.
+        return (await this.#moveInInventory({ kind: "item", id: item.id }, event)) ? item : null;
       }
       await assignItemToSlot(this.actor, slot, item);
       return item;
@@ -2058,6 +2088,17 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     }
     const keepId = !this.actor.items.has(item.id);
     const itemData = game.items.fromCompendium(item, { clearFolder: true, keepId });
+    // Gear onto the list stacks onto a matching item the actor has (#44,
+    // helpers/stacking.mjs); dropped on a folder, the whole stack is filed
+    // there. A drop on a doll slot always makes its own item.
+    if (item.type === "item" && !slot) {
+      const stack = findStack(this.actor, itemData);
+      if (stack) {
+        const { item: stacked } = await stackOrCreate(this.actor, itemData);
+        if (stacked && folderId) await fileItem(stacked, folderId);
+        return stacked;
+      }
+    }
     if (folderId !== null) fileItemData(this.actor, itemData, folderId);
     const created = await Item.create(itemData, { parent: this.actor, keepId });
 
@@ -2081,6 +2122,55 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     if (created && slot) await assignItemToSlot(this.actor, slot, created);
 
     return created ?? null;
+  }
+
+  /**
+   * A folder dragged by its header (#45): placed where it's dropped on
+   * this actor's Inventory list. Anything else is an ordinary drop.
+   * @override
+   */
+  async _onDrop(event) {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    if (data?.type !== FOLDER_DRAG) return super._onDrop(event);
+    if (!this.actor.isOwner || data.actorUuid !== this.actor.uuid) return null;
+    return this.#moveInInventory({ kind: "folder", id: data.folderId }, event);
+  }
+
+  /**
+   * Move a folder or an item of this actor's to where a drag was dropped
+   * on the Inventory list, from the order shown (#45). That becomes the
+   * manual order, and a column sort switches off.
+   * @param {{kind: "item"|"folder", id: string}} moving
+   * @param {DragEvent} event
+   * @returns {Promise<boolean>}  Whether it moved.
+   */
+  async #moveInInventory(moving, event) {
+    const target = this.#inventoryDropTarget(event);
+    if (!target) return false;
+    const sorted = !!this.#listSort.gear;
+    delete this.#listSort.gear;
+    const moved = await moveInventoryEntry(this.actor, this.#shownInventory, moving, target);
+    if (sorted) this.render();
+    return moved;
+  }
+
+  /**
+   * Where a drop landed on the Inventory list (#45): before a row
+   * (`{before: itemId}`), on a folder's header or its free space
+   * (`{folder: id}`), or the list's free space (`{}`); null when it's not
+   * on the list.
+   * @param {DragEvent} event
+   * @returns {{before?: string, folder?: string}|null}
+   */
+  #inventoryDropTarget(event) {
+    const list = event.target?.closest?.(
+      'section.tab[data-tab="items"] .carl-inventory-layout > ol.items-list',
+    );
+    if (!list) return null;
+    const row = event.target.closest("li.item[data-item-id]");
+    if (row && list.contains(row)) return { before: row.dataset.itemId };
+    const id = event.target.closest("[data-folder-id]")?.dataset.folderId ?? "";
+    return hasFolder(this.actor, id) ? { folder: id } : {};
   }
 
   /**

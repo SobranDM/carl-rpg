@@ -238,7 +238,9 @@ export default function register(quench) {
                 const box = dialog.element.querySelector(`input[name="debuffs.${row.id}"]`);
                 assert.exists(box, "the Attack's row");
                 assert.isTrue(box.checked, "pre-ticked");
+                // As a click: the change recalculates "Roll with" (#49).
                 box.checked = false;
+                box.dispatchEvent(new Event("change", { bubbles: true }));
                 pressDialog(dialog, "roll");
               },
               ROLL_DIALOG,
@@ -262,7 +264,9 @@ export default function register(quench) {
                 }),
               (dialog) => {
                 const [row] = evadeModeRows("disadvantage", "");
-                dialog.element.querySelector(`input[name="debuffs.${row.id}"]`).checked = false;
+                const box = dialog.element.querySelector(`input[name="debuffs.${row.id}"]`);
+                box.checked = false;
+                box.dispatchEvent(new Event("change", { bubbles: true }));
                 pressDialog(dialog, "roll");
               },
               ROLL_DIALOG,

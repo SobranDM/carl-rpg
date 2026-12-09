@@ -24,7 +24,7 @@ import { labelChoices } from "../helpers/html.mjs";
 export class CarlRPGBoxSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "item", "carl-box-sheet"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "item", "carl-box-sheet"],
     position: { width: 460, height: "auto" },
     form: { submitOnChange: true },
     actions: {

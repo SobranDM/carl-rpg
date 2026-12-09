@@ -65,7 +65,7 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "carl-spend-stat-points"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-spend-stat-points"],
     window: {
       title: "CARLRPG.SpendStatPoints.Title",
       icon: "fas fa-arrow-up",

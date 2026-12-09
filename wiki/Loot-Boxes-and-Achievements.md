@@ -21,6 +21,8 @@ Good to know:
 - The list is on the left and the editor on the right. Click a category's name to collapse it; use the search box to find achievements by name or category.
 - Achievements are kept in a compendium the achievements system maintains. The [rulebook import](Importing) will create the book's achievements here as well.
 - GM Secrets in an achievement's description stay hidden from players.
+- Tick **Pending** to show only achievements that have been awarded but whose loot box a crawler has not opened yet.
+- **Export** saves every achievement in the world to a file, and **Import** adds them to another world. An achievement already there (by name) is skipped, and who was awarded what stays in the old world.
 
 ### Awarding
 
@@ -43,7 +45,7 @@ Loot boxes live in the crawler's Inventory, behind a **Show Loot Boxes** button 
 
 ### What's Inside
 
-The rules are a little unclear on *exactly* what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold.
+The rules are a little unclear on _exactly_ what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold.
 
 - **Bronze:** a mundane item, swapped for a weak magic item about a third of the time.
 - **Silver and up:** a magic item, with bonuses in its tier's range.
@@ -95,8 +97,8 @@ Make one in the Actors sidebar as a **Treasure Chest**, then drag it onto the ma
 
 ### Opening and Sharing
 
-- Anyone who can see the chest can **Open** it. When the chest is opened, everyone sees the contents on a chat card. Your *characters* might lie to each other about what they found, but the *players* cannot.
-- Players can use the **Take** button or drag items onto their sheet to claim them.
+- Anyone who can see the chest can **Open** it. When the chest is opened, everyone sees the contents on a chat card. Your _characters_ might lie to each other about what they found, but the _players_ cannot.
+- Players can use the **Take** button or drag items onto their sheet to claim them. An item identical to one already possessed adds to that item's quantity.
 - The **Take Gold** button takes some (or all) of the gold. **Split Evenly** shares it between the crawlers you pick, and what doesn't divide evenly stays in the chest for the greediest player to steal.
 - The GM can change how much gold is left in an already opened chest.
 - Once a chest is empty, the GM can click the **Close Chest** button to fill it again in case they want to reuse it elsewhere. Any gold left in it stays, however.

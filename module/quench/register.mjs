@@ -44,6 +44,7 @@ import registerVehicles from "./batches/vehicles.mjs";
 import registerHotlist from "./batches/hotlist.mjs";
 import registerDayNight from "./batches/day-night.mjs";
 import registerRollDialog from "./batches/roll-dialog.mjs";
+import registerAreaTemplates from "./batches/area-templates.mjs";
 import registerHandToHand from "./batches/hand-to-hand.mjs";
 import registerMigration from "./batches/migration.mjs";
 import registerWeapons from "./batches/weapons.mjs";
@@ -66,6 +67,7 @@ import registerShieldBlock from "./batches/shield-block.mjs";
 import registerTimers from "./batches/timers.mjs";
 import registerPassiveSpells from "./batches/passive-spells.mjs";
 import registerInventoryFolders from "./batches/inventory-folders.mjs";
+import registerStacking from "./batches/stacking.mjs";
 import registerMobEvadeMode from "./batches/mob-evade-mode.mjs";
 import registerInherentSpells from "./batches/inherent-spells.mjs";
 import registerSkillNames from "./batches/skill-names.mjs";
@@ -163,6 +165,8 @@ const BATCH_REGISTRARS = [
   registerGearSkillsBatch,
   registerSheetHeader,
   registerUntrainedShockedClock,
+  registerStacking,
+  registerAreaTemplates,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

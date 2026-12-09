@@ -12,6 +12,9 @@ import { enrichDescription } from "../helpers/rich-text.mjs";
 import LootForge from "../apps/loot-forge.mjs";
 import { PACKS } from "../helpers/packs.mjs";
 import { attackKind } from "../helpers/mob-attacks.mjs";
+import { itemAreaSpec } from "../helpers/area-template.mjs";
+import { describeArea } from "../helpers/area-spec.mjs";
+import { mobAreaSpec, mobAttackData } from "../helpers/mob-attacks.mjs";
 
 /** The system compendium's Spell names, read once (an Inherent Spell's suggestions). */
 let spellNamesCache = null;
@@ -69,7 +72,7 @@ function hasVehiclePerk(upgrade) {
 export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["carl-rpg", "sheet", "item"],
+    classes: ["carl-rpg", "themed", "theme-dark", "sheet", "item"],
     position: { width: 560, height: 620 },
     form: {
       submitOnChange: true,
@@ -312,6 +315,20 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         : item.type === "spell"
           ? !!item.system.castingKeywords?.includes("attack")
           : item.type === "damageEffect"; // always attack-flavored, no heal concept
+    // The Area field's placeholder: what its text reads as at its Rank.
+    if (item.type === "skill" || item.type === "spell") {
+      const parsed = itemAreaSpec(item, effectiveRank(item), { override: false });
+      context.areaParsed = parsed
+        ? describeArea(parsed, (type) => game.i18n.localize(`CARLRPG.Area.Shapes.${type}`))
+        : "";
+    }
+    // A Mob's: read from its Range and effect (helpers/mob-attacks.mjs).
+    if (item.type === "mobAttack") {
+      const parsed = mobAreaSpec({ ...mobAttackData(item), isArea: true, areaOverride: "" });
+      context.areaParsed = parsed
+        ? describeArea(parsed, (type) => game.i18n.localize(`CARLRPG.Area.Shapes.${type}`))
+        : "";
+    }
     if (context.isRanked) {
       Object.assign(context, this.#groupUpgradesByRank(itemData.system.upgrades));
       // The live Rank decides what's unlocked: on an actor, the effective

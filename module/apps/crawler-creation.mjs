@@ -102,7 +102,7 @@ export default class CrawlerCreation extends HandlebarsApplicationMixin(Applicat
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["carl-rpg", "carl-chargen"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-chargen"],
     window: { title: "CARLRPG.Chargen.Title", icon: "fas fa-user-plus", resizable: true },
     position: { width: 640, height: "auto" },
     form: { handler: CrawlerCreation.#onFormChange, submitOnChange: true, closeOnSubmit: false },

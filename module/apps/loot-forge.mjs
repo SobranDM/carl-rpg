@@ -188,7 +188,7 @@ export default class LootForge extends HandlebarsApplicationMixin(ApplicationV2)
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["carl-rpg", "carl-loot-forge"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-loot-forge"],
     window: { title: "CARLRPG.Loot.Forge.Title", icon: "fas fa-hammer", resizable: true },
     position: { width: 600, height: "auto" },
     form: { handler: LootForge.#onFormChange, submitOnChange: true, closeOnSubmit: false },

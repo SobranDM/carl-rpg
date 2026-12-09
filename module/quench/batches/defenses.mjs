@@ -404,6 +404,55 @@ export default function register(quench) {
         });
       });
 
+      describe("Dodge marks on Evade (#46)", function () {
+        /** A Dodge at this Rank, gated as the compendium's is. */
+        const dodgeAt = (actor, rank) =>
+          createTestItem(actor, "skill", "Dodge", {
+            name: "Dodge",
+            system: {
+              rank,
+              category: "passive",
+              isPassive: true,
+              advancementGate: "passive-until-5",
+            },
+          });
+        const evade = (actor) =>
+          CarlDice.rollEvadeCheck(actor, { skipDialog: true, post: false, isAction: false });
+
+        it("an Evade marks Dodge below Rank 5", async function () {
+          const actor = await createTestCharacter("dodge marks");
+          try {
+            const dodge = await dodgeAt(actor, 3);
+            await evade(actor);
+            assert.isTrue(actor.items.get(dodge.id).system.marked);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("not from Rank 5 (magical means and training only after that)", async function () {
+          const actor = await createTestCharacter("dodge rank 5");
+          try {
+            const dodge = await dodgeAt(actor, 5);
+            await evade(actor);
+            assert.isFalse(actor.items.get(dodge.id).system.marked);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a crawler without Dodge Evades as before and gains nothing", async function () {
+          const actor = await createTestCharacter("no dodge");
+          try {
+            const result = await evade(actor);
+            assert.isNotNull(result);
+            assert.isFalse(actor.items.some((i) => i.name === "Dodge"));
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+      });
+
       describe("Source tooltips", function () {
         it("format each kind of source", function () {
           assert.equal(formatSource({ label: "Tigran", value: 10, mode: "add" }), "Tigran +10");

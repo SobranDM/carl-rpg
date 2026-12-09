@@ -18,6 +18,8 @@ import {
   createLibraryAchievement,
   deleteLibraryAchievement,
   ensureAchievementLibrary,
+  exportLibrary,
+  importLibrary,
   libraryAchievements,
   updateLibraryAchievement,
 } from "../helpers/achievement-library.mjs";
@@ -58,7 +60,7 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
   /** @override */
   static DEFAULT_OPTIONS = {
     id: "carl-achievement-grid",
-    classes: ["carl-rpg", "carl-achievement-grid"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-achievement-grid"],
     window: { title: "CARLRPG.Achievement.Grid.Title", icon: "fas fa-trophy", resizable: true },
     // A set height, so the list and the editor beside it each scroll on
     // their own (ruled 2026-11-21); wide enough for both.
@@ -66,8 +68,11 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
     actions: {
       award: AchievementGrid.#onAward,
       toggleOffline: AchievementGrid.#onToggleOffline,
+      togglePending: AchievementGrid.#onTogglePending,
       toggleCategory: AchievementGrid.#onToggleCategory,
       newAchievement: AchievementGrid.#onNew,
+      exportLibrary: AchievementGrid.#onExport,
+      importLibrary: AchievementGrid.#onImport,
       editAchievement: AchievementGrid.#onEdit,
       closeEditor: AchievementGrid.#onCloseEditor,
       deleteAchievement: AchievementGrid.#onDelete,
@@ -91,6 +96,14 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
    * @type {boolean|null}
    */
   showOffline = null;
+
+  /**
+   * "Pending" (#48, ruled 2026-12-07): only the achievements a shown crawler
+   * has been awarded and whose loot box they haven't opened yet - the boxes
+   * left to prepare. A view choice, like showOffline.
+   * @type {boolean}
+   */
+  pendingOnly = false;
 
   /** The uuid of the achievement open in the editor. */
   editing = null;
@@ -142,7 +155,13 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
     }
     const editing = defs.find((d) => d.uuid === this.editing) ?? null;
     if (!editing) this.editing = null;
-    const collapsed = collapsedCategories();
+    // Pending opens every fold, as a search does: what it finds is shown.
+    const collapsed = this.pendingOnly ? new Set() : collapsedCategories();
+    const pending = (def) =>
+      columns.some((actor) => {
+        const copy = awardedCopy(actor, def.uuid);
+        return !!copy && !copy.system.rewarded && !!achievementBoxOf(copy);
+      });
     const rowOf = (def) => ({
       uuid: def.uuid,
       name: def.name,
@@ -169,13 +188,21 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
         };
       }),
     });
+    const sections = achievementSections(defs)
+      .map((section) => ({
+        ...section,
+        items: this.pendingOnly ? section.items.filter(pending) : section.items,
+      }))
+      .filter((section) => section.items.length);
     return {
       showOffline,
+      pendingOnly: this.pendingOnly,
+      noPending: this.pendingOnly && !sections.length,
       search: this.#search,
       columns: columns.map((a) => ({ id: a.id, name: a.name, img: a.img })),
       // Grouped by category, alphabetical (helpers/achievements.mjs).
       // A category folded by its heading shows only that (ruled 2026-11-21).
-      sections: achievementSections(defs).map((section) => ({
+      sections: sections.map((section) => ({
         key: section.key,
         category: section.category,
         collapsed: !!section.key && collapsed.has(section.key),
@@ -383,6 +410,56 @@ export default class AchievementGrid extends HandlebarsApplicationMixin(Applicat
   static #onToggleOffline() {
     this.showOffline = !this.showOffline;
     this.render();
+  }
+
+  static #onTogglePending() {
+    this.pendingOnly = !this.pendingOnly;
+    this.render();
+  }
+
+  /** Export (#39): the library as a JSON file, for another world. */
+  static async #onExport() {
+    const count = await exportLibrary();
+    ui.notifications.info(game.i18n.format("CARLRPG.Achievement.Grid.Exported", { count }));
+  }
+
+  /** Import (#39): pick an export file; its achievements join the library. */
+  static #onImport() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      let data = null;
+      try {
+        data = JSON.parse(await foundry.utils.readTextFromFile(file));
+      } catch (err) {
+        data = null;
+      }
+      let result = null;
+      try {
+        result = await importLibrary(data);
+      } catch (err) {
+        console.error("CarlRPG | Achievement import failed", err);
+        ui.notifications.error(game.i18n.localize("CARLRPG.Achievement.Grid.ImportFailed"));
+        return;
+      }
+      if (!result) {
+        ui.notifications.warn(game.i18n.localize("CARLRPG.Achievement.Grid.ImportNotAnExport"));
+        return;
+      }
+      ui.notifications.info(game.i18n.format("CARLRPG.Achievement.Grid.Imported", result));
+      if (result.worldImages)
+        ui.notifications.warn(
+          game.i18n.format("CARLRPG.Achievement.Grid.ImportWorldImages", {
+            count: result.worldImages,
+          }),
+        );
+      this.#cache = null;
+      this.render();
+    });
+    input.click();
   }
 
   /** New Achievement: made in the library, and opened in the editor. */

@@ -4,6 +4,7 @@ import { queueForActor } from "./actor-queue.mjs";
 import { esc } from "./html.mjs";
 import { formatList } from "./lists.mjs";
 import { copyData } from "./packs.mjs";
+import { stackOrCreate } from "./stacking.mjs";
 
 /**
  * Treasure Chest (the `lootBox` Actor type, module/data/loot-box.mjs;
@@ -101,10 +102,11 @@ export async function takeLootItem(item, actor) {
 }
 
 /**
- * Delete from the chest first, then create on the receiver: if two players
+ * Delete from the chest first, then give it to the receiver: if two players
  * grab the same item at once, the second delete fails and stops there
- * instead of handing out a copy. If the create then fails, the item goes
- * back into the chest (same id) rather than being lost.
+ * instead of handing out a copy. It stacks onto a matching item the
+ * receiver has (helpers/stacking.mjs, #44). If giving it fails, the item
+ * goes back into the chest (same id) rather than being lost.
  * @param {Item} item
  * @param {Actor} actor
  * @returns {Promise<Item|null>}
@@ -123,7 +125,7 @@ async function moveLootItem(item, actor) {
   if (!deleted?.length) return null;
   let created;
   try {
-    [created] = await actor.createEmbeddedDocuments("Item", [data]);
+    ({ item: created } = await stackOrCreate(actor, data));
   } catch (err) {
     console.error("CarlRPG | Treasure Chest: could not give the item, returning it", err);
   }

@@ -1,0 +1,29 @@
+{{!-- Who an Area Attack is rolled against (module/helpers/area-template.mjs
+      promptAreaPick): everyone inside the placed area that the user can
+      see, Full zone first. Foes have a radio; the rest are caught but not
+      pickable. --}}
+<div class="carl-dialog-body carl-area-pick-body">
+  <p class="carl-dialog-hint">{{localize "CARLRPG.Area.PickHint"}}</p>
+  <table class="carl-area-pick-table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>{{localize "CARLRPG.Area.Creature"}}</th>
+        <th>{{localize "CARLRPG.Area.Zone"}}</th>
+        <th>{{localize "CARLRPG.Area.Difficulty"}}</th>
+        <th>{{localize "CARLRPG.Area.Roll"}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each rows as |row|}}
+      <tr class="{{#unless row.foe}}carl-area-pick-caught{{/unless}}" {{#if row.detail}}data-tooltip-html="{{row.detail}}"{{/if}}>
+        <td>{{#if row.foe}}<input type="radio" name="pick" value="{{row.id}}" {{#if row.checked}}checked{{/if}} aria-label="{{row.name}}" />{{/if}}</td>
+        <td><label class="carl-area-pick-name"><img src="{{row.img}}" alt="" width="24" height="24" /> {{row.name}}</label></td>
+        <td>{{row.zone}}</td>
+        <td>{{row.difficulty}}</td>
+        <td>{{row.mode}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>

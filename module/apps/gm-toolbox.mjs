@@ -127,7 +127,7 @@ const OTHER_VICTIM = "__other";
 export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "carl-toolbox",
-    classes: ["carl-rpg", "carl-toolbox"],
+    classes: ["carl-rpg", "themed", "theme-dark", "carl-toolbox"],
     tag: "aside",
     window: {
       title: "CARLRPG.Toolbox.Title",

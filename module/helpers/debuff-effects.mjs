@@ -278,10 +278,12 @@ export function describeRow(row, mode) {
  * Attach dialog display fields to each row.
  * @param {DebuffRow[]} rows
  * @param {"roll"|"difficulty"} mode
- * @returns {Array<DebuffRow & {detail: string}>}
+ * @returns {Array<DebuffRow & {detail: string, mode: string}>}
  */
 export function decorateRows(rows, mode) {
-  return rows.map((r) => ({ ...r, detail: describeRow(r, mode) }));
+  // `mode` too: the roll dialog's table (dice/situational.mjs) puts a
+  // "difficulty" row's number in its Diff column.
+  return rows.map((r) => ({ ...r, mode, detail: describeRow(r, mode) }));
 }
 
 /**

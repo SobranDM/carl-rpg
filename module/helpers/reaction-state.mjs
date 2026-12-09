@@ -627,6 +627,8 @@ export function buildReactionState(combat, declarations) {
       // Its Debuffs, each with its trigger - landed at Resolution
       // (reaction-resolve.mjs; docs/mob-sheet.md).
       targetEffects: d.targetEffects ?? [],
+      // Where it was placed on the map (helpers/area-template.mjs areaRecord).
+      area: d.area ?? null,
     };
     for (const row of Object.values(d.targetRows ?? {}).sort(
       (a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)),

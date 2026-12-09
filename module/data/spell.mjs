@@ -9,6 +9,9 @@ export default class CarlRPGSpell extends CarlRPGRankedItemBase {
 
     schema.manaCost = new fields.NumberField({ ...requiredInteger, initial: 1, min: 0 });
     schema.range = new fields.StringField({ required: false, blank: true, initial: "" });
+    // The area it covers on the map, typed ("20ft Cone +10ft Splash"); blank:
+    // read from its text (helpers/area-template.mjs itemAreaSpec).
+    schema.areaOverride = new fields.StringField({ required: false, blank: true, initial: "" });
     schema.duration = new fields.StringField({ required: false, blank: true, initial: "" });
     schema.cooldown = new fields.StringField({ required: false, blank: true, initial: "" });
 
