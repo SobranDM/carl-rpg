@@ -38,7 +38,7 @@ During Declaration, selecting a Mob's token opens the **Declare Attacks** panel 
 Good to know:
 
 - The button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
-- **An Area Attack placed on the map** catches everyone inside it, each in their zone. Without a map, it opens the dialog so you can pick which crawlers take full or Splash damage.
+- **An Area Attack placed on the map** affects everyone inside it. Without a map, it opens the dialog so you can pick which crawlers take full or Splash damage.
 - Declared Attacks are listed under the Mob. The X removes that attack so that you can reallocate it.
 - **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it. Crawlers see it as a row in their Evade dialog, under that Attack, and can untick it. Unticked, it stays off for Attacks that land later that round.
 
@@ -56,7 +56,7 @@ When the Reaction phase starts, every crawler's incoming Attacks show up togethe
 
 ![The Reaction card](images/reaction-card.png)
 
-- **Evade:** One Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog with a **Roll with** line for each Attack. Evading marks your Dodge Skill for Advancement until it reaches Rank 5 (p.190).
+- **Evade:** One Evade Action covers every Attack aimed at you that round. You make a separate Check against each one, from a single dialog with a **Roll with** line for each Attack. Evading marks your Dodge Skill (if applicable) for Advancement until it reaches Rank 5 (p.190).
 - **Shield Block** (p.198): As Evade, one Action for every Attack you can block. You need a Shield in hand. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
 - **Taunt:** Pull a Mob's Attack onto yourself. Without the Skill, you can still try it untrained: Rank 0, with Disadvantage.
 - **Intervene** (p.82): Another crawler adds +1d6 to someone's roll with one click.
@@ -88,18 +88,17 @@ The **Attack!** button also offers a weapon you're holding or have in your Hotli
 Skills, Spells, thrown explosives, and Mob Attacks with an area (a Blast, Burst, Cone, Line, or Splash) are placed on the map.
 
 1. Make the Attack. Its area follows the pointer: a Burst, Cone, or Line starts at your token and a Blast is centred on any square in range.
-2. Click to place it, or right-click to cancel. Cancelling spends nothing.
-3. Everyone inside gets a row on the card, with its zone. The Full zone takes full damage and the Splash zone takes half (p.84).
+2. Click to place it, or right-click to cancel.
+3. Everyone inside gets a row on the attack card, with the appropriate zone. The Full zone takes full damage and the Splash zone takes half (p.84).
 
 ![A Fireball placed on two Rat Brutes and a Rat Shaman, with the dialog asking which one the roll is against](images/area-attack.png)
 
-- **Who the roll is against:** a crawler's Attack is rolled against one foe in the Full zone. With several, a dialog asks which. With no foe you can see inside, the roll is Unopposed, to see whether it hits the area.
-- **Allies inside** take the damage too. A crawler caught in another crawler's area Evades against the Attack's total (p.87).
-- **Scatter:** an Attack that uses Figure 3 (p.200), like Fireball or a thrown stick of dynamite, scatters on a miss. A d8 gives the direction and the amount missed by gives the distance. The area moves there and catches whoever is inside. From Throwing Rank 10, you choose the direction.
-- **Mob Area Attacks** are placed the same way, from the Declare Attacks panel or the Mob's sheet. Mobs don't roll, so there's no pick: everyone inside gets a row. The area is read from the Attack's Range ("20ft Cone +10ft Splash"). Set it by hand in the Attack's **Area** field.
-- **Hidden creatures** inside still get rows, but players only see rows for creatures they can see.
+- **Who To Roll Against:** a crawler's Attack is rolled against one foe in the Full zone. With several, a dialog asks which. With no foe you can see inside, the roll is Unopposed, to see whether it hits the area.
+- **Allies Inside** take the damage too. A crawler caught in another crawler's area Evades against the Attack's total (p.87).
+- **Scatter:** an Attack that uses Figure 3 (p.200), such as Fireball or a thrown stick of dynamite, scatters on a miss. A d8 gives the direction and the amount missed by gives the distance. The area moves there and catches whoever is inside.
+- **Mob Area Attacks** are placed the same way, from the Declare Attacks panel or the Mob's sheet. Mobs don't roll attacks, so there's no target pick. The area is read from the Attack's Range ("20ft Cone +10ft Splash"). Set it by hand in the Attack's **Area** field.
+- **Hidden Creatures** inside still get rows on the attack card, but players cannot see the rows for hidden creatures.
 - **The drawing is removed** at the end of the round, or when the fight ends. Outside a fight, it's removed once the card's damage is all applied, or when the card is deleted.
-- **Without a map** (no token on the scene you're viewing), target as usual and tick the dialog's Area box.
 - A Skill's or Spell's **range** shows in its tooltip, in its details on the sheet, and on its chat card.
 
 ## Size

@@ -98,7 +98,7 @@ Make one in the Actors sidebar as a **Treasure Chest**, then drag it onto the ma
 ### Opening and Sharing
 
 - Anyone who can see the chest can **Open** it. When the chest is opened, everyone sees the contents on a chat card. Your _characters_ might lie to each other about what they found, but the _players_ cannot.
-- Players can use the **Take** button or drag items onto their sheet to claim them. An item exactly like one they already have adds to that item's quantity.
+- Players can use the **Take** button or drag items onto their sheet to claim them. An item identical to one already possessed adds to that item's quantity.
 - The **Take Gold** button takes some (or all) of the gold. **Split Evenly** shares it between the crawlers you pick, and what doesn't divide evenly stays in the chest for the greediest player to steal.
 - The GM can change how much gold is left in an already opened chest.
 - Once a chest is empty, the GM can click the **Close Chest** button to fill it again in case they want to reuse it elsewhere. Any gold left in it stays, however.
