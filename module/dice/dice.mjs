@@ -33,6 +33,26 @@ import {
 import { aiRerollFlags, keptD20 } from "../helpers/ai-favor.mjs";
 import { buildScrollCast } from "../helpers/scroll-cast.mjs";
 import { isAreaItem } from "../helpers/area.mjs";
+import {
+  aimAreaAttack,
+  aimMobArea,
+  areaRecord,
+  asTarget,
+  itemAreaSpec,
+  mapCaster,
+  mapTokenFor,
+  rangeFeet,
+} from "../helpers/area-template.mjs";
+import {
+  choosesScatter,
+  redrawArea,
+  scatterDie,
+  scatterNote,
+  scatterOutcome,
+} from "../helpers/area-scatter.mjs";
+import { describeArea } from "../helpers/area-spec.mjs";
+import { buildSituationalRows, calcSituational } from "./situational.mjs";
+import { showCarlDialog, cancelButton } from "../apps/carl-dialog.mjs";
 import { mobAttackFor, rollMobDamage } from "../helpers/mob-attacks.mjs";
 import { buildMarkChoiceFooter } from "../chat/mark-choice-card.mjs";
 import {
@@ -44,6 +64,7 @@ import {
   isHitDegree,
   isUntrained,
   selectedPresetValue,
+  unopposedDifficulty,
 } from "../helpers/rules.mjs";
 import {
   attackIsArmorPiercing,
@@ -535,15 +556,52 @@ function resolveManaCost(spellItem, manaCostChoices, chosenIndex, actor) {
   return { ...chosen, manaCost: effectiveManaCost(spellItem, actor, chosen.manaCost) };
 }
 
+/** Whether this actor has Mana to spend: a Mob has none (data/mob.mjs). */
+export const hasMana = (actor) => !!actor?.system?.mana;
+
+/**
+ * Too little Mana to cast this Spell: warns and returns true. A Spell is
+ * cast "provided the crawler has enough Actions and Mana" (p.86; ruled
+ * 2026-12-08, docs/release-0.8.9.md). A crawler or a Pet only: the book
+ * doesn't track a Mob's Mana, so a Mob's Spells aren't refused. A caller
+ * skips it for a cast that pays none (a Scroll, an Inherent Spell).
+ * With `options` (the dialog's answer): the cost picked there. Without: the
+ * cheapest cost, so the dialog opens whenever any of them can be paid.
+ * @param {Actor} actor
+ * @param {Item} skillItem
+ * @param {{manaCostChoice?: number}|null} [options]
+ * @returns {boolean}
+ */
+export function lacksMana(actor, skillItem, options = null) {
+  if (skillItem?.type !== "spell" || !rollsLikeCrawler(actor)) return false;
+  const choices = buildManaCostChoices(skillItem, actor);
+  const cost = options
+    ? resolveManaCost(skillItem, choices, options.manaCostChoice ?? 0, actor).manaCost
+    : choices.length
+      ? Math.min(...choices.map((c) => c.shownCost))
+      : effectiveManaCost(skillItem, actor, skillItem.system.manaCost);
+  const mana = actor.system.mana?.value ?? 0;
+  if (!cost || mana >= cost) return false;
+  ui.notifications.warn(
+    game.i18n.format("CARLRPG.Warning.NotEnoughMana", {
+      name: actor.name,
+      spell: skillItem.name,
+      cost,
+      mana,
+    }),
+  );
+  return true;
+}
+
 /**
  * Mana is spent for casting, not for the outcome - deducted regardless of
- * hit/miss or success/failure (docs/known-gaps.md 1.6). Clamped at 0;
- * insufficient Mana does NOT block casting, deliberately out of scope.
+ * hit/miss or success/failure (docs/known-gaps.md 1.6). Clamped at 0; a
+ * cast with too little is refused before this (lacksMana).
  * @param {Actor} actor
  * @param {number} manaCost
  */
 async function applyManaCost(actor, manaCost) {
-  if (!manaCost) return;
+  if (!manaCost || !hasMana(actor)) return;
   const current = actor.system.mana?.value ?? 0;
   const value = Math.max(0, current - manaCost);
   // Given back if the Action is undone (helpers/action-undo.mjs).
@@ -729,7 +787,7 @@ function dialogNote(options) {
  * @returns {Promise<{roll: Roll, total: number, breakdown: string, naturalRoll: number|null, degree: string, dieFormula: string, formula: string|null}>}
  *   dieFormula: the d20 expression asked for; formula: the one rolled (d20Formula).
  */
-async function rollD20Check({
+export async function rollD20Check({
   rollData,
   untrained = false,
   advantage,
@@ -748,6 +806,15 @@ async function rollD20Check({
   for (const [value, label] of terms) parts.add(value, label);
   if (final?.override) {
     parts.add(final.override, game.i18n.localize("CARLRPG.Roll.ChangedByHand"));
+    // A typed formula replaces the sources' numbers, not a ticked "x2" or
+    // "= 5": those have no number in the field, and still apply by name.
+    if (conditionals)
+      applyCheckedConditionalModifiers(
+        parts,
+        conditionals.modifiers.filter((cm) => cm.mode === "multiply" || cm.mode === "override"),
+        conditionals.checked,
+        conditionals.types,
+      );
   } else {
     addDebuffPenalties(parts, effect.penalties);
     parts.add(
@@ -1002,6 +1069,20 @@ function actionBox(ctx, ticked) {
 }
 
 /**
+ * A Skill's, Spell's or Mob Attack's range as printed, on its card (ruling
+ * 20, docs/area-templates.md): nothing when it has none (a melee Weapon
+ * Skill's isn't printed - p.82 - so none is made up).
+ * @param {string} range
+ * @returns {string}
+ */
+function rangeNote(range) {
+  const text = String(range ?? "").trim();
+  if (!text) return "";
+  const esc = foundry.utils.escapeHTML;
+  return `<p class="carl-card-range"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i> ${esc(game.i18n.localize("CARLRPG.Attack.Range"))}: ${esc(text)}</p>`;
+}
+
+/**
  * Settle a roll's Action from its "Uses an Action" box: ticked, there must
  * be one left; unticked, it's free.
  * @param {object} ctx  takeAction's context.
@@ -1058,7 +1139,8 @@ export function resolveCastContext(actor, skillItem, castAs, damageEffectIds = [
       skillEntry: sys.skills?.[slugifySkillName(skillItem.name)],
       conditionalModifiers: own,
       scroll: false,
-      payMana: skillItem.type === "spell",
+      // A Mob has no Mana to pay (data/mob.mjs).
+      payMana: skillItem.type === "spell" && hasMana(actor),
       markUse: true,
     };
   }
@@ -1105,13 +1187,14 @@ async function attackWithSwap(
   actor,
   skillItem,
   { swap },
-  { skipDialog = false, damageEffectItem = null } = {},
+  { skipDialog = false, damageEffectItem = null, area = null } = {},
 ) {
   let presetOptions = null;
   if (!skipDialog) {
     const args = await CarlDice.rollAttack(actor, skillItem, {
       damageEffectItem,
       promptArgsOnly: true,
+      area,
     });
     if (!args) return null;
     presetOptions = await promptRollOptions({ ...args, weaponNote: swapNote(swap.item) });
@@ -1139,6 +1222,7 @@ async function attackWithSwap(
       presetOptions,
       within: ctx,
       cooldownAsked,
+      area,
     });
   return now.swap ? swapForAttack(actor, now.swap, attack) : attack();
 }
@@ -1152,6 +1236,133 @@ async function attackWithSwap(
  */
 function chosenDamageEffect(actor, options, fallback = null) {
   return (options?.damageEffectId ? actor.items.get(options.damageEffectId) : null) ?? fallback;
+}
+
+/** A shape's name, for describeArea. */
+const areaShapeLabel = (type) => game.i18n.localize(`CARLRPG.Area.Shapes.${type}`);
+
+/**
+ * What a card keeps of a scatter (helpers/area-scatter.mjs): the die and
+ * how far it went, not who it landed on (the rows) or where (flags.area).
+ * @param {object} scatter  scatterOutcome's.
+ * @returns {object}
+ */
+function scatterRecord(scatter) {
+  const { d8, chosen, feet, rolledFeet, direction } = scatter;
+  return { d8, chosen, feet, rolledFeet, direction };
+}
+
+/**
+ * An Attack whose area is a choice (helpers/area-spec.mjs): Thunderlash's
+ * "you can change the range to a 15ft Cone" (optional: single target or the
+ * Cone), or a second shape beside the one it has (alternative). Asked before
+ * it's aimed.
+ * @param {Item} item
+ * @param {object} spec
+ * @returns {Promise<object|false|null>}  The spec to aim; false: single
+ *   target; null: cancelled.
+ */
+async function chooseAreaShape(item, spec) {
+  if (!spec.optional && !spec.alternative) return spec;
+  const base = spec.optional ? null : { ...spec, alternative: null };
+  const alt = spec.optional
+    ? { ...spec, optional: false }
+    : { ...spec.alternative, scatters: spec.scatters };
+  const choice = await showCarlDialog({
+    title: game.i18n.format("CARLRPG.Area.ShapeTitle", { name: item.name }),
+    content: `<p class="carl-dialog-hint">${foundry.utils.escapeHTML(
+      game.i18n.localize("CARLRPG.Area.ShapeHint"),
+    )}</p>`,
+    buttons: [
+      {
+        action: "base",
+        icon: base ? "fa-solid fa-bullseye" : "fa-solid fa-crosshairs",
+        label: base ? describeArea(base, areaShapeLabel) : "CARLRPG.Area.SingleTarget",
+        default: true,
+        callback: () => "base",
+      },
+      {
+        action: "alt",
+        icon: "fa-solid fa-burst",
+        label: describeArea(alt, areaShapeLabel),
+        callback: () => "alt",
+      },
+      cancelButton(),
+    ],
+  });
+  if (!choice) return null;
+  return choice === "alt" ? alt : (base ?? false);
+}
+
+/**
+ * A foe's line in the area pick dialog: the Difficulty and Advantage the
+ * roll dialog would start at against them (its own rows and calculation),
+ * and the rows behind it, for a tooltip.
+ * @param {Actor} actor
+ * @param {Item} skillItem
+ * @param {TokenDocument} doc
+ * @param {{damageEffectItem?: Item|null, castAs?: object|null}} [options]
+ * @returns {Promise<{difficulty: number|null, mode: string, detail: string}>}  detail: trusted HTML.
+ */
+async function summarizeAreaFoe(
+  actor,
+  skillItem,
+  doc,
+  { damageEffectItem = null, castAs = null } = {},
+) {
+  const target = doc.object ?? { actor: doc.actor, document: doc, name: doc.name };
+  const args = await CarlDice._attack(passiveContext(), actor, skillItem, {
+    promptArgsOnly: true,
+    targets: [target],
+    damageEffectItem,
+    castAs,
+  });
+  if (!args) return { difficulty: null, mode: "normal", detail: "" };
+  const dex = (skillItem.system.governingStat ?? "") === "dex";
+  const isOn = (r) => r.locked || (r.checked && (!r.dexOnly || dex));
+  const rows = buildSituationalRows(args);
+  const calc = calcSituational(rows, isOn, args.difficulty ?? null);
+  const esc = foundry.utils.escapeHTML;
+  const lines = rows
+    .filter((r) => isOn(r) && (r.diff || r.targetAdv || r.adv))
+    .map((r) => esc(r.label));
+  const head = esc(
+    game.i18n.format("CARLRPG.Area.BaseDifficulty", { value: args.difficulty ?? "-" }),
+  );
+  return { difficulty: calc.difficulty, mode: calc.mode, detail: [head, ...lines].join("<br>") };
+}
+
+/**
+ * The template step for a crawler's Attack (helpers/area-template.mjs), when
+ * the Attack makes an area and the attacker is on the map being viewed.
+ * @param {Actor} actor
+ * @param {Item} skillItem
+ * @param {{damageEffectItem?: Item|null, castAs?: object|null, rank?: number}} [options]
+ * @returns {Promise<false|null|object>}  false: not aimed (single target, or
+ *   mapless); null: cancelled; else the aimed area (aimAreaAttack).
+ */
+async function aimForAttack(
+  actor,
+  skillItem,
+  { damageEffectItem = null, castAs = null, rank = 0 } = {},
+) {
+  if (!mapTokenFor(actor)) return false;
+  const found =
+    itemAreaSpec(skillItem, rank) ??
+    (damageEffectItem ? itemAreaSpec(damageEffectItem, effectiveRank(damageEffectItem)) : null);
+  if (!found) {
+    // Clearly an Area Attack, but no shape reads from it (ruling 1): said,
+    // and rolled against the targets until its Area field is set.
+    const effectRank = damageEffectItem ? effectiveRank(damageEffectItem) : 0;
+    if (isAreaItem(skillItem, rank) || isAreaItem(damageEffectItem, effectRank))
+      ui.notifications.warn(game.i18n.format("CARLRPG.Area.Unreadable", { name: skillItem.name }));
+    return false;
+  }
+  const spec = await chooseAreaShape(skillItem, found);
+  if (!spec) return spec;
+  return aimAreaAttack(actor, skillItem, spec, {
+    summarize: (doc) => summarizeAreaFoe(actor, skillItem, doc, { damageEffectItem, castAs }),
+  });
 }
 
 export default class CarlDice {
@@ -1312,6 +1523,7 @@ export default class CarlDice {
     const rank = castAs ? (skillEntry?.rank ?? skillSys.rank ?? 0) : ownedRank(actor, skillItem);
 
     if (skillCheckRefused(actor, skillItem, rank)) return null;
+    if (cast.payMana && lacksMana(actor, skillItem)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A Scroll's Spell isn't the crawler's own.
     // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
@@ -1372,6 +1584,8 @@ export default class CarlDice {
       if (!prompted) return null;
       options = prompted;
     }
+    // The Mana cost picked in the dialog.
+    if (cast.payMana && lacksMana(actor, skillItem, options)) return null;
     const usesAction = skipDialog ? usesActionDefault : options.usesAction;
     if (!settleAction(ctx, !!usesAction)) return null;
     const actionRows = checkActionRows(debuffRows, usesAction);
@@ -1409,6 +1623,7 @@ export default class CarlDice {
     if (!castAs) await startCooldown(skillItem);
 
     const body =
+      rangeNote(skillItem.system.range) +
       (cooldown.early ? earlyUseNote() : "") +
       opposedNote(options.opposed) +
       offStatNote(statKey, skillSys.governingStat) +
@@ -1507,6 +1722,47 @@ export default class CarlDice {
       warnNoWeapon(skill);
       return null;
     }
+    // Too little Mana for the Spell picked: refused before it's aimed.
+    if (lacksMana(actor, skill, prompted)) return null;
+    // An Area Attack on the map (helpers/area-template.mjs): aimed now the
+    // Skill is known, then its dialog again, against the picked foe.
+    let options = prompted;
+    const aimed = await aimForAttack(actor, skill, {
+      damageEffectItem: chosenDamageEffect(actor, prompted),
+      rank: rank(skill),
+    });
+    if (aimed === null) return null;
+    if (aimed) {
+      const args = await CarlDice.rollAttack(actor, skill, { promptArgsOnly: true, area: aimed });
+      const choice = choices.find((c) => c.skill.id === skill.id);
+      // The first dialog's Damage Effect (which may be what gave the area)
+      // and Mana cost stay picked.
+      options = args
+        ? await promptRollOptions({
+            ...args,
+            damageEffectChoices: (args.damageEffectChoices ?? []).map((de) => ({
+              ...de,
+              selected: de.id === prompted.damageEffectId,
+            })),
+            manaCostChoices: (args.manaCostChoices ?? []).map((mc, index) => ({
+              ...mc,
+              selected: index === prompted.manaCostChoice,
+            })),
+            weaponNote: choice?.swap ? swapNote(choice.swap.item) : "",
+          })
+        : null;
+      if (!options) {
+        await aimed.discard();
+        return null;
+      }
+    }
+    const rolled = await CarlDice._chosenAttack(actor, skill, readiness, options, aimed || null);
+    if (!rolled && aimed) await aimed.discard();
+    return rolled;
+  }
+
+  /** chooseAttack, once the Skill and its dialog are settled. */
+  static async _chosenAttack(actor, skill, readiness, prompted, area) {
     // Still cooling down (helpers/cooldowns.mjs): asked before anything
     // moves or is spent.
     const cooldownAsked = await passCooldowns([skill, chosenDamageEffect(actor, prompted)]);
@@ -1522,6 +1778,7 @@ export default class CarlDice {
             presetOptions: prompted,
             within: ctx,
             cooldownAsked,
+            area,
           });
         return readiness.swap ? swapForAttack(actor, readiness.swap, attack) : attack();
       },
@@ -1552,6 +1809,7 @@ export default class CarlDice {
    *   targets: attack these instead of the user's targets - token-like
    *   `{actor, document, name}` (a Shield Bash at the attacker,
    *   helpers/shield-block.mjs).
+   *   scatterD8: the d8 a miss scatters by, instead of rolling it (tests).
    *   In a fight it's the Attack Action (helpers/actions.mjs) - refused with
    *   none left, spent once rolled - or part of the Action it's made in (a
    *   Scroll's use, a Swap and Attack).
@@ -1581,17 +1839,56 @@ export default class CarlDice {
       presetOptions = null,
       targets: givenTargets = null,
       cooldownAsked = null,
+      area = null,
+      scatterD8 = null,
     } = {},
   ) {
+    let readiness = null;
     if (!promptArgsOnly && !presetOptions && !castAs) {
-      const readiness = attackReadiness(actor, skillItem);
+      readiness = attackReadiness(actor, skillItem);
       if (!readiness.ready) {
         warnNoWeapon(skillItem);
         return null;
       }
-      if (readiness.swap)
-        return attackWithSwap(ctx, actor, skillItem, readiness, { skipDialog, damageEffectItem });
     }
+    // Too little Mana: refused before an area is placed or a weapon moves.
+    // With presetOptions, the cost picked in that dialog.
+    if (!promptArgsOnly && !castAs && lacksMana(actor, skillItem, presetOptions)) return null;
+    // An Area Attack on the battle map (helpers/area-template.mjs): aimed
+    // and its foe picked before anything is asked, swapped, or spent; then
+    // this again, with the area. Cancelled later, its drawing is erased.
+    // Not with skipDialog (a macro's roll: nobody to aim it) or given
+    // targets (a Shield Bash).
+    if (!promptArgsOnly && !presetOptions && !skipDialog && !givenTargets && !area) {
+      const aimRank = castAs
+        ? (castAs.skillEntry?.rank ?? skillItem.system.rank ?? 0)
+        : ownedRank(actor, skillItem);
+      if (isBlockedUntrainedSpell(skillItem, aimRank)) return null;
+      if (isBlockedByDebuff(actor, { isSpell: skillItem.type === "spell" })) return null;
+      const aimed = await aimForAttack(actor, skillItem, {
+        damageEffectItem,
+        castAs,
+        rank: aimRank,
+      });
+      if (aimed === null) return null;
+      if (aimed) {
+        const result = await CarlDice._attack(ctx, actor, skillItem, {
+          damageEffectItem,
+          castAs,
+          cooldownAsked,
+          area: aimed,
+          scatterD8,
+        });
+        if (!result) await aimed.discard();
+        return result;
+      }
+    }
+    if (readiness?.swap)
+      return attackWithSwap(ctx, actor, skillItem, readiness, {
+        skipDialog,
+        damageEffectItem,
+        area,
+      });
     const sys = actor.system;
     const skillSys = skillItem.system;
     // castAs: a Scroll's cast - see resolveCastContext. It never adds a
@@ -1610,9 +1907,10 @@ export default class CarlDice {
     // reads these back off the chat message's flags, so re-targeting after
     // the roll (or before the GM gets around to clicking the button) can't
     // change who gets hit by this specific roll's target effects.
-    const targets = givenTargets ?? Array.from(game.user.targets ?? []);
-    const target = targets[0] ?? null;
-    const targetUuids = targets.map((t) => t.document?.uuid).filter(Boolean);
+    // An aimed area's: the picked foe first, then everyone else inside.
+    const targets = givenTargets ?? area?.targets ?? Array.from(game.user.targets ?? []);
+    // The one the roll is against: none on empty ground (Unopposed).
+    const target = area ? area.picked : (targets[0] ?? null);
     let targetDifficulty = null;
     // Debuff rows (module/helpers/debuff-effects.mjs): the target's own
     // Debuffs adjust the Difficulty this Attack rolls against, and a Held/
@@ -1636,9 +1934,13 @@ export default class CarlDice {
         collectAdvantageAgainstRows(targetSys, { ownerName, idPrefix: "target" }),
         "roll",
       );
+    } else if (area) {
+      // An area with nobody to roll against (ruling 13): "To hit a target
+      // area, make an Unopposed Skill Check" (p.200).
+      targetDifficulty = unopposedDifficulty(currentFloor());
     }
 
-    // The attacking token's own uuid (same convention as targetUuids above) -
+    // The attacking token's own uuid (same convention as the rows' uuids) -
     // lets a defending token's later Evade roll record "Advantage vs. THIS
     // specific Mob-instance" (module/chat/evade-link-card.mjs), and lets a
     // Taunt roll (module/chat/taunt-card.mjs) resolve the attacking Mob back
@@ -1711,7 +2013,8 @@ export default class CarlDice {
     // targets 4+ size classes larger (Advantage) or smaller (Disadvantage),
     // only when every target agrees (ruled 2026-11-27). A roller row, so
     // every target's own d20 (rowFormulas below) carries it too.
-    const size = sizeAttackRows(actor, targets, skillItem);
+    // An aimed area: the picked foe's size only.
+    const size = sizeAttackRows(actor, area ? (target ? [target] : []) : targets, skillItem);
     const allRollerRows = decorateRows(
       [
         ...collectDebuffRows(sys, "attack", { usesDex: true }).map((r) =>
@@ -1778,7 +2081,8 @@ export default class CarlDice {
         debuffRows: [...allRollerRows, ...advantageRows, ...targetRows],
         // Why there's no size row when the targets' sizes disagree.
         sizeNote: size.note,
-        areaTargets: targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
+        // An aimed area already knows who's in it: no Area box.
+        areaTargets: area ? [] : targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
         isArea: detectedArea,
         // Off-Stat (p.58): rolled with another Stat than its own.
         statChoice: buildStatChoice(skillSys.governingStat ?? ""),
@@ -1787,12 +2091,20 @@ export default class CarlDice {
       const prompted = await promptRollOptions(promptArgs);
       if (!prompted) return null;
       options = prompted;
+      // The Mana cost picked in the dialog.
+      if (cast.payMana && lacksMana(actor, skillItem, options)) return null;
     }
     if (options.damageEffectId) {
       damageEffectItem = actor.items.get(options.damageEffectId) ?? damageEffectItem;
     }
-    const isArea = targets.length ? (skipDialog ? detectedArea : !!options.isArea) : false;
-    const splash = options.splash ?? new Set();
+    const isArea = area
+      ? true
+      : targets.length
+        ? skipDialog
+          ? detectedArea
+          : !!options.isArea
+        : false;
+    const splash = area ? area.splash : (options.splash ?? new Set());
     // The Stat picked in the dialog (Off-Stat), else the Skill's own; the
     // "no DEX Mod" row only with DEX.
     const statKey = chosenStat(options, skillSys.governingStat);
@@ -1875,13 +2187,44 @@ export default class CarlDice {
     // "A Nat 1 always misses" (p.92) - even with no Difficulty to roll against.
     const hit = difficulty === null ? degree !== "criticalFail" : isHitDegree(degree);
 
+    // A missed Figure 3 Attack scatters (helpers/area-scatter.mjs): the
+    // rows are whoever is where it lands, hit by it. The roll itself still
+    // missed: no on-hit Debuffs, no Amazing Success. With targets, only as
+    // an Area Attack (the dialog's box unticked, it's single-target); with
+    // none, whenever the item reads as one (the card says where it lands).
+    const scatterSpec = area
+      ? area.spec
+      : isArea || (detectedArea && !targets.length)
+        ? itemAreaSpec(skillItem, rank)
+        : null;
+    const scatters = !!scatterSpec?.scatters && !scatterSpec.optional;
+    let scatter = null;
+    let rowTargets = targets;
+    let rowSplash = splash;
+    if (scatters && !hit && difficulty !== null) {
+      const die = await scatterDie({
+        choose: choosesScatter(skillItem, rank),
+        name: skillItem.name,
+        d8: scatterD8,
+      });
+      scatter = scatterOutcome(area, { ...die, missedBy: difficulty - attackTotal });
+      if (scatter.inside) {
+        rowTargets = scatter.inside.map((e) => asTarget(e.token));
+        rowSplash = new Set(scatter.inside.flatMap((e, i) => (e.zone === "splash" ? [i] : [])));
+      }
+    }
+
     // One row per target (module/helpers/attack-targets.mjs). An Area Attack
     // is one roll against the chosen foe (the first target) that lands on
     // everyone or no one (p.83); any other Attack is checked against each
     // target's own Evade. The dialog's Difficulty and Debuff ticks shape the
     // first target's row; the others use their own defaults.
     const floor = currentFloor();
-    const shared = isArea ? { hit, amazing: degree === "amazingSuccess" } : null;
+    const shared = scatter?.inside
+      ? { hit: true, amazing: false }
+      : isArea
+        ? { hit, amazing: degree === "amazingSuccess" }
+        : null;
 
     // Per-target Advantage on a non-area Attack: each other target's own
     // Held/Take Down ("Attacks against a Held foe are made with Advantage")
@@ -1899,7 +2242,7 @@ export default class CarlDice {
         ? "advantage"
         : "normal"
       : options.advantage;
-    const rowFormulas = targets.map((t, i) =>
+    const rowFormulas = rowTargets.map((t, i) =>
       i === 0 || isArea || !t.actor
         ? primaryFormula
         : handMode
@@ -1918,12 +2261,13 @@ export default class CarlDice {
     const rowNatural = (formula) => keptD20(formula, firstDie, secondDie);
 
     const extraConsumed = [];
-    const targetRowList = targets.map((t, i) => {
+    const targetRowList = rowTargets.map((t, i) => {
       const id = `t${i}`;
       const ref = { uuid: t.document?.uuid ?? t.actor?.uuid, actor: t.actor };
       let rowDifficulty = difficulty;
       let rowNat = naturalRoll;
-      if (i > 0 && t.actor) {
+      // Where a scatter lands, nobody was rolled against: each their own.
+      if ((i > 0 || scatter?.inside) && t.actor) {
         const other = crawlerAttackDifficulty(t.actor, floor);
         rowDifficulty = other.difficulty;
         if (!isArea) {
@@ -1937,10 +2281,11 @@ export default class CarlDice {
         difficulty: rowDifficulty,
         attackTotal: attackTotal - (naturalRoll ?? 0) + (rowNat ?? 0),
         naturalRoll: rowNat,
-        zone: isArea && splash.has(i) ? "splash" : "full",
+        zone: isArea && rowSplash.has(i) ? "splash" : "full",
         shared,
       });
     });
+    const rowUuids = rowTargets.map((t) => t.document?.uuid).filter(Boolean);
     const anyHit = targetRowList.length ? targetRowList.some((r) => r.hit) : hit;
 
     // The Advantage entitlement is consumed by attempting the roll against
@@ -2071,11 +2416,13 @@ export default class CarlDice {
       // Every Debuff it carries: the Skill's, its Damage Effect's, held or
       // worn gear's (modifiers.mjs attackTargetEffects). With targets, an
       // Amazing-Success-only one waits for each target's own Degree.
-      targetEffects = attackTargetEffects(actor, skillItem, {
-        damageEffectItem,
-        isCrit: naturalRoll === 20,
-        isAmazingSuccess: targetRowList.length ? null : isAmazingSuccess,
-      });
+      targetEffects = scatter
+        ? []
+        : attackTargetEffects(actor, skillItem, {
+            damageEffectItem,
+            isCrit: naturalRoll === 20,
+            isAmazingSuccess: targetRowList.length ? null : isAmazingSuccess,
+          });
     }
 
     const hasDamage = Object.values(damageByType).some((v) => v);
@@ -2112,14 +2459,16 @@ export default class CarlDice {
     // Kept even on a miss, so a revision that turns it into a hit has it.
     const armorPiercing = attackIsArmorPiercing(actor, skillItem, { damageEffectItem });
     if (armorPiercing) flags.armorPiercing = true;
-    if (targetUuids.length) {
+    // An aimed area keeps its row flags even with nobody in it: a revision
+    // may scatter it onto someone.
+    if (rowUuids.length || area) {
       // Per-target rows (module/chat/attack-targets-card.mjs): each target's
       // own hit/miss, Roll Evade and Apply. targetDifficulty is the first
       // target's (the GM may have overridden it in the dialog). attackTotal
       // and attackerType feed the PvP Evade rule (p.87); attackerUuid lets
       // an Evade record "Advantage vs. this attacker" and a Taunt find the
       // attacker (module/chat/taunt-card.mjs).
-      flags.targetUuids = targetUuids;
+      flags.targetUuids = rowUuids;
       flags.targetRows = Object.fromEntries(targetRowList.map((row) => [row.id, row]));
       flags.isArea = isArea;
       flags.floor = floor;
@@ -2131,7 +2480,38 @@ export default class CarlDice {
       // A Spell can only be Shield Blocked from Rank 5 (helpers/shield-block.mjs).
       if (skillItem.type === "spell") flags.isSpell = true;
     }
-    if (targetUuids.length || hasDamage || targetEffects.length) {
+    // Where the area was placed (helpers/area-template.mjs): for a revision,
+    // a scatter, and erasing the drawing at the end of the round.
+    if (area) {
+      // Drawn where it landed (the aimed drawing erased).
+      const regionIds = scatter?.landed ? await redrawArea(area, scatter.landed) : area.regionIds;
+      flags.area = {
+        spec: area.spec,
+        placement: area.placement,
+        casterUuid: area.casterUuid,
+        name: area.name,
+        sceneId: area.sceneId,
+        regionIds,
+        pickedUuid: target?.document?.uuid ?? null,
+        // Who was in it as aimed, for a revision that turns a scatter into
+        // a hit.
+        aimed: targets.map((t, i) => ({
+          uuid: t.document?.uuid,
+          zone: splash.has(i) ? "splash" : "full",
+        })),
+        landed: scatter?.landed ?? null,
+      };
+    }
+    if (scatters) flags.scatters = true;
+    // Throwing Rank 10 picks the direction, on a revision's miss too: the
+    // name is the picker's title (the stand-in thrown is gone by then).
+    if (scatters && choosesScatter(skillItem, rank)) flags.scatterChoose = skillItem.name;
+    if (scatter) {
+      flags.scatter = scatterRecord(scatter);
+      // Kept even if a revision turns it into a hit: a later miss uses it.
+      flags.scatterDie = { d8: scatter.d8, chosen: scatter.chosen };
+    }
+    if (rowUuids.length || hasDamage || targetEffects.length) {
       footerParts.push(
         buildAttackTargetsFooter({
           damageByType,
@@ -2145,11 +2525,12 @@ export default class CarlDice {
     // Taunt (Interrupt, p.81) - a third party may redirect a single-target
     // Attack onto themselves (module/chat/taunt-card.mjs). Not an Area
     // Attack, and only a Mob's: Taunt draws a Mob, not a crawler or Pet.
-    if (targetUuids.length && !isArea && !rollsLikeCrawler(actor))
+    if (rowUuids.length && !isArea && !rollsLikeCrawler(actor))
       footerParts.push(await buildTauntLinkFooter());
     const footer = footerParts.length ? footerParts.join("") : undefined;
     // Size isn't a Debuff: its own line (helpers/size-advantage.mjs).
     const body =
+      rangeNote(skillSys.range) +
       (cooldownEarly ? earlyUseNote() : "") +
       offStatNote(statKey, skillSys.governingStat) +
       buildDebuffNote([...rollerEffect.applied.filter((r) => !r.size), ...targetEffect.applied]) +
@@ -2202,7 +2583,7 @@ export default class CarlDice {
       ),
       img: skillItem.img,
       badge: perRowDegrees ? null : degreeBadge(degree),
-      body,
+      body: body + scatterNote(scatter),
       footer,
       flags,
       actor,
@@ -2348,26 +2729,64 @@ export default class CarlDice {
     const degree = getDegreeOfSuccess(naturalRoll, attackTotal, difficulty);
     const hit = difficulty === null ? degree !== "criticalFail" : isHitDegree(degree);
     const shared = isArea ? { hit, amazing: degree === "amazingSuccess" } : null;
-    const targetRowList = oldRows.map((row, i) =>
-      crawlerAttackRow({
-        id: row.id,
-        target: {
-          uuid: row.uuid,
-          actor: {
-            name: row.name,
-            type: row.isVehicle ? "vehicle" : row.isCharacter ? "character" : "mob",
-          },
-        },
-        difficulty: row.difficulty,
-        attackTotal: attackTotal - (naturalRoll ?? 0) + (rowNaturals[i] ?? 0),
-        naturalRoll: rowNaturals[i],
-        zone: row.zone,
-        shared,
-        // The vehicle the target was riding when first rolled (a Near Miss
-        // still hits it).
-        vehicle: row.vehicleUuid ? { uuid: row.vehicleUuid, name: row.vehicleName } : null,
-      }),
-    );
+
+    // A Figure 3 Attack (helpers/area-scatter.mjs): a miss scatters, with the
+    // card's d8 if it has one; a hit lands where it was aimed. Worked out
+    // from the aimed placement each time; never placed again.
+    const area = flags.area ?? null;
+    let scatter = null;
+    let rowSeeds = null;
+    if (flags.scatters && !hit && difficulty !== null) {
+      const die =
+        flags.scatterDie ??
+        (await scatterDie({ choose: !!flags.scatterChoose, name: flags.scatterChoose || "" }));
+      scatter = scatterOutcome(area, { ...die, missedBy: difficulty - attackTotal });
+      if (scatter.inside)
+        rowSeeds = scatter.inside.map((e) => ({ uuid: e.token.uuid, zone: e.zone }));
+    } else if (flags.scatter && area?.aimed) {
+      rowSeeds = area.aimed.map((e, i) => ({ ...e, picked: i === 0 && !!area.pickedUuid }));
+    }
+    const rowShared = scatter?.inside ? { hit: true, amazing: false } : shared;
+    const rowFloor = flags.floor ?? currentFloor();
+    const targetRowList = rowSeeds
+      ? rowSeeds.flatMap((seed, i) => {
+          const rowActor = fromUuidSync(seed.uuid)?.actor;
+          if (!rowActor) return [];
+          return [
+            crawlerAttackRow({
+              id: `t${i}`,
+              target: { uuid: seed.uuid, actor: rowActor },
+              // The foe rolled against keeps the roll's; anyone else, their own.
+              difficulty: seed.picked
+                ? difficulty
+                : crawlerAttackDifficulty(rowActor, rowFloor).difficulty,
+              attackTotal,
+              naturalRoll,
+              zone: seed.zone,
+              shared: rowShared,
+            }),
+          ];
+        })
+      : oldRows.map((row, i) =>
+          crawlerAttackRow({
+            id: row.id,
+            target: {
+              uuid: row.uuid,
+              actor: {
+                name: row.name,
+                type: row.isVehicle ? "vehicle" : row.isCharacter ? "character" : "mob",
+              },
+            },
+            difficulty: row.difficulty,
+            attackTotal: attackTotal - (naturalRoll ?? 0) + (rowNaturals[i] ?? 0),
+            naturalRoll: rowNaturals[i],
+            zone: row.zone,
+            shared: rowShared,
+            // The vehicle the target was riding when first rolled (a Near Miss
+            // still hits it).
+            vehicle: row.vehicleUuid ? { uuid: row.vehicleUuid, name: row.vehicleName } : null,
+          }),
+        );
     const anyHit = targetRowList.length ? targetRowList.some((row) => row.hit) : hit;
     const isAmazingSuccess = degree === "amazingSuccess";
 
@@ -2406,12 +2825,15 @@ export default class CarlDice {
         damageFactor = damage.totalFactor ?? 1;
       }
       setRowDamageFactor(targetRowList, damageFactor);
-      // The on-hit effects follow the Degree (some only on an Amazing Success).
-      targetEffects = attackTargetEffects(actor, skillItem, {
-        damageEffectItem,
-        isCrit: naturalRoll === 20,
-        isAmazingSuccess: targetRowList.length ? null : isAmazingSuccess,
-      });
+      // The on-hit effects follow the Degree (some only on an Amazing
+      // Success); a scatter's landing has none.
+      targetEffects = scatter
+        ? []
+        : attackTargetEffects(actor, skillItem, {
+            damageEffectItem,
+            isCrit: naturalRoll === 20,
+            isAmazingSuccess: targetRowList.length ? null : isAmazingSuccess,
+          });
     }
     const damageByType = needsDamage ? foundry.utils.deepClone(damageRaw ?? {}) : {};
     // Amazing Success's +Floor: per row with targets (rowOutcome), else here.
@@ -2465,12 +2887,31 @@ export default class CarlDice {
     } else {
       unset.push("damageByType");
     }
-    if (targetRowList.length) {
+    if (targetRowList.length || rowSeeds) {
       Object.assign(newFlags, {
         targetRows: Object.fromEntries(targetRowList.map((row) => [row.id, row])),
         attackTotal,
         naturalRoll,
       });
+    }
+    if (rowSeeds) newFlags.targetUuids = targetRowList.map((row) => row.uuid);
+    if (flags.scatters) newFlags.scatter = scatter ? scatterRecord(scatter) : null;
+    if (scatter && !flags.scatterDie)
+      newFlags.scatterDie = { d8: scatter.d8, chosen: scatter.chosen };
+    // Moved: drawn again where it is now, for whoever placed it - once the
+    // card is written (the revision can still be refused before that).
+    const landed = scatter?.landed ?? null;
+    let after = null;
+    if (area?.placement && JSON.stringify(landed) !== JSON.stringify(area.landed ?? null)) {
+      newFlags.area = { ...area, landed };
+      after = async () => {
+        const regionIds = await redrawArea(
+          area,
+          landed ?? { spec: area.spec, placement: area.placement },
+          { ownerId: message.author?.id },
+        );
+        await message.update({ "flags.carl-rpg.area.regionIds": regionIds });
+      };
     }
     if (targetRowList.length || hasDamage || targetEffects.length) {
       footerParts.push(
@@ -2498,10 +2939,11 @@ export default class CarlDice {
       ),
       img: skillItem.img,
       badge: perRowDegrees ? null : degreeBadge(degree),
-      body: `${spec.body ?? ""}${spec.used ? rerollNote() : ""}`,
+      body: `${spec.body ?? ""}${spec.used ? rerollNote() : ""}${scatterNote(scatter)}`,
       footer: footerParts.length ? footerParts.join("") : undefined,
       flags: newFlags,
       unset,
+      ...(after ? { after } : {}),
     };
   }
 
@@ -2522,7 +2964,9 @@ export default class CarlDice {
    * @param {string|number} ref  The Attack item's id - or (tests, macros) its
    *   place in the Mob's Attacks; a Vehicle's weapon by its place in its
    *   list (module/helpers/mob-attacks.mjs mobAttackFor).
-   * @param {{skipDialog?: boolean}} [options]
+   * @param {{skipDialog?: boolean, token?: Token|TokenDocument}} [options]
+   *   token: the Mob's token it comes from (the Declare HUD's), for an Area
+   *   Attack placed on the map (docs/area-templates.md Phase 4).
    * @returns {Promise<ChatMessage|null>}
    */
   static async rollMobAttack(actor, ref, options = {}) {
@@ -2538,13 +2982,63 @@ export default class CarlDice {
     );
   }
 
-  /** rollMobAttack, inside its Action (helpers/actions.mjs takeAction). */
-  static async _mobAttack(ctx, actor, attack, { skipDialog = false } = {}) {
+  /**
+   * rollMobAttack, inside its Action (helpers/actions.mjs takeAction). An
+   * Area Attack on the map is placed first (helpers/area-template.mjs
+   * aimMobArea): everyone inside is a target, in their zone, and nobody is
+   * picked. Its drawing is erased if the Attack goes no further.
+   */
+  static async _mobAttack(ctx, actor, attack, { skipDialog = false, token = null } = {}) {
     if (!attack) return null;
     if (isBlockedByDebuff(actor)) return null;
+    // Ticked Area with no shape read or set (ruling 1): said, and made
+    // against the targets. A vehicle's weapon isn't placed yet - no warning.
+    const isOwnAttack = !!attack.id && actor.items.get(attack.id)?.type === "mobAttack";
+    if (attack.isArea && !attack.areaSpec && isOwnAttack && mapCaster(actor, token))
+      ui.notifications.warn(game.i18n.format("CARLRPG.Area.Unreadable", { name: attack.name }));
+    const caster = attack.areaSpec ? mapCaster(actor, token) : null;
+    if (!caster) return CarlDice._mobAttackAt(ctx, actor, attack, { skipDialog });
+    // Asked before it's placed: still cooling down, or no Action left.
+    const cooldown = await passCooldown(attack.id ? actor.items.get(attack.id) : null);
+    if (!cooldown.ok || !ctx.require()) return null;
+    const area = await aimMobArea(caster, attack.areaSpec, {
+      range: rangeFeet(attack.range),
+      name: attack.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed"),
+    });
+    if (!area) return null;
+    if (!area.targets.length) {
+      ui.notifications.warn(game.i18n.localize("CARLRPG.Area.NobodyInside"));
+      await area.discard();
+      return null;
+    }
+    const kept = { value: false };
+    try {
+      return await CarlDice._mobAttackAt(ctx, actor, attack, { skipDialog, area, kept, cooldown });
+    } finally {
+      if (!kept.value) await area.discard();
+    }
+  }
 
-    const targets = Array.from(game.user.targets ?? []);
-    const target = targets[0] ?? null;
+  /**
+   * The Mob Attack itself, against the user's targets or an aimed area's.
+   * @param {object} ctx
+   * @param {Actor} actor
+   * @param {object} attack  mobAttackFor's.
+   * @param {{skipDialog?: boolean, area?: object|null, kept?: {value: boolean},
+   *   cooldown?: {ok: boolean, early: boolean}|null}} options
+   *   kept: set once the area's drawing belongs to a declaration or a card.
+   *   cooldown: passCooldown's answer, when already asked.
+   */
+  static async _mobAttackAt(
+    ctx,
+    actor,
+    attack,
+    { skipDialog = false, area = null, kept = null, cooldown: asked = null } = {},
+  ) {
+    const targets = area ? area.targets : Array.from(game.user.targets ?? []);
+    // The first target shapes the dialog (its Held, a vehicle's rows); in an
+    // area nobody was picked, so each row uses its own defaults.
+    const target = area ? null : (targets[0] ?? null);
     const targetUuids = targets.map((t) => t.document?.uuid).filter(Boolean);
     const floor = currentFloor();
     const baseToHit = evaluateMobConstant(attack.toHit, floor);
@@ -2562,9 +3056,8 @@ export default class CarlDice {
     // anything is spent. A preview with no target doesn't use it. A
     // Vehicle's weapon has no item, so no cooldown.
     const attackItem = attack.id ? actor.items.get(attack.id) : null;
-    const cooldown = targetUuids.length
-      ? await passCooldown(attackItem)
-      : { ok: true, early: false };
+    const cooldown =
+      asked ?? (targetUuids.length ? await passCooldown(attackItem) : { ok: true, early: false });
     if (!cooldown.ok) return null;
 
     // An Attack against someone is one of the Mob's Actions (helpers/
@@ -2607,7 +3100,8 @@ export default class CarlDice {
         difficultyLabel: game.i18n.localize("CARLRPG.MobAttack.ToHitLabel"),
         showRollMode: false,
         debuffRows,
-        areaTargets: targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
+        // A placed area already knows who's in it, and in which zone.
+        areaTargets: area ? [] : targets.map((t) => ({ name: t.actor?.name ?? t.name ?? "?" })),
         isArea: detectedArea,
         // The target's Evade against it (helpers/evade-mode.mjs): the
         // Attack's own, changeable for this one.
@@ -2616,9 +3110,15 @@ export default class CarlDice {
       if (!prompted) return null;
       options = prompted;
     }
-    const isArea = targets.length ? (skipDialog ? detectedArea : !!options.isArea) : false;
+    const isArea = area
+      ? true
+      : targets.length
+        ? skipDialog
+          ? detectedArea
+          : !!options.isArea
+        : false;
     const evadeMode = (skipDialog ? attack.evadeMode : options.evadeMode) ?? "";
-    const splash = options.splash ?? new Set();
+    const splash = area ? area.splash : (options.splash ?? new Set());
     const base = options.difficulty ?? baseToHit;
     const mobBase = base === null ? null : base + (options.modifier || 0);
     const resolved = resolveDifficultyRows(mobBase, debuffRows, options.checkedDebuffs);
@@ -2638,8 +3138,8 @@ export default class CarlDice {
           id: `t${i}`,
           target: { uuid: t.document?.uuid ?? t.actor?.uuid, actor: t.actor },
           base: mobBase,
-          ownRows: i === 0 ? ownRows : ownApplied,
-          checked: i === 0 ? options.checkedDebuffs : null,
+          ownRows: i === 0 && !area ? ownRows : ownApplied,
+          checked: i === 0 && !area ? options.checkedDebuffs : null,
           zone: isArea && splash.has(i) ? "splash" : "full",
           evadeMode,
         }).row,
@@ -2693,6 +3193,8 @@ export default class CarlDice {
         evadeMode,
         effect: attack.effect ?? "",
         range: attack.range ?? "",
+        // Where it was placed on the map: withdrawing it erases the drawing.
+        area: area ? areaRecord(area) : null,
         // The Debuffs it gives, each with when it lands (docs/mob-sheet.md).
         targetEffects: attack.targetEffects,
         spentConditions,
@@ -2701,6 +3203,7 @@ export default class CarlDice {
           : null,
         action: fight ? { combatantId: fight.combatant.id, id: ctx.id } : null,
       });
+      if (kept) kept.value = true;
       await removeConditionsById(actor, [...spentIds]);
       // Noted last, so it's undone first: withdrawing gives the Debuffs back
       // (their own record then finds them there already).
@@ -2770,6 +3273,9 @@ export default class CarlDice {
       if (evadeMode) flags.evadeMode = evadeMode;
       if (freeEvade) flags.freeEvade = true;
     }
+    // Where it was placed (helpers/area-template.mjs): for erasing its
+    // drawing, and for hiding from players the rows they can't see.
+    if (area) flags.area = areaRecord(area);
     // Its Debuffs, each landed by its trigger when a row is applied
     // (attack-targets-card.mjs landDebuffs; docs/mob-sheet.md).
     const targetEffects = attack.targetEffects ?? [];
@@ -2790,8 +3296,7 @@ export default class CarlDice {
     let body = cooldown.early ? earlyUseNote() : "";
     if (attack.effect)
       body += `<p class="carl-mob-attack-effect"><em>${esc(attack.effect)}</em></p>`;
-    if (attack.range)
-      body += `<p class="carl-mob-attack-range">${esc(game.i18n.localize("CARLRPG.Attack.Range"))}: ${esc(attack.range)}</p>`;
+    body += rangeNote(attack.range);
     body += buildDebuffNote(resolved.applied) + dialogNote(options);
     if (targetRowList.some((r) => r.freeEvade))
       body += `<p class="carl-free-evade-note"><i class="fas fa-person-running"></i> ${game.i18n.localize("CARLRPG.MobAttack.FreeEvadeNote")}</p>`;
@@ -2812,6 +3317,7 @@ export default class CarlDice {
       flags,
       actor,
     });
+    if (message && kept) kept.value = true;
     if (message && targetUuids.length) await startCooldown(attackItem);
     return message;
   }
@@ -2935,6 +3441,7 @@ export default class CarlDice {
     const rank = effectiveRank(skillItem);
     if (isBlockedUntrainedSpell(skillItem, rank)) return null;
     if (isBlockedByDebuff(actor, { isSpell: skillItem.type === "spell" })) return null;
+    if (!castAs && lacksMana(actor, skillItem)) return null;
 
     // Who it heals - refused before any Mana, use-mark or Action is spent.
     const resolved = resolveHealRecipients(actor, skillItem, userHealTargets());
@@ -2956,7 +3463,7 @@ export default class CarlDice {
     // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
     const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
-    const body = cooldown.early ? earlyUseNote() : "";
+    const body = rangeNote(skillSys.range) + (cooldown.early ? earlyUseNote() : "");
 
     const unlocked = tiersHighestFirst(skillItem, rank);
     const fullTier = unlocked.find((u) => u.healToFull);
@@ -3085,12 +3592,16 @@ export default class CarlDice {
     if (isBlockedByDebuff(actor, { isSpell: true })) return null;
     const rank = castAs ? (castAs.rank ?? 0) : ownedRank(actor, skillItem);
     if (!castAs && isBlockedUntrainedSpell(skillItem, effectiveRank(skillItem))) return null;
+    if (!castAs && lacksMana(actor, skillItem)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent.
     // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
     const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
-    const manaCost = castAs ? 0 : effectiveManaCost(skillItem, actor, skillItem.system.manaCost);
+    const manaCost =
+      castAs || !hasMana(actor)
+        ? 0
+        : effectiveManaCost(skillItem, actor, skillItem.system.manaCost);
     await applyManaCost(actor, manaCost);
     await removeConditionsById(actor, endedConditionIds(actor.system, []));
     if (!castAs) await startCooldown(skillItem);
@@ -3134,6 +3645,7 @@ export default class CarlDice {
     if (turningOn) {
       if (isBlockedByDebuff(actor, { isSpell: skillItem.type === "spell" })) return null;
       if (isBlockedUntrainedSpell(skillItem, effectiveRank(skillItem))) return null;
+      if (!free && lacksMana(actor, skillItem)) return null;
       // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
       // anything is spent.
       cooldown = await passCooldown(skillItem);
@@ -3151,7 +3663,8 @@ export default class CarlDice {
           uuid: actor.uuid,
           data: { "system.shield.value": actor.system.shield?.value ?? 0 },
         });
-      manaCostSpent = free ? 0 : effectiveManaCost(skillItem, actor, skillSys.manaCost);
+      manaCostSpent =
+        free || !hasMana(actor) ? 0 : effectiveManaCost(skillItem, actor, skillSys.manaCost);
       await applyManaCost(actor, manaCostSpent);
       await removeConditionsById(actor, endedConditionIds(actor.system, []));
     }
@@ -3455,6 +3968,7 @@ export default class CarlDice {
     const rank = ownedRank(actor, skillItem);
 
     if (skillCheckRefused(actor, skillItem, rank)) return null;
+    if (lacksMana(actor, skillItem)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A stand-in Skill that isn't saved has none.
     const cooldown = await passCooldown(skillItem);
@@ -3464,7 +3978,7 @@ export default class CarlDice {
     const conditionalModifiers = collectApplicableConditionalModifiers(sys, skillItem.name);
     // An opposed Spell is still cast - it costs Mana like any other (p.173).
     const manaCostChoices =
-      skillItem.type === "spell" ? buildManaCostChoices(skillItem, actor) : [];
+      skillItem.type === "spell" && hasMana(actor) ? buildManaCostChoices(skillItem, actor) : [];
     const rollerRows = checkActionRows(
       decorateRows(
         [...collectDebuffRows(sys, "check"), ...collectVehicleRows(actor, "check", { skillItem })],
@@ -3518,6 +4032,8 @@ export default class CarlDice {
       });
       if (!prompted) return null;
       options = prompted;
+      // The Mana cost picked in the dialog.
+      if (lacksMana(actor, skillItem, options)) return null;
     }
     const rollerEffect = resolveRollerRows(rollerRows, options.checkedDebuffs);
     const opponentEffect = resolveDifficultyRows(
@@ -3563,7 +4079,7 @@ export default class CarlDice {
     // Spent before the post: false return, so a caller folding this roll
     // into its own card (Taunt) pays too.
     const chosenManaCost =
-      skillItem.type === "spell"
+      skillItem.type === "spell" && hasMana(actor)
         ? resolveManaCost(skillItem, manaCostChoices, options.manaCostChoice, actor)
         : null;
     if (chosenManaCost) await applyManaCost(actor, chosenManaCost.manaCost);

@@ -130,7 +130,8 @@ export function deriveResourceCaps(sys) {
   sys.hb.slotValue = sys.stats.con?.mod ?? 0;
   sys.hb.bonusMax = sys.bonuses?.["hb.max"] ?? 0;
   sys.hb.effectiveMax = sys.hb.max + sys.hb.bonusMax;
-  sys.mana.max = (sys.stats.int?.effective ?? 0) + (sys.bonuses?.["mana.max"] ?? 0);
+  // A Mob has no Mana (mob.mjs).
+  if (sys.mana) sys.mana.max = (sys.stats.int?.effective ?? 0) + (sys.bonuses?.["mana.max"] ?? 0);
 
   sys.shield.slotValue = sys.stats.con?.mod ?? 0;
   sys.shield.effectiveMax = computeActiveShieldSlots(

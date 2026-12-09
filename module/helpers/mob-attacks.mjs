@@ -18,6 +18,7 @@
  * module/pdf-import/debuff-text.mjs).
  */
 import { isAreaMobAttack } from "./area.mjs";
+import { areaSpecOf } from "./area-spec.mjs";
 import { RollParts } from "../dice/roll-parts.mjs";
 
 const SCOPE = "carl-rpg";
@@ -88,15 +89,36 @@ export function effectText(html) {
 }
 
 /**
+ * An Area Attack's area on the map (docs/area-templates.md Phase 4): its
+ * override, else read from its Range and effect ("20ft Cone +10ft Splash",
+ * "60ft range, 10ft Blast radius"). Null when it isn't marked an Area
+ * Attack, or nothing in it reads as a shape (it's then rolled as before,
+ * against the targets). A Mob doesn't roll, so it never scatters, and
+ * prose in the effect offers no second shape.
+ * @param {{isArea?: boolean, range?: string, effect?: string, areaOverride?: string}} attack
+ * @returns {object|null}  area-spec.mjs areaSpecOf's shape.
+ */
+export function mobAreaSpec(attack) {
+  if (!attack?.isArea) return null;
+  const spec = areaSpecOf({
+    range: attack.range ?? "",
+    description: attack.effect ?? "",
+    override: attack.areaOverride ?? "",
+  });
+  return spec ? { ...spec, scatters: false, optional: false, alternative: null } : null;
+}
+
+/**
  * What a roll, a declaration and the cards read from an Attack: its fields
  * in the shape the old list had, plus its Area, Splash and Debuffs.
  * @param {Item} item  A `mobAttack` item.
  * @returns {{id: string, name: string, toHit: string, damage: string, damageType: string, range: string,
- *   effect: string, isArea: boolean, splash: boolean, armorPiercing: boolean, targetEffects: object[]}}
+ *   effect: string, isArea: boolean, splash: boolean, armorPiercing: boolean, targetEffects: object[],
+ *   areaSpec: object|null}}  areaSpec: where it lands on the map (mobAreaSpec).
  */
 export function mobAttackData(item) {
   const sys = item.system;
-  return {
+  const data = {
     id: item.id,
     name: item.name,
     toHit: sys.toHit ?? "",
@@ -119,7 +141,10 @@ export function mobAttackData(item) {
         label: te.label || "",
         sourceLabel: item.name,
       })),
+    areaOverride: sys.areaOverride ?? "",
   };
+  data.areaSpec = mobAreaSpec(data);
+  return data;
 }
 
 /**
@@ -160,6 +185,8 @@ export function mobAttackFor(actor, ref) {
       splash: false,
       evadeMode: "",
       targetEffects: [],
+      // Not placed on the map yet (a vehicle is a large caster): its targets.
+      areaSpec: null,
     };
   }
   const item = resolveMobAttack(actor, ref);

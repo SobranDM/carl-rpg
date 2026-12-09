@@ -44,6 +44,7 @@ import registerVehicles from "./batches/vehicles.mjs";
 import registerHotlist from "./batches/hotlist.mjs";
 import registerDayNight from "./batches/day-night.mjs";
 import registerRollDialog from "./batches/roll-dialog.mjs";
+import registerAreaTemplates from "./batches/area-templates.mjs";
 import registerHandToHand from "./batches/hand-to-hand.mjs";
 import registerMigration from "./batches/migration.mjs";
 import registerWeapons from "./batches/weapons.mjs";
@@ -165,6 +166,7 @@ const BATCH_REGISTRARS = [
   registerSheetHeader,
   registerUntrainedShockedClock,
   registerStacking,
+  registerAreaTemplates,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

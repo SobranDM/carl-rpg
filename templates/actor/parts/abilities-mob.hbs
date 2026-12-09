@@ -56,8 +56,7 @@
       {{> "systems/carl-rpg/templates/actor/parts/mob-attacks-list.hbs"}}
 
       {{#> carlCollapsibleSection sectionId="spells" expanded=system.uiState.spellsExpanded
-           label=(localize "CARLRPG.Tab.Spells") toggleScope="actor" togglePath="system.uiState.spellsExpanded"
-           showMana=true manaReadonly=false manaValue=system.mana.value manaMax=system.mana.max}}
+           label=(localize "CARLRPG.Tab.Spells") toggleScope="actor" togglePath="system.uiState.spellsExpanded"}}
         {{> "systems/carl-rpg/templates/actor/parts/spells-section-body.hbs" spells=spells locked=system.uiState.itemsLocked}}
       {{/carlCollapsibleSection}}
 

@@ -53,6 +53,7 @@ import { rollDrivingCheck } from "./helpers/vehicle-driving.mjs";
 import { rollRam } from "./helpers/vehicle-ram.mjs";
 import { registerExpirySweep } from "./helpers/expiry.mjs";
 import { registerShocked } from "./helpers/shocked.mjs";
+import { registerAreaCleanup } from "./helpers/area-cleanup.mjs";
 import { registerCooldowns } from "./helpers/cooldowns.mjs";
 import { registerInherentSpells } from "./helpers/inherent-spells.mjs";
 import { registerGearSkills, syncAllGearSkills } from "./helpers/gear-skills.mjs";
@@ -207,6 +208,7 @@ Hooks.once("init", function () {
   registerExpirySweep();
   // Shocked's lost Action, spent by the tracker (helpers/shocked.mjs).
   registerShocked();
+  registerAreaCleanup();
   // Cooldowns (module/helpers/cooldowns.mjs): the "New scene" counter, the
   // sheets' cooldown chip, and redrawing the chips as time moves.
   registerCooldowns();

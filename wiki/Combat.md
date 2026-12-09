@@ -31,14 +31,14 @@ During Declaration, selecting a Mob's token opens the **Declare Attacks** panel 
 ![The Declare Attacks panel](images/declare-panel.png)
 
 1. Select the Mob or Mobs.
-2. Target the crawlers it's attacking (the `T` key, or double-right-click).
+2. Target the crawlers it's attacking (the `T` key, or double-right-click). An Area Attack needs no targets: you place it on the map instead (see [Area Attacks](#area-attacks)).
 3. Click one of its Attacks. It's declared against your targets right away, with no modifiers.
    - When multiple mobs are selected, all of their attacks will be shown, allowing the GM to quickly allocate groups of mobs to a single crawler.
 
 Good to know:
 
 - The button next to each Attack (**Modify Roll**) opens the Mob Attack dialog first, so you can change the to-hit or untick a Debuff.
-- **Area Attacks always open the dialog,** allowing you to pick which crawlers take full or Splash damage.
+- **An Area Attack placed on the map** catches everyone inside it, each in their zone. Without a map, it opens the dialog so you can pick which crawlers take full or Splash damage.
 - Declared Attacks are listed under the Mob. The X removes that attack so that you can reallocate it.
 - **Target's Evade** on a Mob Attack gives the crawlers it hits Advantage or Disadvantage on their Evade against it. Crawlers see it as a row in their Evade dialog, under that Attack, and can untick it. Unticked, it stays off for Attacks that land later that round.
 
@@ -83,6 +83,25 @@ The **Attack!** button also offers a weapon you're holding or have in your Hotli
 
 ![An Attack card with a row per target](images/attack-card.png)
 
+## Area Attacks
+
+Skills, Spells, thrown explosives, and Mob Attacks with an area (a Blast, Burst, Cone, Line, or Splash) are placed on the map.
+
+1. Make the Attack. Its area follows the pointer: a Burst, Cone, or Line starts at your token and a Blast is centred on any square in range.
+2. Click to place it, or right-click to cancel. Cancelling spends nothing.
+3. Everyone inside gets a row on the card, with its zone. The Full zone takes full damage and the Splash zone takes half (p.84).
+
+![A Fireball placed on two Rat Brutes and a Rat Shaman, with the dialog asking which one the roll is against](images/area-attack.png)
+
+- **Who the roll is against:** a crawler's Attack is rolled against one foe in the Full zone. With several, a dialog asks which. With no foe you can see inside, the roll is Unopposed, to see whether it hits the area.
+- **Allies inside** take the damage too. A crawler caught in another crawler's area Evades against the Attack's total (p.87).
+- **Scatter:** an Attack that uses Figure 3 (p.200), like Fireball or a thrown stick of dynamite, scatters on a miss. A d8 gives the direction and the amount missed by gives the distance. The area moves there and catches whoever is inside. From Throwing Rank 10, you choose the direction.
+- **Mob Area Attacks** are placed the same way, from the Declare Attacks panel or the Mob's sheet. Mobs don't roll, so there's no pick: everyone inside gets a row. The area is read from the Attack's Range ("20ft Cone +10ft Splash"). Set it by hand in the Attack's **Area** field.
+- **Hidden creatures** inside still get rows, but players only see rows for creatures they can see.
+- **The drawing is removed** at the end of the round, or when the fight ends. Outside a fight, it's removed once the card's damage is all applied, or when the card is deleted.
+- **Without a map** (no token on the scene you're viewing), target as usual and tick the dialog's Area box.
+- A Skill's or Spell's **range** shows in its tooltip, in its details on the sheet, and on its chat card.
+
 ## Size
 
 A crawler's or Pet's Attack takes size into account (p.85). The roll dialog shows a ticked **Size** row when it applies; untick it to leave size out.
@@ -93,6 +112,8 @@ A crawler's or Pet's Attack takes size into account (p.85). The roll dialog show
 - **Several targets:** Size only applies when they all give the same result. Otherwise the dialog says why there's no row: the sizes disagree, or a target's size isn't set.
 
 ## The Roll Dialog
+
+![An Attack's roll dialog: Queasy, a Held target, and a Woozy target in the Situational table](images/roll-dialog.png)
 
 Every roll's dialog lists what changes it in a **Situational** table: Debuffs, a Held target, size, gear and Skill conditions, and the rows that always apply, shown with a lock (an untrained Skill's Disadvantage, a Night Elf's Hide in Shadows at night, and the Nat 20 Evade bonus).
 

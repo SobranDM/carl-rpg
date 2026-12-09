@@ -886,6 +886,71 @@ export default function register(quench) {
         });
       });
 
+      describe("Thrown explosives", function () {
+        useQuenchTimeout(this);
+        const dynamite = (actor) =>
+          consumableItem(
+            actor,
+            "dynamite",
+            { kind: "other" },
+            { description: "<p>2d6 Bludgeoning damage, 5ft Blast radius +5ft Splash.</p>" },
+          );
+
+        it("a throw marks Throwing for advancement, and uses one up", async function () {
+          const actor = await createTestCharacter("thrower");
+          try {
+            const throwing = await createTestItem(actor, "skill", "Throwing", {
+              name: "Throwing",
+              system: { rank: 1, category: "attack" },
+            });
+            const stick = await dynamite(actor);
+            await quietly(() => useConsumable(actor, stick, { skipDialog: true }));
+            assert.isTrue(actor.items.get(throwing.id).system.marked, "Throwing marked");
+            assert.isUndefined(actor.items.get(stick.id), "the last one is used up");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("Throwing Rank 10 picks a miss's direction, on a revision too (p.200)", async function () {
+          const actor = await createTestCharacter("expert thrower");
+          try {
+            const throwing = await createTestItem(actor, "skill", "Throwing", {
+              name: "Throwing",
+              system: { rank: 10, category: "attack" },
+            });
+            const card = await quietly(async () =>
+              useConsumable(actor, await dynamite(actor), { skipDialog: true }),
+            );
+            const flags = card?.flags?.["carl-rpg"] ?? {};
+            assert.isTrue(flags.scatters, "it scatters");
+            assert.include(flags.scatterChoose ?? "", "dynamite", "picked, by its name");
+            await throwing.update({ "system.rank": 9 });
+            const lower = await quietly(async () =>
+              useConsumable(actor, await dynamite(actor), { skipDialog: true }),
+            );
+            assert.notProperty(lower?.flags?.["carl-rpg"] ?? {}, "scatterChoose", "rolled");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("without Throwing, a throw on the Tutorial Floors gains it (p.58)", async function () {
+          const actor = await createTestCharacter("untrained thrower");
+          try {
+            const stick = await dynamite(actor);
+            await withSetting("currentFloor", 1, () =>
+              quietly(() => useConsumable(actor, stick, { skipDialog: true })),
+            );
+            const gained = actor.items.find((i) => i.type === "skill" && i.name === "Throwing");
+            assert.ok(gained, "Throwing gained");
+            assert.isTrue(gained.system.marked);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+      });
+
       describe("Paths a GM-only run would otherwise skip", function () {
         useQuenchTimeout(this);
 

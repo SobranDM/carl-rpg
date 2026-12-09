@@ -1,11 +1,16 @@
-import CarlDice, { checkSubtitle } from "../../dice/dice.mjs";
+import CarlDice, { checkSubtitle, rollD20Check } from "../../dice/dice.mjs";
 import { promptRollOptions } from "../../dice/roll-prompt.mjs";
 import { cancelButton, showCarlDialog } from "../../apps/carl-dialog.mjs";
 import { buildDifficultyPresets } from "../../helpers/rules.mjs";
 import { decorateRows } from "../../helpers/debuff-effects.mjs";
 import { evadeModeRows } from "../../helpers/evade-mode.mjs";
 import { addConditionToActor } from "../../helpers/conditions.mjs";
-import { buildSituationalRows, calcSituational, compareRollWith } from "../../dice/situational.mjs";
+import {
+  buildSituationalRows,
+  calcSituational,
+  compareRollWith,
+  conditionalToSituational,
+} from "../../dice/situational.mjs";
 import {
   createTestCharacter,
   createTestItem,
@@ -255,6 +260,71 @@ export default function register(quench) {
             press(dialog, "roll");
           });
           assert.equal(choke?.damageEffectId, "choke");
+        });
+
+        it("a Damage Effect and Mana cost marked selected open picked (the Attack! button's area)", async function () {
+          const result = await withDialog(
+            () =>
+              promptRollOptions({
+                title: "kept",
+                showDifficulty: false,
+                damageEffectChoices: [
+                  { id: "smush", name: "Smush", rank: 2 },
+                  { id: "choke", name: "Choke Out", rank: 1, selected: true },
+                ],
+                manaCostChoices: [
+                  { manaCost: 2, shownCost: 2, description: "Base", isBase: true },
+                  {
+                    manaCost: 5,
+                    shownCost: 5,
+                    description: "bigger",
+                    isBase: false,
+                    selected: true,
+                  },
+                ],
+              }),
+            (dialog) => {
+              const picked = (name) =>
+                dialog.element.querySelector(`input[name="${name}"]:checked`)?.value;
+              assert.equal(picked("damageEffectId"), "choke", "not None");
+              assert.equal(picked("manaCostChoice"), "1", "not the base cost");
+              press(dialog, "roll");
+            },
+          );
+          assert.equal(result?.damageEffectId, "choke");
+          assert.equal(result?.manaCostChoice, 1);
+        });
+
+        it("a ticked x2 is listed on Calculated, not in the Modifier, and kept with a typed formula", async function () {
+          const cm = {
+            id: "double",
+            targetType: "skillRank",
+            mode: "multiply",
+            value: "2",
+            label: "Doubler",
+            conditions: [{ id: "a", label: "doubled", default: true }],
+          };
+          const rows = conditionalToSituational(cm);
+          const calc = calcSituational(rows, (r) => r.checked, 10);
+          assert.deepEqual(calc.scales, ["x2"]);
+          assert.equal(calc.roll, 0, "no number to add");
+          await withDialog(
+            () => promptRollOptions({ title: "x2", difficulty: 10, conditionalModifiers: [cm] }),
+            (dialog) => {
+              const cell = dialog.element.querySelector('[data-carl-calc-cell="roll"]');
+              assert.include(cell?.textContent ?? "", "x2", "on the Calculated row");
+              press(dialog, "cancel");
+            },
+          );
+          // "Roll with" Modifier typed as a formula: the x2 still applies.
+          const { total, naturalRoll } = await rollD20Check({
+            rollData: {},
+            effect: { penalties: [] },
+            conditionals: { modifiers: [cm], checked: new Set(["double"]), types: ["skillRank"] },
+            difficulty: 10,
+            final: { mode: "normal", override: "5" },
+          });
+          assert.equal(total, (naturalRoll + 5) * 2);
         });
 
         it("an emptied Difficulty box means no Difficulty, not 0", async function () {

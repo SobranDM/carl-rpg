@@ -37,6 +37,11 @@ export default class CarlRPGMob extends CarlRPGActorBase {
     const fields = foundry.data.fields;
     const requiredInteger = { required: true, nullable: false, integer: true };
     const schema = super.defineSchema();
+    // No Mana: the book never gives a Mob any. Its Spells are Attack lines
+    // with no cost, limited by cooldowns ("once per round") instead (ruled
+    // 2026-12-08, docs/release-0.8.9.md ruling 10). Left on an old Mob's
+    // stored data, it's dropped when the data is read.
+    delete schema.mana;
 
     schema.mobTier = new fields.StringField({
       required: false,
@@ -203,8 +208,8 @@ export default class CarlRPGMob extends CarlRPGActorBase {
     // hbSlotsOverride lets the GM hand-set a different count (null, the
     // default, means "use the formula"). hb.max is a real schema field
     // (actor-base.mjs) that gets overwritten every derived-data pass here,
-    // the same pattern actor-base.mjs's own mana.max already uses for a
-    // fully-derived resource.
+    // the same pattern a Character's mana.max uses for a fully-derived
+    // resource.
     const floor = currentFloor();
     this.hbSlotsRule = tier ? tier.hbSlotsBase + floor : Math.min(this.level, 10);
     this.hb.max = this.hbSlotsOverride ?? this.hbSlotsRule;

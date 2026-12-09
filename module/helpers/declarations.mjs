@@ -10,6 +10,7 @@
  * A store left over from another round reads as empty, and the first
  * declaration of a new round replaces it.
  */
+import { eraseArea } from "./area-template.mjs";
 import { refundAction } from "./actions.mjs";
 import { queueOn } from "./actor-queue.mjs";
 import { changeConditions } from "./conditions.mjs";
@@ -43,6 +44,9 @@ const SCOPE = "carl-rpg";
  *   against it, or "" - each row has it too (helpers/evade-mode.mjs).
  * @property {string} effect
  * @property {string} range
+ * @property {object|null} [area]  Where an Area Attack was placed on the map
+ *   (helpers/area-template.mjs areaRecord) - its drawing is erased if the
+ *   declaration is withdrawn.
  * @property {object[]} targetEffects  The Debuffs it gives, each with its trigger
  *   (helpers/mob-attacks.mjs mobAttackData).
  * @property {object[]} spentConditions  One-shot Debuffs the Mob spent declaring it -
@@ -136,6 +140,9 @@ export function removeDeclaration(combat, id) {
       flags: { [SCOPE]: { declared: { attacks: { [id]: new ForcedDeletion() } } } },
     });
     await restoreSpentConditions(declaration);
+    // Its drawing on the map.
+    if (declaration.area)
+      await eraseArea(game.scenes.get(declaration.area.sceneId), declaration.area.regionIds);
     // Its cooldown, as it was before (helpers/cooldowns.mjs) - if it's
     // still the one this declaration started, not a later use's.
     if (declaration.cooldown) {

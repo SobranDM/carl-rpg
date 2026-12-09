@@ -51,6 +51,8 @@ import { esc } from "./html.mjs";
 import { fightStamp } from "./fights.mjs";
 import { earlyUseNote, passCooldown, startCooldown } from "./cooldowns.mjs";
 import { isInherentCopy } from "./inherent-copy.mjs";
+import { buildThrow, explosiveOf } from "./thrown.mjs";
+import { skillOrUntrainedCopy } from "./race-class-grants.mjs";
 
 /** Every Injury a "mends all Injuries" potion ends (Table 11). */
 const ALL_INJURIES = ["minorInjury", "majorInjury", "longTermMinorInjury", "longTermMajorInjury"];
@@ -237,7 +239,10 @@ export async function useConsumable(actor, item, { skipDialog = false } = {}) {
   // waits (on the Scroll's Spell, or its turn) is refused, not queued.
   inUse.add(item.uuid);
   try {
-    const actionKind = kind === "scroll" && (await scrollIsAttack(item)) ? "attack" : "other";
+    // A thrown explosive (helpers/thrown.mjs) is an Attack too.
+    const explosive = !!explosiveOf(item);
+    const actionKind =
+      explosive || (kind === "scroll" && (await scrollIsAttack(item))) ? "attack" : "other";
     const label = game.i18n.format("CARLRPG.Actions.Label.UseItem", { item: item.name });
     return await takeAction(actor, actionKind, label, async (ctx) => {
       // Its cooldown (issue #33 - helpers/cooldowns.mjs): asked about before
@@ -245,7 +250,8 @@ export async function useConsumable(actor, item, { skipDialog = false } = {}) {
       const cooldown = await passCooldown(item);
       if (!cooldown.ok) return null;
       let used;
-      if (kind === "scroll") used = await useScroll(actor, item, { skipDialog, within: ctx });
+      if (explosive) used = await throwExplosive(actor, item, { skipDialog, within: ctx });
+      else if (kind === "scroll") used = await useScroll(actor, item, { skipDialog, within: ctx });
       else if (kind === "spellbook") {
         // A Spell learned can't simply be unlearned: no undo (helpers/action-undo.mjs).
         used = await readSpellbook(actor, item, { skipDialog });
@@ -856,6 +862,33 @@ async function readSpellbook(actor, item, { skipDialog }) {
         ]
       : [],
   });
+}
+
+/**
+ * Throw an explosive (helpers/thrown.mjs): an Attack with the thrower's
+ * Throwing Skill and the explosive's damage and area, aimed on the map when
+ * there is one. One is used up once it's thrown; a cancel keeps it. The
+ * throw is a use of Throwing: it's marked for advancement, or gained on the
+ * Tutorial Floors without it (markForAdvancement). The stand-in it's rolled
+ * with, like a Scroll's, marks nothing itself.
+ * @param {Actor} actor
+ * @param {Item} item
+ * @param {{skipDialog?: boolean, within?: object|null}} options
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function throwExplosive(actor, item, { skipDialog, within }) {
+  const thrown = buildThrow(actor, item);
+  if (!thrown) return null;
+  const message = await CarlDice.rollAttack(actor, thrown.item, {
+    castAs: thrown.castAs,
+    skipDialog,
+    within,
+  });
+  if (!message) return null;
+  const { skill } = await skillOrUntrainedCopy(actor, "Throwing", { types: ["skill"] });
+  await CarlDice.markForAdvancement(skill);
+  await consumeOne(item);
+  return message;
 }
 
 async function useScroll(actor, item, { skipDialog, within }) {

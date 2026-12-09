@@ -547,6 +547,17 @@
     color: var(--carl-text);
   }
 
+  // A Skill's, Spell's or Mob Attack's range (ruling 20, dice.mjs rangeNote).
+  .carl-card-range {
+    margin: 4px 0;
+    font-size: 11px;
+    color: var(--carl-text-muted);
+
+    i {
+      margin-right: 2px;
+    }
+  }
+
   // "Used before cooldown." - the user went ahead past the warning
   // (helpers/cooldowns.mjs), shown so the GM can see it.
   .carl-cooldown-early {

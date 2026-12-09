@@ -31,6 +31,7 @@
  * card, refusing anything that no longer fits - and writes the whole state
  * back. The card is updated in place and drawn per viewer from its flags.
  */
+import { hiddenFromUser } from "../helpers/area-template.mjs";
 import CarlDice, { extractNaturalD20 } from "../dice/dice.mjs";
 import { createCardMessage } from "./chat-card.mjs";
 import { tauntSkillFor } from "./taunt-card.mjs";
@@ -1717,7 +1718,15 @@ export function decorateReactionCard(message, html) {
     }
   }
 
+  // A creature a Mob's placed area caught that this user can't see
+  // (helpers/area-template.mjs hiddenFromUser): its section isn't shown.
+  const unseen = (section) =>
+    section.hits.length > 0 &&
+    !section.taunts.length &&
+    section.hits.every((hit) => state.attacks?.[hit.attackId]?.area) &&
+    hiddenFromUser(section.uuid);
   const sections = sectionsOf(state)
+    .filter((section) => !unseen(section))
     .map((section) =>
       statusSection({
         name: section.name,

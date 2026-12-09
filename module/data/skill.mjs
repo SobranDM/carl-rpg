@@ -27,6 +27,9 @@ export default class CarlRPGSkill extends CarlRPGRankedItemBase {
       choices: () => ["", ...Object.keys(CONFIG.CARLRPG.attackTypes)],
     });
     schema.range = new fields.StringField({ required: false, blank: true, initial: "" });
+    // The area it covers on the map, typed ("20ft Cone +10ft Splash"); blank:
+    // read from its text (helpers/area-template.mjs itemAreaSpec).
+    schema.areaOverride = new fields.StringField({ required: false, blank: true, initial: "" });
 
     // A hand-to-hand Combat Skill (p.179: Foot Soldier, Noggin Nocker,
     // Pugilism, Unarmed Combat, Wrasslin' - or a homebrew one). Unarmed

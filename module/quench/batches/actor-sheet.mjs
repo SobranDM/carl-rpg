@@ -989,7 +989,7 @@ export default function register(quench) {
       describe("Inventory tab: one place per item, Gold above the doll", function () {
         useQuenchTimeout(this);
 
-        it("lists only gear that's neither worn nor Hotlisted; the doll's slots edit their item", async function () {
+        it("lists only gear that isn't worn, Hotlisted gear included; the doll's slots edit their item", async function () {
           const actor = await createTestCharacter("one place");
           const sheet = actor.sheet;
           try {
@@ -1018,9 +1018,9 @@ export default function register(quench) {
               ),
             ].map((li) => li.dataset.itemId);
             assert.deepEqual(
-              listed,
-              [rope.id],
-              "only the rope: the helm and ring are worn, the torch is Hotlisted",
+              listed.sort(),
+              [rope.id, torch.id].sort(),
+              "the rope and the torch: the helm and ring are worn; the Hotlisted torch stays listed (2026-12-08)",
             );
 
             for (const [type, key, item] of [

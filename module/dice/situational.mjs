@@ -39,6 +39,9 @@ const TARGET_ADVANTAGE_DIFFICULTY = 5;
  *   Check uses an Action (dice.mjs checkActionRows).
  * @property {string|null} cmId  A conditional modifier's id: its several
  *   condition rows count once, whichever are ticked.
+ * @property {string} [scale]  A multiply or override modifier's "x2" / "= 5":
+ *   no number to add, so it's listed on the Calculated row and rolled by
+ *   name (dice.mjs rollD20Check), a Modifier typed by hand included.
  */
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -120,6 +123,7 @@ export function conditionalToSituational(cm) {
     dexOnly: false,
     actionOnly: false,
     cmId: cm.id,
+    scale: cm.mode === "multiply" || cm.mode === "override" ? rollText : "",
   }));
 }
 
@@ -202,6 +206,7 @@ export function calcSituational(rows, isOn, base = null) {
   let dis = 0;
   let targetNet = 0;
   const dice = [];
+  const scales = [];
   const counted = new Set();
   for (const row of rows) {
     if (!row.locked && !isOn(row)) continue;
@@ -212,6 +217,7 @@ export function calcSituational(rows, isOn, base = null) {
     }
     roll += row.roll || 0;
     if (row.dice) dice.push(row.dice);
+    if (row.scale) scales.push(row.scale);
     diff += row.diff || 0;
     if (row.adv > 0) adv += 1;
     else if (row.adv < 0) dis += 1;
@@ -221,6 +227,8 @@ export function calcSituational(rows, isOn, base = null) {
   return {
     roll,
     dice,
+    // Ticked multiply/override modifiers ("x2"): shown, not in `modifier`.
+    scales,
     modifier: modifierText(roll, dice),
     diff,
     difficulty: base === null || base === undefined ? null : base + diff,

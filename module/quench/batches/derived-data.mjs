@@ -109,11 +109,8 @@ export default function register(quench) {
               },
             ]);
             await settle();
-            assert.equal(
-              mob.system.mana.max,
-              15,
-              "Mob: Mana Max should track the live INT bonus too (mob.mjs matches character.mjs)",
-            );
+            // A Mob has no Mana at all (ruled 2026-12-08: the book gives it none).
+            assert.notProperty(mob.system, "mana", "Mob: no Mana, whatever its INT");
           } finally {
             await deleteTestActor(actor);
             await deleteTestActor(mob);

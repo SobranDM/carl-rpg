@@ -30,6 +30,7 @@
  * Next Phase then goes to the Crawler Action Phase, offering to roll
  * anything still unrolled first.
  */
+import { hiddenFromUser } from "./area-template.mjs";
 import { RollParts } from "../dice/roll-parts.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
 import { applyDamageWithResult } from "../chat/damage-card.mjs";
@@ -167,6 +168,8 @@ export function buildDamageState(combat, state, { shields = {} } = {}) {
       effect: attack.effect ?? "",
       range: attack.range ?? "",
       targetEffects: attack.targetEffects ?? [],
+      // Its drawing on the map, to erase once it's resolved (docs/area-templates.md Phase 5).
+      area: attack.area ?? null,
     };
   }
   let order = 0;
@@ -599,6 +602,8 @@ export function decorateDamageCard(message, html) {
 
   const sections = new Map();
   for (const row of Object.values(data.rows ?? {}).sort((a, b) => a.order - b.order)) {
+    // A creature a Mob's placed area caught that this user can't see.
+    if (data.attacks[row.attackId]?.area && hiddenFromUser(row.tableUuid)) continue;
     if (!sections.has(row.tableUuid))
       sections.set(row.tableUuid, { name: row.tableName, rows: [] });
     sections.get(row.tableUuid).rows.push(row);

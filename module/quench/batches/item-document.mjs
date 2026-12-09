@@ -98,7 +98,7 @@ export default function register(quench) {
         // test in dice-integration.mjs. Left as a manual-QA gap.
 
         it("routes a heal-keyword Spell to rollHeal even when isPassive is true", async function () {
-          const actor = await createTestCharacter();
+          const actor = await createTestCharacter("caster", { system: { mana: { value: 20 } } });
           try {
             const spell = await createTestItem(actor, "spell", "Heal Self", {
               system: {
@@ -116,7 +116,7 @@ export default function register(quench) {
         });
 
         it("routes a toggled Spell to rollToggleSpell (activates/deactivates instead of rolling a Check)", async function () {
-          const actor = await createTestCharacter();
+          const actor = await createTestCharacter("caster", { system: { mana: { value: 20 } } });
           try {
             const spell = await createTestItem(actor, "spell", "Toggle Spell", {
               system: { isToggled: true, active: false, rank: 5 },

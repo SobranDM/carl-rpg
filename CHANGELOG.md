@@ -2,17 +2,24 @@
 
 ## 0.8.9
 
-- **Situational Modifiers in the Roll Dialog:** Every roll's dialog lists everything that changes it in one table, and what "Roll with" says is what gets rolled (#49).
+- **Area Attacks on the Map:** Skills, Spells, thrown explosives, and Mob Attacks with an area gain a template which is placed on the map for targeting.
+  - Attacks that use Figure 3 (pg 200), like Fireball, scatter on a miss.
+  - A Mob's area is read from its Range or set by hand in the Attack's Area field.
+  - The template is removed at the end of the round, when combat ends, or once the damage is applied outside a fight.
+- **Ranges Shown:** Skill and Spell range is now displayed in its tooltip, its details on the sheet, and its chat card.
+- **Hotlisted Gear in the Inventory:** After some feedback from my players, Gear in the Hotlist is also displayed in the Inventory with its star filled to reduce confusion.
+- **Spells Need Enough Mana:** A Crawler or Pet with too little Mana can no longer cast a Spell. Mobs no longer have Mana, as they do not use it (#51).
+- **Situational Modifiers in the Roll Dialog:** Roll Dialog completely redesigned. It now lists all modifiers in one table and shows the calculated values at the bottom (#49).
   - Untrained Disadvantage now shows as a row, so Advantage from other sources can cancel it the way the rules describe.
   - Anything changed by hand is flagged in the dialog and on the chat card.
   - The Difficulty can now be changed on any roll, combat included, and every dialog has a Modifier field.
-- **Identical Items Stack:** An item exactly like one a crawler already has adds to that item's quantity instead of making a second entry (#44).
+- **Identical Items Stack:** Gaining an item identical to a pre-existing item adds to that item's quantity instead of making a second entry (#44).
   - This covers opened loot boxes, Treasure Chests, and anything dropped on a sheet.
 - **Inventory Order:** Drag items and folders to put the Inventory in any order. Sorting by name now places folders among the items (#45).
 - **Dodge:** Evading marks Dodge for advancement until it reaches Rank 5 (#46).
 - **Pending Achievements:** The Achievements window can show only the achievements whose loot box a crawler has not opened yet (#48).
 - **Export and Import Achievements:** Move your achievements to another world (#39).
-- **Light Theme:** The system's windows no longer turn their buttons black when Foundry's Applications theme is set to Light (#43).
+- **Light Theme Fix:** The system's windows no longer turn their buttons black when Foundry's Applications theme is set to Light (#43). Note that the system does not support a light theme; this just prevents the light theme from breaking things.
 
 ## 0.8.8
 

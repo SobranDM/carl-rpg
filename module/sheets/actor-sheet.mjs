@@ -88,6 +88,7 @@ import { currentFloor } from "../helpers/floor.mjs";
 import {
   enrichDescription,
   itemDescriptions,
+  rangeTooltipHtml,
   itemTooltips,
   namedItemTooltips,
 } from "../helpers/rich-text.mjs";
@@ -111,10 +112,10 @@ import { findStack, stackOrCreate } from "../helpers/stacking.mjs";
 import { effectiveManaCost } from "../helpers/mana-cost.mjs";
 import { formatList } from "../helpers/lists.mjs";
 
-/** Skill list order on the sheet (skill.mjs `category`); anything else sorts last. */
 /** Drag data type of an Inventory folder dragged by its header (#45). */
 const FOLDER_DRAG = "CarlInventoryFolder";
 
+/** Skill list order on the sheet (skill.mjs `category`); anything else sorts last. */
 const SKILL_CATEGORY_ORDER = ["attack", "utility", "passive"];
 
 /** Position of a Skill's category in SKILL_CATEGORY_ORDER (unknown last). */
@@ -668,8 +669,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         .map((i) => [i.id, inherentTooltipHtml(i) + cooldownTooltipHtml(i)])
         .filter(([, html]) => html),
     );
-    context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes);
-    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes);
+    // Above a Skill's or Spell's description: its range (ruling 20).
+    const rangeLeads = Object.fromEntries(
+      actor.items.map((i) => [i.id, rangeTooltipHtml(i)]).filter(([, html]) => html),
+    );
+    context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
+    context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
     // Each Spell's cost to this caster (helpers/mana-cost.mjs), by item id.
     context.manaCosts = Object.fromEntries(
       actor.items.filter((i) => i.type === "spell").map((i) => [i.id, effectiveManaCost(i, actor)]),
@@ -1088,14 +1093,14 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         spell.showHotlistPin = spell.inHotlist || canHotlist(this.actor, spell);
       }
     }
-    // On a Character an item is in one place at a time: the Inventory list,
-    // the Equipment Doll or the Hotlist (ruled 2026-11-18). Gear on the doll
-    // or in the Hotlist isn't listed; the doll's slots have their own edit
-    // control, and the Hotlist's (x) puts an item back in the list.
+    // On a Character, gear on the Equipment Doll isn't listed; the doll's
+    // slots have their own edit control. Hotlisted gear stays listed, its
+    // star filled (ruled 2026-12-08 for 0.8.9, reversing 2026-11-18: players
+    // found it less confusing to still see it in the Inventory).
     // (Equipped with no slot - old data - stays listed, so it's reachable.)
     const listed =
       this.actor.type === "character"
-        ? gear.filter((item) => !isItemWorn(this.actor, item.id) && !item.inHotlist)
+        ? gear.filter((item) => !isItemWorn(this.actor, item.id))
         : gear;
     raceAndClass.sort(
       (a, b) => (a.type === b.type ? 0 : a.type === "race" ? -1 : 1) || byName(a, b),
@@ -1142,7 +1147,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         : entry,
     );
     // The list's "nothing carried" line: no gear at all - not just none
-    // loose (a Character's worn and Hotlisted gear isn't listed).
+    // loose (a Character's worn gear isn't listed).
     context.inventoryEmpty = !this.actor.items.some((i) => i.type === "item");
 
     // Many-to-one Skill<->Damage Effect nesting for the merged Abilities
@@ -1702,6 +1707,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return onDeleteArrayItem(event, target, this.actor);
   }
 
+  /** Show Loot Boxes / Hide Loot Boxes (the Inventory). */
+  static #onToggleBoxes() {
+    this.#showBoxes = !this.#showBoxes;
+    this.render();
+  }
+
   /**
    * Toggle a drawer's open/closed state. `data-scope="actor"` (whole-section
    * drawers) targets the actor's own `system.uiState.*`; `data-scope="item"`
@@ -1709,12 +1720,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * `system.damageEffectsExpanded`, resolved from the closest `[data-item-id]`.
    * @private
    */
-  /** Show Loot Boxes / Hide Loot Boxes (the Inventory). */
-  static #onToggleBoxes() {
-    this.#showBoxes = !this.#showBoxes;
-    this.render();
-  }
-
   static #onToggleDrawer(event, target) {
     const scope = target.dataset.scope;
     const doc = scope === "item" ? itemFor(this.actor, target) : this.actor;
@@ -1750,10 +1755,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return this.actor.update({ "system.shield.value": Math.max(0, next) });
   }
 
-  /**
-   * Open the Spend Stat Points dialog (see module/apps/spend-stat-points-dialog.mjs).
-   * @private
-   */
   /**
    * Command Pet (p.232) - the owner's Animal Handling Check
    * (module/helpers/pet-command.mjs).
@@ -1968,6 +1969,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     return this.actor.update(update);
   }
 
+  /**
+   * Open the Spend Stat Points dialog (see module/apps/spend-stat-points-dialog.mjs).
+   * @private
+   */
   static #onSpendStatPoints(event, target) {
     event.preventDefault();
     if (isPet(this.actor) && this.actor.system.isMount) return;
@@ -2062,10 +2067,9 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
           if (folderId) await fileItem(item, folderId);
           return item;
         }
-        // Hotlisted gear isn't listed, and stays where it is.
         if (item.type !== "item") return null;
-        if (this.actor.type === "character" && isInHotlist(this.actor, item.id)) return null;
-        // Placed where it was dropped, in that folder or loose (#45).
+        // Placed where it was dropped, in that folder or loose (#45). A
+        // Hotlisted item stays in the Hotlist too.
         return (await this.#moveInInventory({ kind: "item", id: item.id }, event)) ? item : null;
       }
       await assignItemToSlot(this.actor, slot, item);

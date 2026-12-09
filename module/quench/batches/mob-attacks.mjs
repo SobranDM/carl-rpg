@@ -426,9 +426,9 @@ export default function register(quench) {
           );
           const combat = sheet.element.querySelector('section.tab[data-tab="abilities"]');
           assert.exists(combat.querySelector('[data-section-id="spells"]'), "a Spells section");
-          assert.exists(
+          assert.notExists(
             combat.querySelector('input[name="system.mana.value"]'),
-            "its Mana is edited there",
+            "no Mana: a Mob has none (ruled 2026-12-08)",
           );
           assert.notExists(
             sheet.element.querySelector('section.tab[data-tab="skills"]'),

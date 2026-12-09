@@ -488,6 +488,10 @@ function rollContext(args, model, { skillPicker, selected }) {
     ),
     damageEffectChoices: args.damageEffectChoices,
     manaCostChoices: args.manaCostChoices,
+    // A choice marked `selected` is drawn picked, in place of None or the
+    // base cost (CarlDice.chooseAttack keeps its first dialog's picks).
+    damageEffectPicked: args.damageEffectChoices.some((de) => de.selected),
+    manaCostPicked: args.manaCostChoices.some((mc) => mc.selected),
     // Why an Attack has no size row (helpers/size-advantage.mjs), or "".
     sizeNote: args.sizeNote,
     showRollMode: args.showRollMode,
@@ -586,13 +590,18 @@ function calcView(calc, args) {
       disadvantage: "CARLRPG.Dialog.Disadvantage",
     }[calc.mode],
   );
-  const rollText = calc.dice.length
+  const added = calc.dice.length
     ? calc.modifier.startsWith("-")
       ? calc.modifier
       : `+${calc.modifier}`
     : signedText(calc.roll);
+  // A ticked "x2" or "= 5" has no number to add: it's listed after the sum.
+  const scales = calc.scales ?? [];
+  const rollText = scales.length
+    ? [calc.roll || calc.dice.length ? added : "", ...scales].filter(Boolean).join(" ")
+    : added;
   const parts = [];
-  if (args.showRollMode && (calc.roll || calc.dice.length))
+  if (args.showRollMode && (calc.roll || calc.dice.length || scales.length))
     parts.push(i18n.format("CARLRPG.Dialog.ToRoll", { value: rollText }));
   if (calc.diff)
     parts.push(i18n.format("CARLRPG.Dialog.DifficultyChange", { value: signedText(calc.diff) }));

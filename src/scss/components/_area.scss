@@ -1,0 +1,59 @@
+// The Area Attack pick dialog (templates/dialog/area-pick.hbs): everyone in
+// the placed area, the pickable foes with a radio.
+@mixin styles {
+  .carl-area-pick-body {
+    max-height: 60vh;
+    overflow-y: auto;
+
+    .carl-area-pick-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      th,
+      td {
+        padding: 2px 6px;
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      td:first-child {
+        width: 24px;
+      }
+
+      // Seen on the striped rows too.
+      input[type="radio"] {
+        accent-color: var(--carl-accent);
+        outline: 1px solid rgba(255, 255, 255, 0.35);
+        outline-offset: -1px;
+        border-radius: 50%;
+      }
+    }
+
+    .carl-area-pick-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      img {
+        border: none;
+        flex: 0 0 auto;
+      }
+    }
+
+    // Caught, but not a foe the roll can be made against.
+    .carl-area-pick-caught {
+      opacity: 0.6;
+    }
+  }
+
+  // A scattered miss on the Attack card (helpers/area-scatter.mjs).
+  .carl-area-scatter {
+    margin: 4px 0;
+    font-style: italic;
+    color: var(--carl-accent);
+
+    i {
+      margin-right: 4px;
+    }
+  }
+}
