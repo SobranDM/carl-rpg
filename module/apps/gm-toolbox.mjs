@@ -39,7 +39,12 @@ import {
   grindTargetOptions,
 } from "../helpers/grinding.mjs";
 import { runGrind } from "../helpers/grind-session.mjs";
-import { awardCrawlerKill, gainLevels, SAVAGE_BOX_TIERS } from "../helpers/crawler-kills.mjs";
+import {
+  addBossStar,
+  awardCrawlerKill,
+  gainLevels,
+  SAVAGE_BOX_TIERS,
+} from "../helpers/crawler-kills.mjs";
 import { queueForActor } from "../helpers/actor-queue.mjs";
 import { dropExpiredConditions } from "../helpers/expiry.mjs";
 import {
@@ -436,7 +441,8 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
    * Boss Killed (p.170): "When a party kills a Boss, each member gains Levels
    * based on the tier of the Boss" - Neighborhood 1 up to Floor Boss 6. And
    * a Boss Box of the Boss's tier each (p.22: Neighborhood Bronze up to
-   * Floor Boss Celestial), unless the GM unticks it.
+   * Floor Boss Celestial), unless the GM unticks it. Each crawler picked
+   * gets a Boss star by their name (p.17, Table 1; 0.8.10).
    */
   static async #onBossKilled(event, target) {
     if (!game.user.isGM) return;
@@ -479,6 +485,8 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
           level,
         }),
       );
+      if (await addBossStar(actor))
+        lines.push(game.i18n.format("CARLRPG.Toolbox.BossStar", { name: esc(actor.name) }));
       const box = choice.bossBox
         ? await giveBox(actor, { tierKey: tier.box, source: { kind: "boss" } })
         : null;
@@ -498,7 +506,8 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
   /**
    * Crawler Killed (p.170): the killer gains 1d6 Levels, plus the Level
    * difference if they were lower than the victim (at most 15), minus it if
-   * equal or higher (at least 1) - helpers/crawler-kills.mjs. And, if the GM
+   * equal or higher (at least 1) - helpers/crawler-kills.mjs - and a skull,
+   * golden if the victim was on the leaderboard (p.17). And, if the GM
    * ticks it, a Savage Box (p.88): Silver, or Gold if the victim was in the
    * top ten - the GM's call. Any Character can be either side; a victim
    * with no actor in the world is entered by Level (ruled 2026-11-27).
@@ -553,6 +562,10 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
           <input type="number" name="victimLevel" value="1" min="1" max="250" step="1" />
         </div>
         <p class="carl-dialog-hint" data-same-crawler hidden>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.SameCrawler"))}</p>
+        <div class="form-group" data-tooltip="${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.LeaderboardHint"))}">
+          <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.Leaderboard"))}</label>
+          <input type="checkbox" name="leaderboard" />
+        </div>
         <div class="form-group">
           <label>${esc(i18n.localize("CARLRPG.Toolbox.CrawlerKill.GiveSavageBox"))}</label>
           <input type="checkbox" name="savageBox" />
@@ -584,6 +597,12 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
         const box = root.querySelector('input[name="savageBox"]');
         const tier = root.querySelector('select[name="savageTier"]');
         box.addEventListener("change", () => (tier.disabled = !box.checked));
+        // A leaderboard victim's Savage Box is Gold (p.88): the tier follows,
+        // and can still be changed.
+        const leaderboard = root.querySelector('input[name="leaderboard"]');
+        leaderboard.addEventListener("change", () => {
+          tier.value = leaderboard.checked ? "gold" : "silver";
+        });
         check();
       },
     });
@@ -603,6 +622,7 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
     }
     await awardCrawlerKill(killer, victim, {
       savageBox: choice.savageBox ? (choice.savageTier ?? "silver") : null,
+      leaderboard: !!choice.leaderboard,
     });
   }
 

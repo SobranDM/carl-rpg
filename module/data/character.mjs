@@ -69,6 +69,16 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
     schema.details = new fields.SchemaField({
       pronouns: text(),
       crawlerNumber: text(),
+      // The kills shown by a crawler's name (p.17, Table 1), on the Details
+      // tab and in their AI Text (helpers/crawler-ai-text.mjs): a skull per
+      // crawler killed, a golden skull per leaderboard crawler, a star per
+      // Boss. The GM Toolbox's Crawler Kill adds a skull, Boss Kill a star
+      // (0.8.10).
+      kills: new fields.SchemaField({
+        skulls: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+        goldSkulls: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+        bosses: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+      }),
       // Left out of the Achievements window, even with offline crawlers
       // shown: a character who isn't really a crawler, like a game guide
       // (issue #18; set by the GM on the Details tab).

@@ -225,6 +225,37 @@
       }
     }
 
+    // Kills (p.17): skulls, golden skulls and Boss stars, each an icon and
+    // its count, on one row across both columns.
+    .carl-kills-box {
+      .carl-kills-row {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        gap: $padding-md;
+      }
+
+      .carl-kill-count {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .carl-kill-icon {
+        font-size: 1.15em;
+
+        &.is-gold,
+        &.fa-star {
+          color: var(--carl-gold);
+        }
+      }
+
+      input {
+        flex: 0 0 auto;
+        text-align: center;
+      }
+    }
+
     // Pronouns, Crawler# and Potions used.
     .carl-crawler-box {
       gap: 2px;

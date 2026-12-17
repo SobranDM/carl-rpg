@@ -594,7 +594,16 @@
       "Badge": "AI",
       "Setting": {
         "Name": "Show AI Text on Hover",
-        "Hint": "When anyone hovers over a Mob's token or an AI Tooltip map pin, show its AI Text beside it. AI Tooltip pins show to everyone only while this is on."
+        "Hint": "When anyone hovers over a Mob's or a crawler's token, or an AI Tooltip map pin, show its AI Text beside it. A crawler's is what the HUD shows: their crawler number, name, kills, Level, Race and Class. AI Tooltip pins show to everyone only while this is on."
+      },
+      "Crawler": {
+        "Name": "“{name}.”",
+        "Numbered": "Crawler #{number}. {name}",
+        "Level": "Level {level}.",
+        "Race": "Race: {race}.",
+        "Class": "Class: {class}.",
+        "Human": "Human",
+        "NoClass": "Not yet assigned"
       }
     },
     "AiTooltip": {
@@ -861,7 +870,7 @@
       "LootXValues": "X Values: {values}",
       "CrawlerKill": {
         "Button": "Crawler Kill",
-        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170), and maybe a Savage Box (p.88).",
+        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170) and a skull (p.17), and maybe a Savage Box (p.88).",
         "Title": "Crawler Killed",
         "Subtitle": "{killer} killed {victim}",
         "Rule": "The killer rolls 1d6 for Levels. If they're a lower Level than the victim, add the difference (15 Levels at most). If they're the same Level or higher, subtract it (1 Level at least). (p.170)",
@@ -884,8 +893,13 @@
         "VictimName": "Victim's Name",
         "VictimNamePlaceholder": "Optional",
         "VictimLevel": "Victim's Level",
-        "UnnamedVictim": "a Level {level} crawler"
-      }
+        "UnnamedVictim": "a Level {level} crawler",
+        "Leaderboard": "The victim was on the leaderboard (top ten)",
+        "LeaderboardHint": "The killer gets a golden skull instead of a white one (p.17), and a Savage Box from this kill would be Gold (p.88).",
+        "Skull": "{name} gets a skull by their name.",
+        "GoldSkull": "{name} gets a golden skull by their name."
+      },
+      "BossStar": "{name} gets a Boss star by their name."
     },
     "Actor": {
       "HealthBar": "Health Bar",
@@ -991,7 +1005,16 @@
       "DamageType": "Damage type",
       "ResistanceState": "State",
       "ResistanceSource": "From",
-      "ResistanceBase": "Set on this character"
+      "ResistanceBase": "Set on this character",
+      "Kills": {
+        "Title": "Kills",
+        "skulls": "Skulls",
+        "skullsHint": "Skulls: one for each crawler this crawler has killed (p.17). Shown by their name in their AI Text, a large skull for every ten.",
+        "goldSkulls": "Golden Skulls",
+        "goldSkullsHint": "Golden Skulls: one for each leaderboard (top ten) crawler this crawler has killed (p.17).",
+        "bosses": "Boss Stars",
+        "bossesHint": "Boss Stars: one for each Boss this crawler has killed (p.17)."
+      }
     },
     "GearSlot": {
       "Head": "Head",

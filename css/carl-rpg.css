@@ -3431,6 +3431,27 @@
 .carl-rpg .carl-details-grid .carl-details-box.wide prose-mirror {
   min-height: 140px;
 }
+.carl-rpg .carl-details-grid .carl-kills-box .carl-kills-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 10px;
+}
+.carl-rpg .carl-details-grid .carl-kills-box .carl-kill-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.carl-rpg .carl-details-grid .carl-kills-box .carl-kill-icon {
+  font-size: 1.15em;
+}
+.carl-rpg .carl-details-grid .carl-kills-box .carl-kill-icon.is-gold, .carl-rpg .carl-details-grid .carl-kills-box .carl-kill-icon.fa-star {
+  color: var(--carl-gold);
+}
+.carl-rpg .carl-details-grid .carl-kills-box input {
+  flex: 0 0 auto;
+  text-align: center;
+}
 .carl-rpg .carl-details-grid .carl-crawler-box {
   gap: 2px;
 }
@@ -5820,8 +5841,9 @@
   margin-right: 4px;
 }
 
-/* A Mob's AI Text beside its hovered token (module/apps/ai-text-tooltip.mjs):
-   Foundry's tooltip, "AI" in its upper left. */
+/* A Mob's or crawler's AI Text beside its hovered token
+   (module/apps/ai-text-tooltip.mjs): Foundry's tooltip, "AI" in its upper
+   left. */
 #carl-ai-text-anchor {
   position: fixed;
   pointer-events: none;
@@ -5829,6 +5851,28 @@
 }
 
 #tooltip.carl-ai-tooltip {
+  --carl-accent: #c9273f;
+  --carl-accent-dim: color-mix(in srgb, var(--carl-accent) 45%, var(--color-text-primary));
+  --carl-hazard: #e8542c;
+  --carl-danger: #7a1220;
+  --carl-gold: #ffd700;
+  --carl-panel-bg: color-mix(in srgb, var(--carl-accent) 6%, var(--color-text-primary) 4%);
+  --carl-groove: 2px groove
+    color-mix(in srgb, var(--carl-accent) 30%, var(--color-border-dark-secondary) 70%);
+  --carl-accent-2: #9b59e0;
+  --carl-border-soft-2: rgba(181, 123, 240, 0.55);
+  --carl-panel-bg-2: color-mix(in srgb, var(--carl-accent-2) 6%, var(--color-text-primary) 4%);
+  --carl-accent-3: #2f7fe0;
+  --carl-border-soft-3: rgba(91, 157, 255, 0.55);
+  --carl-panel-bg-3: color-mix(in srgb, var(--carl-accent-3) 6%, var(--color-text-primary) 4%);
+  --carl-bg: linear-gradient(180deg, #160f10, #241315);
+  --carl-bg-solid: #1a1213;
+  --carl-header-bg: #3d0f14;
+  --carl-header-text: #f5e8e6;
+  --carl-border-soft: rgba(255, 74, 94, 0.55);
+  --carl-text: #e8e0df;
+  --carl-text-muted: rgba(232, 224, 223, 0.65);
+  --carl-input-bg: rgba(255, 255, 255, 0.05);
   max-width: 360px;
   max-height: calc(100vh - 20px);
   overflow: hidden;
@@ -5853,6 +5897,26 @@
 }
 #tooltip.carl-ai-tooltip p:last-child {
   margin-bottom: 0;
+}
+#tooltip.carl-ai-tooltip .carl-ai-kills {
+  margin-left: 0.2em;
+  white-space: nowrap;
+}
+#tooltip.carl-ai-tooltip .carl-ai-skull,
+#tooltip.carl-ai-tooltip .carl-ai-star {
+  margin-right: 0.15em;
+  font-size: 0.8em;
+}
+#tooltip.carl-ai-tooltip .carl-ai-skull.is-large {
+  font-size: 1.1em;
+}
+#tooltip.carl-ai-tooltip .carl-ai-skull.is-gold,
+#tooltip.carl-ai-tooltip .carl-ai-star {
+  color: var(--carl-gold);
+}
+#tooltip.carl-ai-tooltip .carl-ai-kill-count {
+  margin-right: 0.35em;
+  font-size: 0.85em;
 }
 
 /* An item's description as its Foundry tooltip (the itemTooltip helper).

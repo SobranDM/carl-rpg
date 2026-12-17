@@ -22,6 +22,8 @@
   - A vehicle's DR protects its occupants from every hit, and their tokens ride along when the vehicle moves.
   - Mobs can drive, ram, and fire built-in weapons. Ramming is the driver's Attack Action.
   - Built-in weapons are now Mob Attack items with Areas, Debuffs, and cooldowns, and the Vehicle tab matches the other sheets.
+- **Kills and Crawler AI Text:** A new Kills section at the top of a crawler's Details tab tracks their skulls, golden skulls, and Boss stars. The GM Toolbox's Crawler Kill and Boss Kill add them.
+  - Hovering a crawler's token now shows their AI Text the way the HUD does in the books: crawler number, name, kills, Level, Race, and Class.
 
 ## 0.8.9
 

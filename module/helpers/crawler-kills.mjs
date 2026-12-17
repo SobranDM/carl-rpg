@@ -4,6 +4,9 @@
  * killer adds the difference (at most 15 Levels from one kill); an equal or
  * higher one subtracts it (at least 1 Level).
  *
+ * The killer gets a skull by their name (p.17, Table 1): a golden one if
+ * the victim was on the leaderboard (0.8.10, character.mjs details.kills).
+ *
  * And the Savage Box (Rewards for Killing Crawlers, p.88): Silver, or Gold
  * if the victim was in the top ten. The book gives it for the first kill
  * (and for maiming), so whether one is given is the GM's call - the GM
@@ -82,19 +85,25 @@ export function savageBoxName(tierKey) {
 }
 
 /**
- * Award a crawler kill (GM): roll the 1d6, give the killer the Levels, a
- * Savage Box if asked, and post the card with the roll on it.
+ * Award a crawler kill (GM): roll the 1d6, give the killer the Levels and a
+ * skull (golden for a leaderboard victim), a Savage Box if asked, and post
+ * the card with the roll on it.
  * @param {Actor} killer  A Character.
  * @param {Actor|{name?: string, level: number}} victim  Another Character, or
  *   one with no actor in the world: a name (optional) and the Level they were.
  * @param {object} [options]
  * @param {string|null} [options.savageBox]  "silver" or "gold" to give one; null for none.
+ * @param {boolean} [options.leaderboard]  The victim was on the leaderboard (top ten).
  * @param {Roll} [options.roll]  An evaluated 1d6 to use instead of rolling (tests).
  * @returns {Promise<{roll: Roll, levels: number, gained: number, level: number, box: Item|null}|null>}
  *   levels: what the formula gave; gained: what the Level actually went up
  *   by (less only at Level 250). null if it couldn't be awarded.
  */
-export async function awardCrawlerKill(killer, victim, { savageBox = null, roll = null } = {}) {
+export async function awardCrawlerKill(
+  killer,
+  victim,
+  { savageBox = null, leaderboard = false, roll = null } = {},
+) {
   if (!game.user.isGM) return null;
   if (killer?.type !== "character") return null;
   // A victim with no actor (ruled 2026-11-27): just the Level they were.
@@ -116,6 +125,11 @@ export async function awardCrawlerKill(killer, victim, { savageBox = null, roll 
   const result = crawlerKillLevels(roll.total, killerLevel, victimLevel);
   const level = await gainLevels(killer, result.levels);
   const gained = level - killerLevel;
+  const skullKey = leaderboard ? "goldSkulls" : "skulls";
+  const skullPath = `system.details.kills.${skullKey}`;
+  await killer.update({
+    [skullPath]: (Number(foundry.utils.getProperty(killer, skullPath)) || 0) + 1,
+  });
 
   const box = SAVAGE_BOX_TIERS.includes(savageBox)
     ? await giveBox(killer, {
@@ -146,6 +160,10 @@ export async function awardCrawlerKill(killer, victim, { savageBox = null, roll 
   if (result.floored) lines.push(i18n.localize("CARLRPG.Toolbox.CrawlerKill.Floored"));
   lines.push(
     i18n.format("CARLRPG.Toolbox.LevelsGained", { name: killerName, levels: gained, level }),
+    i18n.format(
+      leaderboard ? "CARLRPG.Toolbox.CrawlerKill.GoldSkull" : "CARLRPG.Toolbox.CrawlerKill.Skull",
+      { name: killerName },
+    ),
   );
   if (box)
     lines.push(i18n.format("CARLRPG.Box.Received", { name: killerName, box: esc(box.name) }));
@@ -161,4 +179,18 @@ export async function awardCrawlerKill(killer, victim, { savageBox = null, roll 
     rolls: [roll],
   });
   return { roll, levels: result.levels, gained, level, box };
+}
+
+/**
+ * A Boss star by a crawler's name (p.17, Table 1: "Star over Crawler's Head:
+ * Killed a Boss"), from the GM Toolbox's Boss Kill: each crawler the GM picks
+ * gets one (0.8.10). Only Characters have kill counts.
+ * @param {Actor} actor
+ * @returns {Promise<boolean>}  Whether one was added.
+ */
+export async function addBossStar(actor) {
+  if (actor?.type !== "character") return false;
+  const path = "system.details.kills.bosses";
+  await actor.update({ [path]: (Number(foundry.utils.getProperty(actor, path)) || 0) + 1 });
+  return true;
 }
