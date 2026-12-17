@@ -196,6 +196,30 @@ CARLRPG.accessoryIcon = gearIcon("accessory");
 /** Empty tattoo slot art. */
 CARLRPG.tattooIcon = gearIcon("tattoo");
 
+/**
+ * Where a tattoo can go (helpers/tattoo-placement.mjs): "each part of the
+ * body can have a maximum of one magical tattoo" (p.228). The dialog adds
+ * Custom last, for a body these don't fit.
+ */
+CARLRPG.tattooPlacements = Object.fromEntries(
+  [
+    "head",
+    "face",
+    "neck",
+    "chest",
+    "back",
+    "stomach",
+    "leftArm",
+    "rightArm",
+    "leftHand",
+    "rightHand",
+    "leftLeg",
+    "rightLeg",
+    "leftFoot",
+    "rightFoot",
+  ].map((key) => [key, `CARLRPG.Tattoo.Parts.${key}`]),
+);
+
 function gearIcon(name) {
   return `systems/carl-rpg/assets/gear-slots/${name}.svg`;
 }

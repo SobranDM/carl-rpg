@@ -54,6 +54,8 @@ export function normalizeName(name) {
  * @property {string} [category]  A Skill's category ("attack", "utility"...).
  * @property {boolean} [handToHand]  A Hand-to-Hand Attack Skill (needs no weapon).
  * @property {boolean} [noWeapon]  An Attack Skill with the Needs no weapon box.
+ * @property {boolean} [passive]  Marked Passive (system.isPassive): no Check.
+ * @property {string} [limitations]  A Skill's printed Limitation (system.limitations).
  * @property {*} [ref]       Whatever the caller needs to fetch it.
  */
 

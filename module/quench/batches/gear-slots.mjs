@@ -16,6 +16,11 @@ import {
   tattooSlots,
 } from "../../helpers/gear.mjs";
 import { assignItemToSlot, clearSlot, tattooBonusCounts } from "../../helpers/equip-slots.mjs";
+import {
+  placementLabel,
+  placementTooltipHtml,
+  tattooPlacement,
+} from "../../helpers/tattoo-placement.mjs";
 import { placeInHotlist, swapForAttack } from "../../helpers/hotlist.mjs";
 import { attackReadiness } from "../../helpers/weapons.mjs";
 import {
@@ -34,6 +39,8 @@ import {
   deleteTestActor,
   dropOnSheet,
   makeDragEvent,
+  openDialog,
+  pressDialog,
   settle,
   useQuenchTimeout,
   waitFor,
@@ -490,6 +497,29 @@ export default function register(quench) {
             assert.deepEqual(actor.system.tattoos, [tattoo.id]);
             assert.isTrue(tattoo.system.equipped);
             assert.deepEqual(tattooBonusCounts([tattoo]), { stat: 1, skill: 1 });
+            // The sheet: the heading, the counts as badges - gold at 2 (p.228).
+            await tattoo.update({
+              "system.changes": [
+                ...tattoo.system.changes,
+                { targetType: "skillRank", target: "Climbing", mode: "add", value: "1" },
+              ],
+            });
+            // Its Climbing is granted as gear's (gear-skills): let that land.
+            await waitFor(() => actor.items.some((i) => i.name === "Climbing"), {
+              message: "no Climbing from the tattoo",
+            });
+            const badges = actor.sheet._buildEquipSlots(actor.system).tattooBadges;
+            assert.deepEqual(
+              badges.map((b) => [b.kind, b.full]),
+              [
+                ["stat", false],
+                ["skill", true],
+              ],
+            );
+            assert.equal(
+              badges[1].label,
+              game.i18n.format("CARLRPG.Actor.TattooSkillBadge", { count: 2, max: 2 }),
+            );
             await assignItemToSlot(actor, { slotType: "accessory", slotKey: "0" }, ring);
             assert.deepEqual(
               actor.system.tattoos,
@@ -500,6 +530,122 @@ export default function register(quench) {
             assert.deepEqual(actor.system.tattoos, []);
             assert.isFalse(tattoo.system.equipped);
           } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a tattoo put on asks where on the body: the Doll, the Equipped box, Custom, and Cancel (the user, 2026-12-17)", async function () {
+          const actor = await createTestCharacter("tattoo placement");
+          const sheet = actor.sheet;
+          // Answer the body-part dialog: a part, Custom and a label, or Cancel.
+          const answer = async (part, custom = "") => {
+            const dialog = await openDialog("carl-tattoo-placement-dialog");
+            const root = dialog.element;
+            const confirm = root.querySelector('button[data-action="place"]');
+            assert.isTrue(confirm.disabled, "nothing chosen yet: can't confirm");
+            if (part === null) return pressDialog(dialog, "cancel");
+            const select = root.querySelector('select[name="part"]');
+            select.value = part;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            if (part === "custom") {
+              assert.isTrue(confirm.disabled, "Custom with no label: can't confirm");
+              const text = root.querySelector('input[name="customPart"]');
+              text.value = custom;
+              text.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+            assert.isFalse(confirm.disabled);
+            pressDialog(dialog, "place");
+          };
+          try {
+            const gnome = await gearOn(actor, "Tattoo of the Smug Gnome", ["tattoo"]);
+            const tail = await gearOn(actor, "Tail Tattoo", ["tattoo"]);
+            await sheet.render({ force: true });
+            await sheet.changeTab("items", "primary");
+            await waitFor(() => sheet.element.querySelector(".carl-tattoo-slots"), {
+              message: "no Tattoos",
+            });
+            const tattooSlot = () =>
+              sheet.element.querySelector(
+                '.carl-tattoo-slots [data-slot-type="tattoo"]:not([data-item-id])',
+              );
+
+            // Cancelled: left off.
+            const cancelled = dropOnSheet(sheet, tattooSlot(), gnome.toDragData());
+            await answer(null);
+            await cancelled;
+            assert.notInclude(actor.system.tattoos, gnome.id, "cancelled: not worn");
+            assert.equal(tattooPlacement(actor, gnome.id), "");
+
+            // The Doll: a body part.
+            const dropped = dropOnSheet(sheet, tattooSlot(), gnome.toDragData());
+            await answer("leftArm");
+            await dropped;
+            await waitFor(() => actor.system.tattoos.includes(gnome.id), {
+              message: "never worn",
+            });
+            assert.equal(tattooPlacement(actor, gnome.id), "leftArm");
+            assert.include(
+              placementTooltipHtml(actor, actor.items.get(gnome.id)),
+              game.i18n.format("CARLRPG.Tattoo.Placement.Tooltip", {
+                part: game.i18n.localize("CARLRPG.Tattoo.Parts.leftArm"),
+              }),
+            );
+
+            // The Equipped box: Custom, for a body the list doesn't fit.
+            const ticked = tail.update({ "system.equipped": true });
+            await answer("custom", "Tail <b>tip</b>");
+            await ticked;
+            assert.include(actor.system.tattoos, tail.id);
+            assert.equal(placementLabel(tattooPlacement(actor, tail.id)), "Tail <b>tip</b>");
+            assert.include(
+              placementTooltipHtml(actor, actor.items.get(tail.id)),
+              "Tail &lt;b&gt;tip&lt;/b&gt;",
+              "a typed label is escaped",
+            );
+
+            // Off: no placement shown, but it's kept - offered again.
+            await clearSlot(actor, { slotType: "tattoo", slotKey: "0" });
+            assert.notInclude(actor.system.tattoos, gnome.id);
+            assert.equal(placementTooltipHtml(actor, actor.items.get(gnome.id)), "");
+            const again = actor.items.get(gnome.id).update({ "system.equipped": true });
+            const dialog = await openDialog("carl-tattoo-placement-dialog");
+            assert.equal(
+              dialog.element.querySelector('select[name="part"]').value,
+              "leftArm",
+              "its old part, offered first",
+            );
+            pressDialog(dialog, "place");
+            await again;
+            assert.include(actor.system.tattoos, gnome.id);
+
+            // Code that wears it (undo, imports, the migration) doesn't ask.
+            assert.deepEqual(actor.system.tattoos, [tail.id, gnome.id]);
+            await clearSlot(actor, { slotType: "tattoo", slotKey: "0" });
+            assert.notInclude(actor.system.tattoos, tail.id);
+            await assignItemToSlot(actor, { slotType: "tattoo", slotKey: "1" }, tail);
+            assert.include(actor.system.tattoos, tail.id, "no dialog in the way");
+
+            // A tattoo worn with no body part (migrated, imported): its
+            // button is highlighted, and sets one without taking it off.
+            const fresh = await gearOn(actor, "Old Ink", ["tattoo"]);
+            await assignItemToSlot(actor, { slotType: "tattoo", slotKey: "2" }, fresh);
+            const button = () =>
+              sheet.element.querySelector(
+                `.carl-tattoo-slots [data-item-id="${fresh.id}"] .carl-slot-placement`,
+              );
+            await waitFor(() => button(), { message: "no body-part button" });
+            assert.isTrue(button().classList.contains("unset"), "highlighted: no body part");
+            button().click();
+            await answer("back");
+            await waitFor(() => tattooPlacement(actor, fresh.id) === "back", {
+              message: "body part never set",
+            });
+            await waitFor(() => button() && !button().classList.contains("unset"), {
+              message: "still highlighted",
+            });
+            assert.include(actor.system.tattoos, fresh.id, "still worn");
+          } finally {
+            await sheet.close();
             await deleteTestActor(actor);
           }
         });

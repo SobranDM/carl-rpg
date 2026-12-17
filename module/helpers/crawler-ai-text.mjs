@@ -4,7 +4,9 @@
  * "Katia Grim."`, then Level, Race and Class, one to a line), with the kills
  * by their name (p.17, Table 1): a skull per crawler killed - a large one
  * for each ten ("one large skull and three smaller skulls ... thirteen",
- * Book 2) - a golden skull per leaderboard crawler, a star per Boss.
+ * Book 2) - a golden skull per leaderboard crawler, a large one for each
+ * ten of those too, and a star per Boss. Large before small, gold before
+ * white, then the stars (the user, 2026-12-17).
  *
  * No Race yet is Human, and no Class "Not yet assigned", as the Floor 1
  * crawlers in Book 1 show (the rulebook's "from the Third Floor" is when
@@ -23,11 +25,13 @@ export const KILL_ICON_LIMIT = 10;
  */
 export function killIconsHtml(kills = {}) {
   const count = (n) => Math.max(0, Math.floor(Number(n) || 0));
-  const skulls = count(kills.skulls);
+  const white = count(kills.skulls);
+  const gold = count(kills.goldSkulls);
   const parts = [
-    iconRun("fa-skull carl-ai-skull is-gold", count(kills.goldSkulls)),
-    iconRun("fa-skull carl-ai-skull is-large", Math.floor(skulls / 10)),
-    iconRun("fa-skull carl-ai-skull", skulls % 10),
+    iconRun("fa-skull carl-ai-skull is-large is-gold", Math.floor(gold / 10)),
+    iconRun("fa-skull carl-ai-skull is-large", Math.floor(white / 10)),
+    iconRun("fa-skull carl-ai-skull is-gold", gold % 10),
+    iconRun("fa-skull carl-ai-skull", white % 10),
     iconRun("fa-star carl-ai-star", count(kills.bosses)),
   ].filter(Boolean);
   return parts.length ? `<span class="carl-ai-kills">${parts.join("")}</span>` : "";

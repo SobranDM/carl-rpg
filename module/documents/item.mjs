@@ -22,6 +22,11 @@ import { formatList } from "../helpers/lists.mjs";
 import { endSort, isManualOrder } from "../helpers/inventory-folders.mjs";
 import { canAct, combatantInFight, gearRecord, spendAction } from "../helpers/actions.mjs";
 import {
+  askTattooPlacement,
+  placementUpdate,
+  tattooPlacement,
+} from "../helpers/tattoo-placement.mjs";
+import {
   HANDS,
   accessoryKindOf,
   canWear,
@@ -293,6 +298,16 @@ export class CarlRPGItem extends Item {
       // The box was ticked in the form but nothing was saved: redraw it.
       if (this.sheet?.rendered) this.sheet.render();
       return false;
+    }
+    // A tattoo put on by its box: where on the body (helpers/tattoo-
+    // placement.mjs), before anything is written - cancelled, it stays off.
+    if (byBox && boxSlot?.slotType === "tattoo") {
+      const part = await askTattooPlacement(this.name, tattooPlacement(this.actor, this.id));
+      if (!part) {
+        if (this.sheet?.rendered) this.sheet.render();
+        return false;
+      }
+      await this.actor.update(placementUpdate(this.id, part));
     }
     // Putting gear on or taking it off in a fight is the Retrieve Action
     // (p.86; helpers/actions.mjs). The equip helpers (equip-slots.mjs) and

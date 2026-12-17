@@ -884,8 +884,8 @@
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 8px 10px;
-  border: var(--carl-groove);
+  padding: 6px 10px 10px;
+  border: 1px solid var(--carl-border-soft);
   border-radius: 4px;
 }
 .carl-dialog .carl-roll-with legend {
@@ -922,28 +922,61 @@
   display: none;
 }
 .carl-dialog .carl-roll-with-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px 12px;
+}
+.carl-dialog .carl-roll-with-fields .carl-dialog-difficulty-basis {
+  grid-column: 1/-1;
+  margin: 0;
 }
 .carl-dialog .carl-roll-with-field {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: end;
+  min-width: 0;
   margin: 0;
   font-size: 13px;
 }
-.carl-dialog .carl-roll-with-field input {
-  width: 90px;
-  flex: 0 0 90px;
-}
+.carl-dialog .carl-roll-with-field input,
 .carl-dialog .carl-roll-with-field select {
-  width: 130px;
+  width: 100%;
+  min-width: 0;
 }
-.carl-dialog .carl-roll-with-field .carl-dialog-help {
+.carl-dialog .carl-roll-with-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--carl-text-muted);
+}
+.carl-dialog .carl-roll-with-label label {
+  margin: 0;
+}
+.carl-dialog .carl-roll-with-label .carl-dialog-help {
   cursor: help;
   opacity: 0.75;
+  font-size: 12px;
+}
+.carl-dialog .carl-roll-with .carl-dialog-opposed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--carl-border-soft);
+}
+.carl-dialog .carl-roll-with .carl-dialog-opposed > label {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.carl-dialog .carl-roll-with .carl-dialog-opposed .form-fields {
+  flex: 1 1 260px;
 }
 .carl-dialog .carl-dialog-weapon-note {
   margin: 0 0 6px;
@@ -2132,6 +2165,9 @@
 .carl-rpg .carl-dialog-opposed .form-fields {
   gap: 6px;
 }
+.carl-rpg .carl-dialog-opposed .form-fields[hidden] {
+  display: none;
+}
 .carl-rpg .carl-dialog-opposed select {
   flex: 1 1 auto;
   width: auto;
@@ -2764,6 +2800,11 @@
   border-color: color-mix(in srgb, var(--carl-danger) 35%, var(--carl-accent));
   box-shadow: 0 0 4px color-mix(in srgb, var(--carl-danger) 60%, transparent);
 }
+.carl-rpg .carl-untrained-check-button {
+  height: 32px;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
 .carl-rpg .carl-grind-level-label {
   font-size: 11px;
   font-weight: 700;
@@ -3358,8 +3399,36 @@
   top: 1px;
   left: 3px;
 }
+.carl-rpg .carl-gear-slot .carl-slot-placement {
+  position: absolute;
+  top: 1px;
+  left: 18px;
+}
+.carl-rpg .carl-gear-slot .carl-slot-placement.unset {
+  color: var(--carl-gold);
+}
 .carl-rpg .carl-accessories-label {
   margin: 10px 0 4px;
+}
+.carl-rpg .carl-tattoos-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.carl-rpg .carl-tattoos-title {
+  flex: 1 1 auto;
+}
+.carl-rpg .carl-tattoo-badge {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #000;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.carl-rpg .carl-tattoo-badge.full {
+  color: var(--carl-gold);
 }
 .carl-rpg .carl-accessory-slots {
   display: grid;
@@ -5938,6 +6007,10 @@
   margin-bottom: 0.3em;
 }
 #tooltip.carl-item-tooltip .carl-tooltip-range {
+  margin-bottom: 0.4em;
+  font-style: italic;
+}
+#tooltip.carl-item-tooltip .carl-tooltip-placement {
   margin-bottom: 0.4em;
   font-style: italic;
 }

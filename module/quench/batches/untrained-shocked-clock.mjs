@@ -31,6 +31,8 @@ import { processCombatEnd } from "../../helpers/round-end.mjs";
 import { rerollMessage } from "../../chat/ai-favor-reroll.mjs";
 import { upgradeDurationText } from "../../helpers/timer-text.mjs";
 import { spellDurationText, spellTimerFor } from "../../helpers/spell-timers.mjs";
+import { untrainedCheckChoices } from "../../helpers/untrained-checks.mjs";
+import { learnedOnlyByGrant } from "../../helpers/advancement-gate.mjs";
 import {
   PIN_D20_MID,
   createTestCharacter,
@@ -290,6 +292,123 @@ export default function register(quench) {
             assert.exists(actor.items.get(skill.id));
           } finally {
             await deleteTestActor(actor);
+          }
+        });
+      });
+
+      describe("the Skills tab's Untrained Check (0.8.10)", function () {
+        useQuenchTimeout(this, 30000);
+
+        /** Pick a Skill in the Untrained Check's dropdown and roll it. */
+        const untrainedCheck = async (actor, name) => {
+          const pending = CarlDice.chooseUntrainedCheck(actor);
+          const dialog = await openDialog("carl-roll-dialog");
+          const select = dialog.element.querySelector("select[data-carl-attack-skill]");
+          assert.exists(select, "a dropdown of Skills");
+          const option = [...select.options].find((o) => o.textContent.trim() === name);
+          assert.exists(option, `${name} offered`);
+          select.value = option.value;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          await waitFor(
+            () => !dialog.element.querySelector('button[data-action="roll"]')?.disabled,
+            {
+              message: "the Skill's options never loaded",
+            },
+          );
+          pressDialog(dialog, "roll");
+          return pending;
+        };
+
+        it("offers the Utility Skills the crawler doesn't have: not Passive, not Attack Skills, not one on the sheet", async function () {
+          const actor = await createTestCharacter("untrained choices");
+          try {
+            const names = async () => (await untrainedCheckChoices(actor)).map((c) => c.name);
+            const before = await names();
+            assert.include(before, "Alchemy");
+            assert.notInclude(before, "Dagger", "an Attack Skill: the Attack! button's");
+            assert.notInclude(before, "Dodge", "Passive: can't be tried untrained");
+            assert.notInclude(before, "Acute Ears", "a Utility Skill marked Passive: no Check");
+            assert.notInclude(before, "Catcher", "the same");
+            // Only a Race, Class, item, or potion gives these (ruled 2026-12-17).
+            for (const name of [
+              "Backfire",
+              "Cockroach",
+              "Catlike Reflexes",
+              "Light on Your Feet",
+              "Cesta Punta",
+            ])
+              assert.notInclude(before, name, `${name}: only by a grant`);
+            assert.include(before, "Tactics", "a limit on how it's used, not who learns it");
+            assert.isTrue(
+              learnedOnlyByGrant(
+                "<p>This Limited Skill can only be learned via a Race, Class, or item.</p>",
+              ),
+            );
+            assert.isFalse(
+              learnedOnlyByGrant("A crawler may attempt this Skill Check only once per combat."),
+            );
+            assert.deepEqual(
+              before,
+              [...before].sort((a, b) => a.localeCompare(b)),
+              "by name",
+            );
+            await createTestItem(actor, "skill", "Alchemy", {
+              name: "Alchemy",
+              system: { category: "utility", rank: 0 },
+            });
+            assert.notInclude(await names(), "Alchemy", "on the sheet, even at Rank 0");
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("rolls the picked Skill at Rank 0 with Disadvantage; on Floor 1 the crawler gains it, on Floor 3 not", async function () {
+          const actor = await createTestCharacter("untrained check");
+          try {
+            const alchemy = () =>
+              actor.items.find((i) => i.type === "skill" && slugifySkillName(i.name) === "alchemy");
+            const first = await withSetting("currentFloor", 3, () =>
+              withPinnedDice(PIN_D20_MID, () => untrainedCheck(actor, "Alchemy")),
+            );
+            assert.exists(first, "rolled");
+            assert.match(first.rolls[0].formula, /2d20kl/, "Disadvantage");
+            assert.notExists(alchemy(), "the Third Floor: not gained");
+            const second = await withSetting("currentFloor", 1, () =>
+              withPinnedDice(PIN_D20_MID, () => untrainedCheck(actor, "Alchemy")),
+            );
+            assert.exists(second, "rolled");
+            await waitFor(() => alchemy(), { message: "not gained on Floor 1" });
+            assert.equal(alchemy().system.rank, 0);
+            assert.isTrue(alchemy().system.marked);
+            for (const m of [first, second]) await m.delete();
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("in a fight its dialog has the Uses an Action box; the button tops a crawler's Skills tab", async function () {
+          const actor = await createTestCharacter("untrained fight");
+          const mob = await createTestMob("untrained fight mob");
+          const combat = await combatOf(actor, mob);
+          try {
+            const { skill } = await skillOrUntrainedCopy(actor, "Alchemy", { types: ["skill"] });
+            const args = () => CarlDice.rollSkillCheck(actor, skill, { promptArgsOnly: true });
+            assert.isNull((await args()).usesAction, "out of a fight: no box");
+            await combat.startCombat();
+            assert.isTrue((await args()).usesAction, "in a fight: ticked");
+            assert.isTrue((await args()).untrained);
+            await actor.sheet.render({ force: true });
+            await actor.sheet.changeTab("skills", "primary");
+            const tab = actor.sheet.element.querySelector('.tab[data-tab="skills"]');
+            assert.isTrue(
+              tab.firstElementChild.matches('button[data-action="untrainedCheck"]'),
+              "first on the tab",
+            );
+          } finally {
+            await actor.sheet.close();
+            await deleteTestCombat(combat);
+            await deleteTestActor(actor);
+            await deleteTestActor(mob);
           }
         });
       });

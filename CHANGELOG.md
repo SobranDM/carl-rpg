@@ -3,14 +3,14 @@
 ## 0.8.10
 
 - **Tattoos Have Their Own Section:** Tattoos are no longer Accessories. They go in a new Tattoos section under the Accessories, with no limit on how many a crawler wears.
-  - The section counts the Stat and Skill bonuses your tattoos give against the limit in the core rulebook. It warns, but doesn't stop you, since dungeon-made tattoos can break the rules.
-  - Existing tattoos move over automatically and stay worn.
-- **Grinding Errata:** Passive Skills can now be ground. They Rank up on their own once you've ground enough hours, with no Advancement Check.
-  - Skills that only increase by magical means still can't be ground. This includes Skills like Cockroach, which are only closed past a certain Rank.
-  - Only your own Ranks count. Gear that gives you a Skill doesn't make it grindable.
-  - Decided that Character Actor can't be ground either, since its Rank only goes up when you descend.
-- **More Variety in Magic Items:** Rolled magic items pick from a lot more base items for every body part, so you shouldn't see a Hoodie every time.
-  - A review of the novels showed that the dungeon mixes modern and fantasy items rather than keeping them apart, so each list is roughly a third modern, a third fantasy, and a third that could be either.
+  - The section counts the Stat and Skill bonuses your tattoos give against the limit in the core rulebook. It warns if you go over the limit, but doesn't stop you, since dungeon-made tattoos can break the rules.
+  - "Equipping" a tattoo prompts you to select or enter a body part. The tooltip shows where it is and a pin button allows you to set or change this location.
+- **Grinding Errata:** Passive Skills can now be ground. They Rank up on their own once you've ground enough hours, with no Advancement Check. This is as per errata confirmed on the Renegade server and should be updated in PDFs soon.
+  - Skills that only increase by magical means still can't be ground... grinded? Grindhoused? Anyway. This includes Skills like Cockroach, which are only closed past a certain Rank.
+  - Only inherent Ranks count. Gear that gives you a Skill doesn't make it grindable. Class and race additions do.
+  - I decided that Character Actor can't be ground either, since its Rank only goes up when you descend. This is my interpration based on the novels but a strict reading of the rules suggests differently. If you disagree... you'll have to manually Rank it up.
+- **More Variety in Magic Items:** Rolled magic items pick from a lot more base items for every body part, so you shouldn't see a Hoodie every time a torso item is rolled.
+  - A review of the novels showed that the dungeon mixes modern and fantasy items much more than I remembered. Each list is roughly a third modern, a third fantasy, and a third that could be either.
 - **More Weak Magic in Bronze Boxes:** Bronze boxes now have a bunch of new +1 DR armor for every slot, from football helmets to mail coifs.
   - These stack across slots, so a lucky crawler can collect more Damage Resistance from Bronze boxes than before.
 - **No Gold on the First Floor:** Loot boxes opened on the First Floor no longer contain gold, the same as First-Floor Mobs (#54).
@@ -22,8 +22,11 @@
   - A vehicle's DR protects its occupants from every hit, and their tokens ride along when the vehicle moves.
   - Mobs can drive, ram, and fire built-in weapons. Ramming is the driver's Attack Action.
   - Built-in weapons are now Mob Attack items with Areas, Debuffs, and cooldowns, and the Vehicle tab matches the other sheets.
+  - By the rules, vehicles move on the pilot's initiative, so add the pilot Mob to the combat tracker rather than the vehicle itself.
 - **Kills and Crawler AI Text:** A new Kills section at the top of a crawler's Details tab tracks their skulls, golden skulls, and Boss stars. The GM Toolbox's Crawler Kill and Boss Kill add them.
   - Hovering a crawler's token now shows their AI Text the way the HUD does in the books: crawler number, name, kills, Level, Race, and Class.
+- **Untrained Check:** A new button at the top of the Skills tab rolls any Utility Skill the crawler doesn't have, at Rank 0 with Disadvantage. On the Tutorial Floors, attempting an untrained Skill adds it to the sheet.
+- **Roll Dialog:** The Roll With section has been tidied up. This got a little messy during the dialog rework.
 
 ## 0.8.9
 

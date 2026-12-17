@@ -111,7 +111,8 @@ import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-
 import { collectVehicleRows } from "../helpers/vehicle-rows.mjs";
 import { attackDifficultyParts, mobVsVehicleRows, ramRecoil } from "../helpers/attack-targets.mjs";
 import { outsideHotlist, refuseOutsideHotlist, swapForAttack } from "../helpers/hotlist.mjs";
-import { findSkillLikeItem } from "../helpers/race-class-grants.mjs";
+import { findSkillLikeItem, skillOrUntrainedCopy } from "../helpers/race-class-grants.mjs";
+import { untrainedCheckChoices } from "../helpers/untrained-checks.mjs";
 import {
   attackChoices,
   attackReadiness,
@@ -1514,8 +1515,13 @@ export default class CarlDice {
    *   skill entry and fixed Rank, no Mana, no use-mark.
    *   In a fight it offers "Uses an Action", ticked (Make a Check / Cast a
    *   Spell) - unless it's part of another Action (a Scroll's use).
+   *   promptArgsOnly: return what the dialog would show (promptRollOptions'
+   *   arguments), rolling nothing; presetOptions: a dialog's answer to roll
+   *   with, none shown (the Untrained Check's picker, chooseUntrainedCheck).
    */
   static async rollSkillCheck(actor, skillItem, options = {}) {
+    if (options.promptArgsOnly)
+      return CarlDice._skillCheck(passiveContext(), actor, skillItem, options);
     const key =
       skillItem.type === "spell" ? "CARLRPG.Actions.Label.Cast" : "CARLRPG.Actions.Label.Check";
     return takeAction(
@@ -1528,7 +1534,12 @@ export default class CarlDice {
   }
 
   /** rollSkillCheck, inside its Action (helpers/actions.mjs takeAction). */
-  static async _skillCheck(ctx, actor, skillItem, { skipDialog = false, castAs = null } = {}) {
+  static async _skillCheck(
+    ctx,
+    actor,
+    skillItem,
+    { skipDialog = false, castAs = null, promptArgsOnly = false, presetOptions = null } = {},
+  ) {
     const sys = actor.system;
     const skillSys = skillItem.system;
     const cast = resolveCastContext(actor, skillItem, castAs);
@@ -1536,11 +1547,15 @@ export default class CarlDice {
     const rank = castAs ? (skillEntry?.rank ?? skillSys.rank ?? 0) : ownedRank(actor, skillItem);
 
     if (skillCheckRefused(actor, skillItem, rank)) return null;
-    if (cast.payMana && lacksMana(actor, skillItem)) return null;
+    if (!promptArgsOnly && cast.payMana && lacksMana(actor, skillItem)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A Scroll's Spell isn't the crawler's own.
     // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
-    const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
+    // Only the dialog's arguments: asked when it's rolled.
+    const cooldown =
+      castAs || promptArgsOnly
+        ? { ok: true, early: !!castAs?.early }
+        : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
 
     const rollData = actor.getRollData();
@@ -1553,7 +1568,13 @@ export default class CarlDice {
     // A Night Elf's Hide in Shadows at night (helpers/day-night.mjs).
     const timeAdvantage = dayNightAdvantage(actor, skillItem);
 
-    const usesActionDefault = actionBox(ctx, true);
+    // The dialog's arguments only (no Action open yet): the box shows if it
+    // will be rolled in a fight.
+    const usesActionDefault = promptArgsOnly
+      ? combatantInFight(actor)
+        ? true
+        : null
+      : actionBox(ctx, true);
     let options = {
       advantage: timeAdvantage ? "advantage" : "normal",
       difficulty: null,
@@ -1562,13 +1583,14 @@ export default class CarlDice {
       manaCostChoice: 0,
       checkedDebuffs: null,
     };
-    if (!skipDialog) {
+    if (presetOptions) options = presetOptions;
+    else if (!skipDialog || promptArgsOnly) {
       const difficultyPresets = buildDifficultyPresets({
         floor: currentFloor(),
         selected: "unopposed",
       });
       const base = difficultyPresets.find((p) => p.selected);
-      const prompted = await promptRollOptions({
+      const promptArgs = {
         title: game.i18n.format("CARLRPG.Dialog.SkillCheckTitle", { name: skillItem.name }),
         // Untrained (Disadvantage) and day/night (Advantage) are locked rows (#49).
         untrained: isUntrained(rank),
@@ -1593,13 +1615,15 @@ export default class CarlDice {
           base: { value: base?.value ?? null, label: base?.label ?? "" },
           self: actor,
         }),
-      });
+      };
+      if (promptArgsOnly) return promptArgs;
+      const prompted = await promptRollOptions(promptArgs);
       if (!prompted) return null;
       options = prompted;
     }
     // The Mana cost picked in the dialog.
     if (cast.payMana && lacksMana(actor, skillItem, options)) return null;
-    const usesAction = skipDialog ? usesActionDefault : options.usesAction;
+    const usesAction = skipDialog && !presetOptions ? usesActionDefault : options.usesAction;
     if (!settleAction(ctx, !!usesAction)) return null;
     const actionRows = checkActionRows(debuffRows, usesAction);
 
@@ -1666,6 +1690,49 @@ export default class CarlDice {
       }),
     });
     return message;
+  }
+
+  /**
+   * The Skills tab's Untrained Check button (helpers/untrained-checks.mjs):
+   * a Skill Check dialog with a choice, first, of the Utility Skills the
+   * crawler doesn't have. Picking one fills in the rest of the dialog for
+   * it (Rank 0 and Disadvantage, its Stat, its Debuff rows); confirming
+   * rolls it as any Skill Check, through a stand-in copy that isn't added
+   * to the sheet - so on Floors 1-2 the crawler gains the Skill (p.58,
+   * CarlDice.learnByUse).
+   * @param {Actor} actor  A crawler.
+   * @returns {Promise<ChatMessage|null>}
+   */
+  static async chooseUntrainedCheck(actor) {
+    if (!isCrawler(actor)) return null;
+    const choices = await untrainedCheckChoices(actor);
+    if (!choices.length) {
+      ui.notifications.warn(game.i18n.localize("CARLRPG.UntrainedCheck.None"));
+      return null;
+    }
+    // Each Skill's stand-in, made when it's picked and kept for the roll.
+    const standIns = new Map();
+    const load = async (id) => {
+      const choice = choices.find((c) => c.id === id);
+      if (!choice) return null;
+      const { skill } = await skillOrUntrainedCopy(actor, choice.name, { types: ["skill"] });
+      standIns.set(id, skill);
+      return CarlDice.rollSkillCheck(actor, skill, { promptArgsOnly: true });
+    };
+    const prompted = await promptRollOptions({
+      title: game.i18n.localize("CARLRPG.UntrainedCheck.Title"),
+      skillPicker: {
+        selected: null,
+        load,
+        select: true,
+        label: "CARLRPG.UntrainedCheck.Skill",
+        placeholder: "CARLRPG.UntrainedCheck.Choose",
+        choices: choices.map(({ id, name }) => ({ id, label: name })),
+      },
+    });
+    const skill = standIns.get(prompted?.skillId ?? "") ?? null;
+    if (!skill) return null;
+    return CarlDice.rollSkillCheck(actor, skill, { presetOptions: prompted });
   }
 
   /**

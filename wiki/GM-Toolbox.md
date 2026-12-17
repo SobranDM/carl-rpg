@@ -15,9 +15,10 @@ The GM Toolbox is where most of the GM's actions live. If you close it, you can 
 
 - **Floor + and -:** Change the current Floor. This will prompt you to start the floor timer for the new floor.
 - **Collapse:** Set the time until this floor collapses, or stop it. Useful for the first floor or if you skipped starting the timer when changing floors.
-- **Crawler Kill:** When one crawler kills another, the killer rolls 1d6 for Levels, adjusted by the difference in Level (p.170). The victim doesn't need a sheet: pick "Someone else" and enter their Level. Optionally, give the killer a Savage Box (p.88).
+- **Crawler Kill:** When one crawler kills another, the killer rolls 1d6 for Levels, adjusted by the difference in Level (p.170), and gets a skull on their sheet (p.17). The victim doesn't need a sheet: pick "Someone else" and enter their Level. Optionally, give the killer a Savage Box (p.88).
+  - Tick **The victim was on the leaderboard** for a top-ten victim: the killer gets a golden skull instead, and the Savage Box is Gold.
 - **End Floor:** For everyone descending, marked Skills at Rank 5+ roll Advancement Checks, all marks are erased, and Popularity changes by Charisma.
-- **Boss Kill:** Awards Levels for a Boss kill by its tier (p.170), as well as a Boss Box (p.22).
+- **Boss Kill:** Awards Levels for a Boss kill by its tier (p.170), as well as a Boss Box (p.22). Each crawler you pick also gets a Boss star on their sheet (p.17).
 
 ### The Floor Collapse Timer
 

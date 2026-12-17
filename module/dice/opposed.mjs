@@ -175,7 +175,8 @@ export function resolveOpposed(choice, picked = {}) {
 
 /**
  * The controls' HTML: "Opposed" ticked or not, by whom, with which Stat (or
- * a number). Trusted - every value escaped.
+ * a number) - those shown only while it's ticked. Trusted - every value
+ * escaped.
  * @param {object} choice  buildOpposedChoice's.
  * @returns {string}
  */
@@ -206,7 +207,7 @@ export function opposedFieldsHtml(choice) {
       <input type="checkbox" name="opposed"${choice.opposed ? " checked" : ""} />
       ${esc(i18n.localize("CARLRPG.Opposed.Label"))}
     </label>
-    <div class="form-fields">
+    <div class="form-fields" data-carl-opposed-fields${choice.opposed ? "" : " hidden"}>
       <select name="opposedBy" aria-label="${esc(i18n.localize("CARLRPG.Opposed.By"))}"${off}>
         ${group("CARLRPG.Opposed.Targeted", targeted)}${group("CARLRPG.Opposed.Scene", others)}${other ? opt(other) : ""}
       </select>
@@ -239,11 +240,14 @@ export function wireOpposed(root, { difficulty, basis, choice }) {
   const by = box.querySelector('[name="opposedBy"]');
   const stat = box.querySelector('[name="opposedStat"]');
   const number = box.querySelector('[name="opposedNumber"]');
+  const fields = box.querySelector("[data-carl-opposed-fields]");
   const update = () => {
     const isNumber = by.value === "other";
     stat.hidden = isNumber;
     number.hidden = !isNumber;
     for (const field of [by, stat, number]) field.disabled = !on.checked;
+    // Who and with what only show once it's Opposed.
+    if (fields) fields.hidden = !on.checked;
     if (!on.checked) {
       if (difficulty) difficulty.value = choice.base.value ?? "";
       if (basis) basis.textContent = choice.base.label;

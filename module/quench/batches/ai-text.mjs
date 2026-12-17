@@ -171,6 +171,12 @@ export default function register(quench) {
         });
 
         it("kills: a skull each, a large one per ten (Book 2's 13 is one large and three small), golden skulls and Boss stars", function () {
+          const order = (html) =>
+            [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("i")].map((i) =>
+              i.classList.contains("carl-ai-star")
+                ? "star"
+                : `${i.classList.contains("is-large") ? "large" : "small"} ${i.classList.contains("is-gold") ? "gold" : "white"}`,
+            );
           const count = (html, cls) =>
             new DOMParser()
               .parseFromString(html, "text/html")
@@ -182,6 +188,15 @@ export default function register(quench) {
           const mixed = killIconsHtml({ skulls: 2, goldSkulls: 1, bosses: 3 });
           assert.equal(count(mixed, "carl-ai-skull is-gold"), 1);
           assert.equal(count(mixed, "carl-ai-star"), 3);
+          // Large gold, large white, small gold, small white, stars.
+          assert.deepEqual(order(killIconsHtml({ skulls: 11, goldSkulls: 12, bosses: 1 })), [
+            "large gold",
+            "large white",
+            "small gold",
+            "small gold",
+            "small white",
+            "star",
+          ]);
           const many = killIconsHtml({ bosses: 40 });
           assert.equal(count(many, "carl-ai-star"), 1, "past ten: one icon and a count");
           assert.include(many, "×40");

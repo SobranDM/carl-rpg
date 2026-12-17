@@ -48,10 +48,27 @@ Once your crawler is made, everything about them is on their sheet: Level, Healt
 - **Stats** read Enhanced / Unenhanced, as on the printed sheet (p.57): "20 / 10" is 10 of your own (Race and Class included) plus 10 from gear, Spells, and Buffs. The Mod comes from the Enhanced value.
 - **Move and Step** show your totals. A crawler's base is the human 20 and 10 feet; your Race, Class, gear, and Skills add to it. Hover to see where it comes from.
 - **Skill Ranks** show what you roll with, gear included. Hover a Rank to see the sum, e.g. "4 (base) +1 (Enchanted Hockey Pads) = **5**".
+- **Stat points** from Levels are spent in the Spend Stat Points dialog. The GM can tick **Change Freely** there to move points around however they like, to fix a mistake or build a Mob by hand. The dialog still warns when the Stats are over what the Level gives.
 - **Inventory:** click an item's icon, which turns into a d20 when you hover it, to use a Potion or other consumable, or to post the item's card to chat.
   - Drag items and folders to put them in any order. Clicking a column header sorts the list instead, folders included.
+  - **Junk:** Misc. Junk (p.99) is a count beside your Gold.
+- **Tattoos** have their own section on the Equipment Doll, under the Accessories, with no limit on how many you wear.
+  - The badges beside its heading count the Stat and Skill bonuses your tattoos give against the 2 of each the rules allow (p.228). A badge turns gold at the limit. The sheet doesn't stop you, since tattoos made in the dungeon can go past it.
+  - Putting a tattoo on asks where on your body it goes: pick a body part, or **Custom** to type your own, for a tail or a third arm. Each part of the body can hold one magical tattoo (p.228). The sheet doesn't enforce it, but the tattoo's tooltip shows where it is, so the GM can check.
+  - The pin button on a worn tattoo sets or changes its body part. It's gold while a tattoo has none, such as one you were wearing before this was added.
 - **Skills from gear:** Gear that gives Ranks in a Skill you don't have puts that Skill on your sheet while you wear or hold it, marked with a small shirt icon. Take the gear off and it goes. If you mark it and its Advancement Check comes up, it becomes your own Skill, and the gear adds to it as usual.
-- **Skills from trying:** On the first two Floors (the Tutorial Floors), rolling a Skill you don't have, untrained, adds it to your sheet at Rank 0, marked. Its next Advancement Check makes it Rank 1 (p.58). This covers Attacks with a weapon whose Skill you lack, Taunt, Shield Block, Party Checks, Command Pet, driving, and grinding. From the Third Floor on, trying a Skill untrained no longer adds it.
+- **Untrained Check:** The button at the top of the Skills tab rolls a Skill you don't have. Pick it from the list, and it's rolled at Rank 0 with Disadvantage (p.58). The list leaves out Passive Skills, which can't be tried untrained, Attack Skills, which the **Attack!** button offers with a weapon, and Skills that only a Race, Class, item, or potion can give.
+- **Skills from trying:** On the first two Floors (the Tutorial Floors), rolling a Skill you don't have, untrained, adds it to your sheet at Rank 0, marked. Its next Advancement Check makes it Rank 1 (p.58). This covers the Untrained Check, Attacks with a weapon whose Skill you lack, Taunt, Shield Block, Party Checks, Command Pet, driving, and grinding. From the Third Floor on, trying a Skill untrained no longer adds it.
+
+## Kills
+
+The Kills section at the top of the Details tab tracks what a crawler has killed, as the HUD shows it in the books (p.17):
+
+- **Skulls:** one for each crawler killed.
+- **Golden Skulls:** one for each leaderboard (top ten) crawler killed.
+- **Boss Stars:** one for each Boss killed.
+
+The GM Toolbox's **Crawler Kill** and **Boss Kill** add these for you, or you can edit the numbers by hand. They show next to the crawler's name when someone hovers over their token: a large skull for every ten, gold skulls before white, then the stars.
 
 ## Races and Classes
 

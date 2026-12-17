@@ -813,13 +813,16 @@
     font-size: 13px;
   }
 
+  // Its own border: --carl-groove is built on Foundry's
+  // --color-border-dark-secondary, which only its older windows (.app) have,
+  // so it was empty here and the box had none.
   .carl-roll-with {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin: 0;
-    padding: 8px 10px;
-    border: var(--carl-groove);
+    padding: 6px 10px 10px;
+    border: 1px solid var(--carl-border-soft);
     border-radius: 4px;
 
     legend {
@@ -862,33 +865,77 @@
     }
   }
 
+  // Difficulty, Modifier and Roll: three equal columns (ruling 17's
+  // matching widths), each a label over its field, then where the
+  // Difficulty came from across all three. The rows are shared (subgrid), so
+  // a label that wraps - a Mob's "To Hit (Evade Difficulty)" - keeps the
+  // fields level.
   .carl-roll-with-fields {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 12px;
+
+    .carl-dialog-difficulty-basis {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
   }
 
-  // Difficulty and Modifier the same width (ruling 17).
   .carl-roll-with-field {
-    display: flex;
-    gap: 6px;
-    align-items: center;
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    align-items: end;
+    min-width: 0;
     margin: 0;
     font-size: 13px;
 
-    input {
-      width: 90px;
-      flex: 0 0 90px;
-    }
-
+    input,
     select {
-      width: 130px;
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  .carl-roll-with-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--carl-text-muted);
+
+    label {
+      margin: 0;
     }
 
     .carl-dialog-help {
       cursor: help;
       opacity: 0.75;
+      font-size: 12px;
+    }
+  }
+
+  // Opposed (dice/opposed.mjs), last in the box: its tick, then - once
+  // ticked - by whom and with which Stat, on the same line.
+  .carl-roll-with .carl-dialog-opposed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--carl-border-soft);
+
+    > label {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+
+    .form-fields {
+      flex: 1 1 260px;
     }
   }
 

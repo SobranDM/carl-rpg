@@ -138,8 +138,14 @@
         {{/if}}
       </div>
 
+      {{!-- The heading, then the Stat and Skill bonuses the tattoos give
+            against their 2 each (p.228) as badges - gold at the limit or past
+            it (shown, never enforced). --}}
       <div class="resource-label carl-accessories-label carl-tattoos-label" data-tooltip-text="{{localize 'CARLRPG.Actor.TattoosHint'}}">
-        {{localize "CARLRPG.Actor.TattoosCount" stat=equipSlots.tattooStatBonuses skill=equipSlots.tattooSkillBonuses max=equipSlots.tattooBonusMax}}
+        <span class="carl-tattoos-title">{{localize "CARLRPG.Actor.TattoosHeading"}}</span>
+        {{#each equipSlots.tattooBadges as |badge|}}
+        <span class="carl-tattoo-badge{{#if badge.full}} full{{/if}}" data-carl-tattoo-badge="{{badge.kind}}">{{badge.label}}</span>
+        {{/each}}
       </div>
       <div class="carl-accessory-slots carl-tattoo-slots">
         {{#each equipSlots.tattoos as |slot|}}
@@ -148,6 +154,9 @@
           <span class="carl-equip-slot-name">{{slot.name}}</span>
           {{#if slot.itemId}}
           <a class="item-control carl-slot-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}"><i class="fas fa-edit"></i></a>
+          {{!-- Where on the body (helpers/tattoo-placement.mjs): highlighted
+                while it has none, e.g. one worn before it was asked. --}}
+          <a class="item-control carl-slot-placement{{#unless slot.placed}} unset{{/unless}}" data-action="tattooPlacement" data-tooltip-text="{{slot.placementHint}}" aria-label="{{slot.placementHint}}"><i class="fas fa-location-dot"></i></a>
           {{/if}}
           <a class="item-control carl-slot-clear" data-action="clearSlot" data-tooltip-text="{{localize 'CARLRPG.Actor.ClearSlot'}}"><i class="fas fa-times"></i></a>
         </div>

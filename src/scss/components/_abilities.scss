@@ -256,6 +256,14 @@
     }
   }
 
+  // The Skills tab's Untrained Check, above the Skills (skills-tab.hbs): the
+  // Attack! button's look, a size down.
+  .carl-untrained-check-button {
+    height: 32px;
+    margin: 0 0 6px;
+    font-size: 15px;
+  }
+
   // "Hours" before the Level Grind's count / Level (stats-column.hbs).
   .carl-grind-level-label {
     font-size: 11px;

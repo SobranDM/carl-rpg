@@ -429,6 +429,8 @@ export async function matchCandidates(book) {
           "system.category",
           "system.isHandToHand",
           "system.noWeapon",
+          "system.isPassive",
+          "system.limitations",
         ],
       });
     } catch (err) {
@@ -448,6 +450,8 @@ export async function matchCandidates(book) {
         category: entry.system?.category ?? "",
         handToHand: !!entry.system?.isHandToHand,
         noWeapon: !!entry.system?.noWeapon,
+        passive: !!entry.system?.isPassive,
+        limitations: entry.system?.limitations ?? "",
         ref: entry.uuid ?? pack.getUuid(entry._id),
       });
     }
@@ -464,6 +468,8 @@ export async function matchCandidates(book) {
       category: item.system?.category ?? "",
       handToHand: !!item.system?.isHandToHand,
       noWeapon: !!item.system?.noWeapon,
+      passive: !!item.system?.isPassive,
+      limitations: item.system?.limitations ?? "",
       ref: item.uuid,
     });
   }

@@ -114,6 +114,12 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
     // The Doll's Tattoos (ruled 2026-12-17, docs/release-0.8.10.md): not
     // Accessories, and no cap. Each entry is an owned Item id.
     schema.tattoos = textList();
+    // Where each tattoo is (helpers/tattoo-placement.mjs), by its item id: a
+    // CONFIG.CARLRPG.tattooPlacements key or a custom label. Kept here, not
+    // on the item (the user, 2026-12-17).
+    schema.tattooPlacements = new fields.TypedObjectField(
+      new fields.StringField({ required: true, blank: true, initial: "" }),
+    );
 
     // The Details tab's free-form notes (details.hbs): rich text boxes like
     // Biography. They were once fixed slot lists and a four-part Story -

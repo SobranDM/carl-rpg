@@ -109,8 +109,8 @@
     margin-bottom: 0;
   }
 
-  // A crawler's kills by their name (helpers/crawler-ai-text.mjs): small
-  // skulls, a large one per ten, golden skulls and Boss stars in gold.
+  // A crawler's kills by their name (helpers/crawler-ai-text.mjs): a large
+  // skull per ten, gold before white, then Boss stars (gold).
   .carl-ai-kills {
     margin-left: 0.2em;
     white-space: nowrap;
@@ -163,6 +163,12 @@
   // A Skill's or Spell's range, above its description (rich-text.mjs
   // rangeTooltipHtml).
   .carl-tooltip-range {
+    margin-bottom: 0.4em;
+    font-style: italic;
+  }
+
+  // A worn tattoo's body part, under its name (helpers/tattoo-placement.mjs).
+  .carl-tooltip-placement {
     margin-bottom: 0.4em;
     font-style: italic;
   }

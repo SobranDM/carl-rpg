@@ -2,10 +2,21 @@
   {{#if skillPicker}}
   {{!-- The Attack! button (CarlDice.chooseAttack): the Attack Skills the
         crawler can use now, as one-click radios - highest Rank first and
-        already picked. Picking another redraws the rest of the dialog for
-        it (module/dice/roll-prompt.mjs). --}}
+        already picked. The Untrained Check (CarlDice.chooseUntrainedCheck):
+        a dropdown, nothing picked yet. Picking another redraws the rest of
+        the dialog for it (module/dice/roll-prompt.mjs). --}}
   <div class="form-group carl-dialog-attack-skill">
-    <label>{{localize "CARLRPG.Weapon.AttackSkill"}}</label>
+    <label>{{localize skillPicker.label}}</label>
+    {{#if skillPicker.select}}
+    <div class="form-fields">
+      <select name="attackSkillId" data-carl-attack-skill>
+        <option value="" {{#unless skillPicker.selected}}selected{{/unless}}>{{localize skillPicker.placeholder}}</option>
+        {{#each skillPicker.choices as |choice|}}
+        <option value="{{choice.id}}" {{#if (eq choice.id ../skillPicker.selected)}}selected{{/if}}>{{choice.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{else}}
     <div class="form-fields carl-dialog-conditions-list">
       {{#each skillPicker.choices as |choice|}}
       <label class="carl-dialog-condition">
@@ -14,6 +25,7 @@
       </label>
       {{/each}}
     </div>
+    {{/if}}
   </div>
   {{/if}}
   {{!-- The Damage Effect goes with the Skill it's for, so it comes next. --}}
@@ -186,7 +198,9 @@
   {{#if (or showDifficulty showRollMode)}}
   {{!-- "Roll with" (#49): filled from the Calculated row, and what's rolled.
         Changed by hand, it says so (and so does the chat card). An Evade
-        answering several Attacks has a line for each (p.81). --}}
+        answering several Attacks has a line for each (p.81). Difficulty,
+        Modifier and Roll side by side, each labelled above its field; where
+        the Difficulty came from under them, and its help beside its label. --}}
   <fieldset class="carl-roll-with">
     <legend>{{localize "CARLRPG.Dialog.RollWith"}}</legend>
     {{#each situational.lines as |line|}}
@@ -197,23 +211,25 @@
       </div>
       <div class="carl-roll-with-fields">
         {{#if ../showDifficulty}}
-        <label class="carl-roll-with-field">
-          <span>{{#if ../difficultyLabel}}{{../difficultyLabel}}{{else}}{{localize "CARLRPG.Dialog.Difficulty"}}{{/if}}</span>
-          <input type="number" name="{{line.names.difficulty}}" value="{{line.calc.difficulty}}" data-carl-with="difficulty" placeholder="{{localize 'CARLRPG.Dialog.DifficultyPlaceholder'}}" />
-          {{#if (and @first ../difficultyBasis)}}
-          <i class="fa-solid fa-circle-question carl-dialog-help" tabindex="0" role="img"
-            data-tooltip-html="{{localize 'CARLRPG.Dialog.DifficultyPresetHelp'}}" data-tooltip-direction="UP"
-            aria-label="{{localize 'CARLRPG.Dialog.DifficultyPresetHelpLabel'}}: {{../difficultyHelpText}}"></i>
-          {{/if}}
-        </label>
+        <div class="carl-roll-with-field">
+          <div class="carl-roll-with-label">
+            <label for="{{../idPrefix}}-{{line.id}}-difficulty">{{#if ../difficultyLabel}}{{../difficultyLabel}}{{else}}{{localize "CARLRPG.Dialog.Difficulty"}}{{/if}}</label>
+            {{#if (and @first ../difficultyBasis)}}
+            <i class="fa-solid fa-circle-question carl-dialog-help" tabindex="0" role="img"
+              data-tooltip-html="{{localize 'CARLRPG.Dialog.DifficultyPresetHelp'}}" data-tooltip-direction="UP"
+              aria-label="{{localize 'CARLRPG.Dialog.DifficultyPresetHelpLabel'}}: {{../difficultyHelpText}}"></i>
+            {{/if}}
+          </div>
+          <input type="number" id="{{../idPrefix}}-{{line.id}}-difficulty" name="{{line.names.difficulty}}" value="{{line.calc.difficulty}}" data-carl-with="difficulty" placeholder="{{localize 'CARLRPG.Dialog.DifficultyPlaceholder'}}" />
+        </div>
         {{/if}}
         {{#if ../showRollMode}}
         <label class="carl-roll-with-field">
-          <span>{{localize "CARLRPG.Dialog.Modifier"}}</span>
+          <span class="carl-roll-with-label">{{localize "CARLRPG.Dialog.Modifier"}}</span>
           <input type="text" name="{{line.names.modifier}}" value="{{line.calc.modifier}}" data-carl-with="modifier" />
         </label>
         <label class="carl-roll-with-field">
-          <span>{{localize "CARLRPG.Dialog.RollMode"}}</span>
+          <span class="carl-roll-with-label">{{localize "CARLRPG.Dialog.RollMode"}}</span>
           <select name="{{line.names.advantage}}" data-carl-with="mode">
             <option value="normal" {{#if (eq line.calc.mode "normal")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Normal"}}</option>
             <option value="advantage" {{#if (eq line.calc.mode "advantage")}}selected{{/if}}>{{localize "CARLRPG.Dialog.Advantage"}}</option>
@@ -221,10 +237,10 @@
           </select>
         </label>
         {{/if}}
+        {{#if (and @first ../showDifficulty)}}
+        {{#if (or ../difficultyBasis ../opposedHtml)}}<p class="carl-dialog-hint carl-dialog-difficulty-basis">{{../difficultyBasis}}</p>{{/if}}
+        {{/if}}
       </div>
-      {{#if (and @first ../showDifficulty)}}
-      {{#if (or ../difficultyBasis ../opposedHtml)}}<p class="carl-dialog-hint carl-dialog-difficulty-basis">{{../difficultyBasis}}</p>{{/if}}
-      {{/if}}
     </div>
     {{/each}}
     {{#if showDifficulty}}
