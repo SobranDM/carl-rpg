@@ -18,19 +18,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: pnpm Setup
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
       - name: Node Setup
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build CSS
-        run: npm run build
+        run: pnpm run build
 
       - name: Build Compendium Packs
-        run: npm run build:packs
+        run: pnpm run build:packs
 
       - name: Get Version
         id: get_version

@@ -119,13 +119,13 @@ https://github.com/SobranDM/carl-rpg/releases/latest/download/system.json
 ## Development
 
 ```
-npm install
-npm run build          # compile Sass -> css/carl-rpg.css
-npm run build:packs    # compile packs-source/*.json -> the LevelDB packs Foundry reads
-npm run unpack:packs   # the reverse - pull in-world compendium edits back into packs-source/
-npm run format         # format the code (oxfmt); format:check only reports
-npm run check:packs    # every compendium link in packs-source/ points at a real document
-npm run check:tooltips # tooltips use Foundry's tooltip attributes, not HTML titles
+pnpm install
+pnpm run build          # compile Sass -> css/carl-rpg.css
+pnpm run build:packs    # compile packs-source/*.json -> the LevelDB packs Foundry reads
+pnpm run unpack:packs   # the reverse - pull in-world compendium edits back into packs-source/
+pnpm run format         # format the code (oxfmt); format:check only reports
+pnpm run check:packs    # every compendium link in packs-source/ points at a real document
+pnpm run check:tooltips # tooltips use Foundry's tooltip attributes, not HTML titles
 ```
 
 `build:packs` and `unpack:packs` need exclusive access to the compiled
@@ -138,7 +138,7 @@ module: each area of the system has its own batch under `module/quench/`.
 To see what the PDF importer pulls out of a book without Foundry:
 
 ```
-npm run import:pdf -- "path/to/book.pdf"   # writes pdf_local/<book>/ (gitignored)
+pnpm run import:pdf "path/to/book.pdf"   # writes pdf_local/<book>/ (gitignored)
 ```
 
 See `CHANGELOG.md` for release history.
