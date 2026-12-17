@@ -339,7 +339,12 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       context.headerChips = this.#headerChips(item, context);
       context.damageSummary = this.#damageSummary(item.system.baseDamage);
     }
-    if (item.type === "mobAttack") context.headerChips = this.#mobAttackChips(item);
+    if (item.type === "mobAttack") {
+      context.headerChips = this.#mobAttackChips(item);
+      // A Vehicle's built-in weapon: who fires it with what, not a to-hit
+      // (helpers/vehicle-weapons.mjs).
+      context.isVehicleWeapon = item.parent?.type === "vehicle";
+    }
 
     // Suggestions for the Skill Rank / Skill Damage ChangeEntry target field
     // (see changes-editor.hbs) - Skill/Spell/Damage Effect names are

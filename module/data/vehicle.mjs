@@ -2,6 +2,7 @@ import CarlRPGActorBase from "./actor-base.mjs";
 import { ownerIds, withOwners } from "../helpers/ownership.mjs";
 import { deriveDefenses } from "./shared/derive-creature.mjs";
 import { currentFloor } from "../helpers/floor.mjs";
+import { legacyAttackItems } from "../helpers/mob-attacks.mjs";
 
 /** The driving Skill keys a vehicle stored before 0.7.0, and the Skills they named. */
 export const LEGACY_DRIVE_SKILLS = Object.freeze({
@@ -125,9 +126,12 @@ export default class CarlRPGVehicle extends CarlRPGActorBase {
       }),
     });
 
-    // Built-in weapons - a Mob's Attack shape (so a GM-crewed vehicle fires
-    // through CarlDice.rollMobAttack), plus the Attack Skill and Stat a
-    // crawler occupant fires it with (module/helpers/vehicle-weapons.mjs).
+    // The OLD built-in weapons list. Since 0.8.10 a vehicle's weapons are
+    // `mobAttack` items it owns (module/data/mob-attack.mjs, with the Skill
+    // and Stat a gunner fires them with - helpers/vehicle-weapons.mjs). The
+    // field stays only so old data can be read and converted: a vehicle
+    // created with a list has it turned into items (_preCreate), and the
+    // 0.8.10 migration converts existing ones. Nothing reads it otherwise.
     schema.attacks = new fields.ArrayField(
       new fields.SchemaField({
         name: new fields.StringField({ required: true, blank: true, initial: "" }),
@@ -170,6 +174,14 @@ export default class CarlRPGVehicle extends CarlRPGActorBase {
       !options?.carlMigration && user?.character?.type === "character" ? user.character : null;
     const owners = ownerIds(crawler);
     if (owners.length) updates.ownership = withOwners(data.ownership, owners);
+    // Created with the old weapons list (a macro, an old compendium's
+    // vehicle): its weapons become items, as a Mob's Attacks do.
+    const attacks = sys.attacks;
+    if (Array.isArray(attacks) && attacks.length) {
+      const startSort = Math.max(0, ...(data.items ?? []).map((i) => i.sort ?? 0));
+      updates.items = [...(data.items ?? []), ...legacyAttackItems(attacks, { startSort })];
+      updates.system.attacks = [];
+    }
     this.parent.updateSource(updates);
   }
 

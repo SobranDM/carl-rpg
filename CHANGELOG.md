@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 0.8.10
+
+- **Tattoos Have Their Own Section:** Tattoos are no longer Accessories. They go in a new Tattoos section under the Accessories, with no limit on how many a crawler wears.
+  - The section counts the Stat and Skill bonuses your tattoos give against the limit in the core rulebook. It warns, but doesn't stop you, since dungeon-made tattoos can break the rules.
+  - Existing tattoos move over automatically and stay worn.
+- **Grinding Errata:** Passive Skills can now be ground. They Rank up on their own once you've ground enough hours, with no Advancement Check.
+  - Skills that only increase by magical means still can't be ground. This includes Skills like Cockroach, which are only closed past a certain Rank.
+  - Only your own Ranks count. Gear that gives you a Skill doesn't make it grindable.
+  - Decided that Character Actor can't be ground either, since its Rank only goes up when you descend.
+- **More Variety in Magic Items:** Rolled magic items pick from a lot more base items for every body part, so you shouldn't see a Hoodie every time.
+  - A review of the novels showed that the dungeon mixes modern and fantasy items rather than keeping them apart, so each list is roughly a third modern, a third fantasy, and a third that could be either.
+- **More Weak Magic in Bronze Boxes:** Bronze boxes now have a bunch of new +1 DR armor for every slot, from football helmets to mail coifs.
+  - These stack across slots, so a lucky crawler can collect more Damage Resistance from Bronze boxes than before.
+- **No Gold on the First Floor:** Loot boxes opened on the First Floor no longer contain gold, the same as First-Floor Mobs (#54).
+- **GM Stat Editing:** The Spend Stat Points dialog has a GM-only Change Freely checkbox, so a GM can move Stat points around however they like (#58).
+  - Useful for fixing mistakes or building Mobs by hand.
+  - Points are still counted, and the dialog warns when the Stats are overspent for the current Level.
+- **Junk Tracking:** A Junk count now sits beside Gold in the Inventory, so Misc. Junk no longer needs its own item (#60).
+- **Vehicle Rules Pass:** Vehicles now cover much more of the core rulebook's vehicle rules in combat (#57).
+  - A vehicle's DR protects its occupants from every hit, and their tokens ride along when the vehicle moves.
+  - Mobs can drive, ram, and fire built-in weapons. Ramming is the driver's Attack Action.
+  - Built-in weapons are now Mob Attack items with Areas, Debuffs, and cooldowns, and the Vehicle tab matches the other sheets.
+
 ## 0.8.9
 
 - **Area Attacks on the Map:** Skills, Spells, thrown explosives, and Mob Attacks with an area gain a template which is placed on the map for targeting.

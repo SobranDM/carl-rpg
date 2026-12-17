@@ -38,7 +38,7 @@ import {
   typicalAttackDice,
 } from "../helpers/mob-attacks.mjs";
 import { isLootBoxItem, takeLootItem } from "../helpers/loot-box.mjs";
-import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, isPet, isVehicle } from "../helpers/actor-kinds.mjs";
 import {
   BLANK_ROUND,
   resolveOccupant,
@@ -66,7 +66,7 @@ import {
   useHotlistSlot,
 } from "../helpers/hotlist.mjs";
 import { rollRam } from "../helpers/vehicle-ram.mjs";
-import { fireVehicleWeapon } from "../helpers/vehicle-weapons.mjs";
+import { fireAsMobCrew, fireVehicleWeapon, gunnersFor } from "../helpers/vehicle-weapons.mjs";
 import { damageEffectFits, effectiveRank } from "../helpers/modifiers.mjs";
 import { petOwner } from "../helpers/pets.mjs";
 import { commandPet, describePetCommand, petFight } from "../helpers/pet-command.mjs";
@@ -693,6 +693,24 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       context.mobAttacks = await this.#prepareMobAttacks(enrich, context.currentFloor);
       this.#prepareMobContext(context);
     }
+    if (context.isVehicle) {
+      // Its built-in weapons (mobAttack items it owns), in the Mob Attacks'
+      // rows: who fires them with what, in place of a to-hit.
+      const { statAbbreviations } = CONFIG.CARLRPG;
+      const canFire = gunnersFor(actor).length > 0;
+      context.vehicle.weapons = (await this.#prepareMobAttacks(enrich, context.currentFloor)).map(
+        (w) => {
+          const sys = actor.items.get(w.id)?.system ?? {};
+          return {
+            ...w,
+            canFire,
+            gunner: [game.i18n.localize(statAbbreviations[sys.stat] ?? ""), sys.skill]
+              .filter(Boolean)
+              .join(" · "),
+          };
+        },
+      );
+    }
     if (context.isCharacter) {
       await this.#prepareDetailsBoxes(context, enrich);
       await this.#prepareBenefits(context, enrich);
@@ -911,6 +929,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       boarder,
       canBoard: !!boarder && !full,
       canDrive: canDrive(vehicle),
+      // A Mob driver doesn't roll, but the GM can ram with it (vehicle-ram.mjs).
+      mobRam: isGM && !!driver && !isCrawler(driver) && !isPet(driver),
       canControl: isGM || vehicle.isOwner || owns(driver),
       roundLabel,
       moveHint: game.i18n.format("CARLRPG.Vehicle.MoveHint", {
@@ -919,17 +939,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         bonus: status.driveBonus,
       }),
       nitrousReady: sys.upgrades.nitrous.installed && !status.nitrousActive,
-      weapons: sys.attacks.map((w, index) => ({
-        ...w,
-        index,
-        damageTypeLabel: w.damageType ? loc(cfg.damageTypes[w.damageType]) : "",
-        canFire: occupants.some(
-          (o) =>
-            !o.missing &&
-            owns(resolveOccupant(o.uuid)) &&
-            rollsLikeCrawler(resolveOccupant(o.uuid)),
-        ),
-      })),
       perFloor: ["shockAbsorbers", "fuzzyDice"]
         .filter((key) => sys.upgrades[key].installed)
         .map((key) => ({
@@ -1465,12 +1474,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    */
   static #onRollMobAttack(event, target) {
     event.preventDefault();
-    // A Mob's Attack by its item; a Vehicle's weapon (fired as a Mob Attack
-    // by its crew) by its place in the Vehicle's list.
+    // A Mob's Attack by its item; a Vehicle's weapon is fired by a Mob
+    // aboard, as its own Attack (helpers/vehicle-weapons.mjs).
     const itemId = itemRow(target)?.dataset.itemId;
-    const ref =
-      itemId ?? (target.dataset.index !== undefined ? Number(target.dataset.index) : null);
-    return ref === null ? null : CarlDice.rollMobAttack(this.actor, ref);
+    if (!itemId) return null;
+    if (isVehicle(this.actor)) return fireAsMobCrew(this.actor, itemId);
+    return CarlDice.rollMobAttack(this.actor, itemId);
   }
 
   /**
@@ -1871,7 +1880,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   /** A crawler occupant fires a built-in weapon. @private */
   static #onFireVehicleWeapon(event, target) {
     event.preventDefault();
-    return fireVehicleWeapon(this.actor, Number(target.dataset.index));
+    const itemId = itemRow(target)?.dataset.itemId;
+    return itemId ? fireVehicleWeapon(this.actor, itemId) : null;
   }
 
   /** Fill in the picked Table 7 preset. @private */
@@ -2044,13 +2054,15 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       }
       return awardAchievement(definition, this.actor);
     }
-    // A Vehicle carries gear as Cargo; it has no Skills, Benefits or Class.
-    if (isVehicle(this.actor) && item.type !== "item") {
+    // A Vehicle carries gear as Cargo, and its built-in weapons; it has no
+    // Skills, Benefits or Class.
+    if (isVehicle(this.actor) && !["item", MOB_ATTACK_TYPE].includes(item.type)) {
       ui.notifications.warn(game.i18n.localize("CARLRPG.Vehicle.OnlyCargo"));
       return null;
     }
-    // A Mob's Attack is a stat block line: only a Mob has one.
-    if (item.type === MOB_ATTACK_TYPE && this.actor.type !== "mob") {
+    // A Mob's Attack is a stat block line: only a Mob has one (and a
+    // Vehicle, as a built-in weapon).
+    if (item.type === MOB_ATTACK_TYPE && !["mob", "vehicle"].includes(this.actor.type)) {
       ui.notifications.warn(game.i18n.localize("CARLRPG.MobAttack.MobsOnly"));
       return null;
     }

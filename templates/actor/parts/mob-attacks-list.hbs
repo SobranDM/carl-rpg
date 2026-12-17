@@ -4,14 +4,23 @@
       Debuffs it gives under it, the to-hit and damage on the right, then
       Attack (the crosshairs: declare it in Declaration, post it otherwise -
       Mobs never roll, p.267), edit and delete. The printed effect opens
-      under the row. Context: mobAttacks (actor-sheet.mjs #prepareMobAttacks). --}}
+      under the row. Context: mobAttacks (actor-sheet.mjs #prepareMobAttacks).
+      A Vehicle's built-in weapons use it too (vehicle.hbs, with
+      vehicleWeapons=true): who fires them with what in place of the to-hit,
+      Fire for a crawler aboard, and the GM's fire as a Mob aboard
+      (helpers/vehicle-weapons.mjs). --}}
 <div class="carl-mob-attacks">
   <header class="carl-mob-attacks-head">
+    {{#if vehicleWeapons}}
+    <span class="carl-mob-attacks-title">{{localize "CARLRPG.Vehicle.Weapons"}}</span>
+    <span class="carl-mob-attacks-count">{{mobAttacks.length}}</span>
+    {{else}}
     <span class="carl-mob-attacks-title">{{localize "CARLRPG.MobAttack.Section"}}</span>
     {{!-- Table 51 (p.271-272): the main Attack's typical damage dice for
           this Level, a Boss one row on - a hint, never enforced. --}}
     <span class="carl-mob-attacks-dice" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.TypicalDiceHint'}}">{{mobTypicalDice}}</span>
     <span class="carl-mob-attacks-count" tabindex="0" data-tooltip="{{localize 'CARLRPG.MobAttack.CountHint'}}">{{mobAttackSummary}}</span>
+    {{/if}}
   </header>
   <ol class="carl-mob-attack-list">
     {{#each mobAttacks as |attack|}}
@@ -31,6 +40,24 @@
               {{/each}}
             </span>
           </span>
+          {{#if ../vehicleWeapons}}
+          <span class="carl-mob-attack-num" data-tooltip="{{localize 'CARLRPG.Vehicle.GunnerHint'}}">
+            <b>{{attack.gunner}}</b><small>{{attack.damage}}</small>
+          </span>
+          <span class="carl-mob-attack-acts">
+            {{#if attack.canFire}}
+            <button type="button" class="carl-mob-attack-icon is-primary" data-action="fireVehicleWeapon"
+              data-tooltip="{{localize 'CARLRPG.Vehicle.FireHint'}}" aria-label="{{localize 'CARLRPG.Vehicle.Fire'}}">
+              <i class="fas fa-crosshairs" aria-hidden="true"></i>
+            </button>
+            {{/if}}
+            {{#if @root.isGM}}
+            <button type="button" class="carl-mob-attack-icon" data-action="rollMobAttack"
+              data-tooltip="{{localize 'CARLRPG.Vehicle.FireAsCrewHint'}}" aria-label="{{localize 'CARLRPG.Vehicle.FireAsCrewHint'}}">
+              <i class="fas fa-skull" aria-hidden="true"></i>
+            </button>
+            {{/if}}
+          {{else}}
           <span class="carl-mob-attack-num" {{#if (ne attack.toHitValue null)}}data-tooltip="{{localize 'CARLRPG.MobAttack.ToHitAt' floor=../currentFloor value=attack.toHitValue}}"{{/if}}>
             <b>{{attack.toHit}}</b><small>{{attack.damage}}</small>
           </span>
@@ -39,6 +66,8 @@
               data-tooltip="{{localize 'CARLRPG.MobAttack.AttackHint'}}" aria-label="{{localize 'CARLRPG.MobAttack.Attack'}}">
               <i class="fas fa-crosshairs" aria-hidden="true"></i>
             </button>
+          {{/if}}
+            {{#if @root.owner}}
             <button type="button" class="carl-mob-attack-icon" data-action="editItem"
               data-tooltip="{{localize 'DOCUMENT.Update' type=(localize 'TYPES.Item.mobAttack')}}" aria-label="{{localize 'DOCUMENT.Update' type=(localize 'TYPES.Item.mobAttack')}}">
               <i class="fas fa-pen" aria-hidden="true"></i>
@@ -47,6 +76,7 @@
               data-tooltip="{{localize 'DOCUMENT.Delete' type=(localize 'TYPES.Item.mobAttack')}}" aria-label="{{localize 'DOCUMENT.Delete' type=(localize 'TYPES.Item.mobAttack')}}">
               <i class="fas fa-trash" aria-hidden="true"></i>
             </button>
+            {{/if}}
           </span>
         </summary>
         <div class="carl-mob-attack-detail">
@@ -56,7 +86,15 @@
     </li>
     {{/each}}
   </ol>
+  {{#if vehicleWeapons}}
+  {{#if @root.owner}}
+  <a class="item-control carl-add-link" data-action="createItem" data-type="mobAttack" data-name="CARLRPG.Vehicle.NewWeapon">
+    <i class="fas fa-plus"></i> {{localize "CARLRPG.Vehicle.AddWeapon"}}
+  </a>
+  {{/if}}
+  {{else}}
   <a class="item-control carl-add-link" data-action="createItem" data-type="mobAttack" data-name="CARLRPG.MobAttack.New">
     <i class="fas fa-plus"></i> {{localize "CARLRPG.MobAttack.Add"}}
   </a>
+  {{/if}}
 </div>

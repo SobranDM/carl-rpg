@@ -22,6 +22,7 @@
                   it (ruled 2026-11-21). --}}
             <div class="carl-declare-attack-row">
                 <button type="button" class="carl-declare-attack" data-action="declare" data-attack-id="{{id}}"
+                        {{#if vehicleUuid}}data-vehicle-uuid="{{vehicleUuid}}"{{/if}} {{#if ram}}data-ram="1"{{/if}}
                         data-tooltip="{{localize "CARLRPG.Declare.AttackHint"}}">
                     <span class="carl-declare-attack-name">{{name}}</span>
                     <span class="carl-declare-attack-stats">
@@ -31,6 +32,7 @@
                     </span>
                 </button>
                 <button type="button" class="carl-declare-modify" data-action="declareModified" data-attack-id="{{id}}"
+                        {{#if vehicleUuid}}data-vehicle-uuid="{{vehicleUuid}}"{{/if}} {{#if ram}}data-ram="1"{{/if}}
                         data-tooltip-text="{{localize "CARLRPG.Declare.ModifyRoll"}}"
                         aria-label="{{localize "CARLRPG.Declare.ModifyRoll"}}">
                     <i class="fa-solid fa-sliders" inert></i>

@@ -1,6 +1,6 @@
 {{!-- Vehicle's Details tab (module/data/vehicle.mjs) - set up once: its
-      Table 7 stats (or a preset), upgrades, built-in weapons and
-      Resistances. Rendered in the "pet" tab slot (see actor-sheet.mjs
+      Table 7 stats (or a preset), upgrades and Resistances. Its built-in
+      weapons are items, added and edited on the Vehicle tab (vehicle.hbs). Rendered in the "pet" tab slot (see actor-sheet.mjs
       PART_TEMPLATES). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="pet">
   <fieldset class="carl-pet-setup">
@@ -76,12 +76,6 @@
         {{#if (ne system.upgrades.fuzzyDice.usedFloor null)}}<a data-action="resetUpgradeUse" data-upgrade="fuzzyDice" data-tooltip-text="{{localize 'CARLRPG.Vehicle.PerFloor.Reset'}}"><i class="fas fa-undo"></i></a>{{/if}}
       </label>
     </div>
-  </fieldset>
-
-  <fieldset class="carl-pet-setup">
-    <legend>{{localize "CARLRPG.Vehicle.Weapons"}}</legend>
-    <p class="carl-hint">{{localize "CARLRPG.Vehicle.WeaponsHint"}}</p>
-    {{> "systems/carl-rpg/templates/actor/parts/attacks-list.hbs"}}
   </fieldset>
 
   <fieldset class="carl-pet-setup">

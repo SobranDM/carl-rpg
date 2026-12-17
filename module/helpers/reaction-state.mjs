@@ -629,6 +629,8 @@ export function buildReactionState(combat, declarations) {
       targetEffects: d.targetEffects ?? [],
       // Where it was placed on the map (helpers/area-template.mjs areaRecord).
       area: d.area ?? null,
+      // A Mob's ram: its recoil and the occupants' share, at Resolution.
+      ram: d.ram ?? null,
     };
     for (const row of Object.values(d.targetRows ?? {}).sort(
       (a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)),

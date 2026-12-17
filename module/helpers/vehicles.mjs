@@ -227,6 +227,8 @@ export function registerVehicleHooks() {
       if (isVehicle(actor)) invalidateSeatIndex();
     });
   }
+  Hooks.on("moveToken", rideAlong);
+
   for (const hook of [
     "createToken",
     "updateToken",
@@ -239,6 +241,41 @@ export function registerVehicleHooks() {
   ]) {
     Hooks.on(hook, invalidateSeatIndex);
   }
+}
+
+/**
+ * Occupants' tokens ride along (#57 - the reporter's idea, not a book rule):
+ * when a vehicle's token moves, the tokens of everyone aboard on the same
+ * scene move by as much. Done once, by the active GM, and through walls and
+ * difficult terrain (they're inside the vehicle). Their own moves don't
+ * carry the vehicle, and a ride-along move doesn't start another.
+ * @param {TokenDocument} token
+ * @param {{origin: {x: number, y: number}, destination: {x: number, y: number}}} movement
+ * @param {object} operation
+ */
+function rideAlong(token, movement, operation) {
+  if (!game.users.activeGM?.isSelf || operation?.carlRideAlong) return;
+  const vehicle = token.actor;
+  if (!isVehicle(vehicle)) return;
+  const dx = (movement?.destination?.x ?? 0) - (movement?.origin?.x ?? 0);
+  const dy = (movement?.destination?.y ?? 0) - (movement?.origin?.y ?? 0);
+  if (!dx && !dy) return;
+  const aboard = new Set(vehicle.system.occupants.map((o) => o.uuid));
+  const riders = token.parent.tokens.filter(
+    (t) => t !== token && t.actor && !isVehicle(t.actor) && aboard.has(t.actor.uuid),
+  );
+  if (!riders.length) return;
+  const through = { method: "api", constrainOptions: { ignoreWalls: true, ignoreCost: true } };
+  void token.parent
+    .updateEmbeddedDocuments(
+      "Token",
+      riders.map((t) => ({ _id: t.id, x: t.x + dx, y: t.y + dy })),
+      {
+        carlRideAlong: true,
+        movement: Object.fromEntries(riders.map((t) => [t.id, through])),
+      },
+    )
+    .catch((err) => console.error("CarlRPG | occupants couldn't ride along", err));
 }
 
 /**

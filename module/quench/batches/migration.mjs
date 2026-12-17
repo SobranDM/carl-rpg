@@ -26,6 +26,7 @@ import {
   GEAR_SKILLS_MIGRATION_ID,
   ADVANCEMENT_GATES_MIGRATION_ID,
   TATTOOS_MIGRATION_ID,
+  VEHICLE_WEAPONS_MIGRATION_ID,
   isBookHandToHandList,
   loadWeaponSkillSources,
   looksLikeWeapon,
@@ -154,6 +155,7 @@ export default function register(quench) {
             GEAR_SKILLS_MIGRATION_ID,
             ADVANCEMENT_GATES_MIGRATION_ID,
             TATTOOS_MIGRATION_ID,
+            VEHICLE_WEAPONS_MIGRATION_ID,
           ]);
           const p = migrationPlan({ done: oldIds, hasContent: true });
           assert.sameMembers(

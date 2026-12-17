@@ -109,7 +109,7 @@ import {
 } from "../helpers/actions.mjs";
 import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { collectVehicleRows } from "../helpers/vehicle-rows.mjs";
-import { attackDifficultyParts, mobVsVehicleRows } from "../helpers/attack-targets.mjs";
+import { attackDifficultyParts, mobVsVehicleRows, ramRecoil } from "../helpers/attack-targets.mjs";
 import { outsideHotlist, refuseOutsideHotlist, swapForAttack } from "../helpers/hotlist.mjs";
 import { findSkillLikeItem } from "../helpers/race-class-grants.mjs";
 import {
@@ -1089,6 +1089,19 @@ function rangeNote(range) {
  * @param {boolean} usesAction
  * @returns {boolean}  False: refused, none left.
  */
+/**
+ * The item a Mob Attack comes from, for its cooldown: the Mob's own, or the
+ * weapon of a vehicle it rides (`sourceItem`). Null for a ram.
+ * @param {Actor} actor
+ * @param {object} attack  mobAttackFor's shape.
+ * @returns {Item|null}
+ */
+function attackItemOf(actor, attack) {
+  if (attack?.sourceItem) return attack.sourceItem;
+  const item = attack?.id ? actor.items.get(attack.id) : null;
+  return item?.type === "mobAttack" ? item : null;
+}
+
 function settleAction(ctx, usesAction) {
   if (!usesAction) {
     ctx.free();
@@ -2960,17 +2973,19 @@ export default class CarlDice {
    * does, so Roll Evade / Taunt / Apply Damage work on it unchanged. The
    * Attack's "Target's Evade" (Advantage/Disadvantage on Evades against it -
    * helpers/evade-mode.mjs) is kept on its rows, for those Evades.
-   * @param {Actor} actor  The attacking Mob (or a GM-crewed Vehicle).
-   * @param {string|number} ref  The Attack item's id - or (tests, macros) its
-   *   place in the Mob's Attacks; a Vehicle's weapon by its place in its
-   *   list (module/helpers/mob-attacks.mjs mobAttackFor).
-   * @param {{skipDialog?: boolean, token?: Token|TokenDocument}} [options]
+   * @param {Actor} actor  The attacking Mob.
+   * @param {string|number|null} ref  The Attack item's id - or (tests,
+   *   macros) its place in the Mob's Attacks (module/helpers/mob-attacks.mjs
+   *   mobAttackFor). Unused when `attack` is given.
+   * @param {{skipDialog?: boolean, token?: Token|TokenDocument, attack?: object}} [options]
    *   token: the Mob's token it comes from (the Declare HUD's), for an Area
    *   Attack placed on the map (docs/area-templates.md Phase 4).
+   *   attack: one the Mob makes from a vehicle it rides (mob-attacks.mjs
+   *   vehicleWeaponAttack, vehicleRamAttack) - still the Mob's own Action.
    * @returns {Promise<ChatMessage|null>}
    */
   static async rollMobAttack(actor, ref, options = {}) {
-    const attack = mobAttackFor(actor, ref);
+    const attack = options.attack ?? mobAttackFor(actor, ref);
     const name = attack?.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed");
     // Checked once its targets are known: a preview at no one is free.
     return takeAction(
@@ -2992,14 +3007,14 @@ export default class CarlDice {
     if (!attack) return null;
     if (isBlockedByDebuff(actor)) return null;
     // Ticked Area with no shape read or set (ruling 1): said, and made
-    // against the targets. A vehicle's weapon isn't placed yet - no warning.
-    const isOwnAttack = !!attack.id && actor.items.get(attack.id)?.type === "mobAttack";
-    if (attack.isArea && !attack.areaSpec && isOwnAttack && mapCaster(actor, token))
+    // against the targets.
+    const attackItem = attackItemOf(actor, attack);
+    if (attack.isArea && !attack.areaSpec && attackItem && mapCaster(actor, token))
       ui.notifications.warn(game.i18n.format("CARLRPG.Area.Unreadable", { name: attack.name }));
     const caster = attack.areaSpec ? mapCaster(actor, token) : null;
     if (!caster) return CarlDice._mobAttackAt(ctx, actor, attack, { skipDialog });
     // Asked before it's placed: still cooling down, or no Action left.
-    const cooldown = await passCooldown(attack.id ? actor.items.get(attack.id) : null);
+    const cooldown = await passCooldown(attackItem);
     if (!cooldown.ok || !ctx.require()) return null;
     const area = await aimMobArea(caster, attack.areaSpec, {
       range: rangeFeet(attack.range),
@@ -3053,9 +3068,9 @@ export default class CarlDice {
       return null;
     }
     // Still cooling down (issue #33 - helpers/cooldowns.mjs): asked before
-    // anything is spent. A preview with no target doesn't use it. A
-    // Vehicle's weapon has no item, so no cooldown.
-    const attackItem = attack.id ? actor.items.get(attack.id) : null;
+    // anything is spent. A preview with no target doesn't use it. A ram has
+    // no item, so no cooldown.
+    const attackItem = attackItemOf(actor, attack);
     const cooldown =
       asked ?? (targetUuids.length ? await passCooldown(attackItem) : { ok: true, early: false });
     if (!cooldown.ok) return null;
@@ -3072,8 +3087,9 @@ export default class CarlDice {
         ownerName: actor.name,
         idPrefix: "self",
       }).map((r) => (r.kind === "noDex" ? { ...r, defaultOn: false } : r)),
-      // A Mob driving a vehicle: the driver's Disadvantage (p.72).
-      ...collectVehicleRows(actor, "attack"),
+      // A Mob driving a vehicle: the driver's Disadvantage (p.72) - not
+      // with the vehicle's own weapons or a ram, which are driving.
+      ...collectVehicleRows(actor, "attack", { builtIn: !!attack.vehicleUuid }),
     ];
     // Against a vehicle: the "head-on" row that raises the to-hit (it's
     // compared with the vehicle's Difficulty - module/helpers/attack-targets.mjs).
@@ -3144,6 +3160,10 @@ export default class CarlDice {
           evadeMode,
         }).row,
     );
+    // A ram hits the creature or vehicle it's aimed at: no Near Miss
+    // redirect onto a target's vehicle (as a crawler's, vehicle-ram.mjs).
+    if (attack.ram)
+      for (const row of targetRowList) Object.assign(row, { vehicleUuid: null, vehicleName: null });
     const freeEvade = !!targetRowList[0]?.freeEvade;
 
     // A phased fight's Mob Action Declaration (p.81): the Attack is recorded
@@ -3197,6 +3217,10 @@ export default class CarlDice {
         area: area ? areaRecord(area) : null,
         // The Debuffs it gives, each with when it lands (docs/mob-sheet.md).
         targetEffects: attack.targetEffects,
+        // Fired from a vehicle the Mob rides; a ram's recoil
+        // (helpers/reaction-resolve.mjs).
+        vehicleUuid: attack.vehicleUuid ?? null,
+        ram: attack.ram ? { vehicleUuid: attack.ram.vehicleUuid } : null,
         spentConditions,
         cooldown: startedCooldown
           ? { uuid: attackItem.uuid, prior: priorCooldown, started: startedCooldown }
@@ -3272,6 +3296,21 @@ export default class CarlDice {
       // The target's Evade against it, kept on each row too (helpers/evade-mode.mjs).
       if (evadeMode) flags.evadeMode = evadeMode;
       if (freeEvade) flags.freeEvade = true;
+    }
+    // A Mob's ram (helpers/vehicle-ram.mjs rollRam): the rammer's recoil
+    // row, landing only if the ram hits its first target.
+    const rammer = attack.ram ? fromUuidSync(attack.ram.vehicleUuid) : null;
+    if (rammer && targetUuids.length && flags.targetRows) {
+      const recoil = ramRecoil({
+        vehicle: rammer,
+        primary: targets[0].actor,
+        raw: damageByType.bludgeoning ?? 0,
+        id: `t${targetRowList.length}`,
+        hit: !!targetRowList[0]?.hit,
+      });
+      flags.targetRows[recoil.row.id] = recoil.row;
+      flags.targetUuids = [...targetUuids, rammer.uuid];
+      flags.ram = recoil.ram;
     }
     // Where it was placed (helpers/area-template.mjs): for erasing its
     // drawing, and for hiding from players the rows they can't see.

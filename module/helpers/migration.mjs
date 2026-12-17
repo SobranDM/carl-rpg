@@ -127,6 +127,9 @@ export const ADVANCEMENT_GATES_MIGRATION_ID = "0.8.10-advancement-gates";
 /** 0.8.10: tattoos out of the Accessories, into the Doll's Tattoos (migrateTattoos). */
 export const TATTOOS_MIGRATION_ID = "0.8.10-tattoos";
 
+/** 0.8.10: a Vehicle's built-in weapons as `mobAttack` items (migrateVehicleWeapons). */
+export const VEHICLE_WEAPONS_MIGRATION_ID = "0.8.10-vehicle-weapons";
+
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
 
@@ -2936,6 +2939,51 @@ async function migrateTattoos({ fail = NO_FAIL } = {}) {
   return { changed, errors };
 }
 
+/**
+ * 0.8.10 made a Vehicle's built-in weapons `mobAttack` items it owns (with
+ * the gunner's Skill and Stat; helpers/vehicle-weapons.mjs) in place of its
+ * own list, `system.attacks` - as 0.7.0 did for a Mob's Attacks, with the
+ * same safe-to-rerun conversion (mob-attacks.mjs convertLegacyAttacks).
+ * World vehicles and the world's Actor compendiums; a vehicle's token is
+ * always linked, so it has no list of its own.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+export async function migrateVehicleWeapons({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const convert = async (actor) => {
+    const attacks = actor?.system?.attacks ?? [];
+    if (actor?.type !== "vehicle" || !attacks.length) return;
+    try {
+      await convertLegacyAttacks(actor, { attacks: foundry.utils.deepClone(attacks) });
+      changed += 1;
+    } catch (err) {
+      console.error(
+        `carl-rpg | 0.8.10 migration: couldn't convert the weapons of ${actor.name}`,
+        err,
+      );
+      errors += 1;
+      fail(actor.name, err);
+    }
+  };
+  for (const actor of game.actors) await convert(actor);
+  for (const pack of game.packs.filter((p) => p.documentName === "Actor" && shouldMigratePack(p))) {
+    try {
+      await withUnlockedPack(pack, async () => {
+        for (const actor of await pack.getDocuments()) await convert(actor);
+      });
+    } catch (err) {
+      console.error(
+        `carl-rpg | 0.8.10 migration: couldn't convert vehicle weapons in compendium ${pack.collection}`,
+        err,
+      );
+      errors += 1;
+      fail(pack.collection, err);
+    }
+  }
+  return { changed, errors };
+}
+
 /* -------------------------------------------------- */
 /*  The list                                          */
 /* -------------------------------------------------- */
@@ -2978,6 +3026,7 @@ export const MIGRATIONS = [
   { id: GEAR_SKILLS_MIGRATION_ID, version: "0.8.7", run: migrateGearSkills },
   { id: ADVANCEMENT_GATES_MIGRATION_ID, version: "0.8.10", run: migrateAdvancementGates },
   { id: TATTOOS_MIGRATION_ID, version: "0.8.10", run: migrateTattoos },
+  { id: VEHICLE_WEAPONS_MIGRATION_ID, version: "0.8.10", run: migrateVehicleWeapons },
 ];
 
 /**

@@ -2908,14 +2908,17 @@
   color: var(--carl-text-muted);
 }
 .carl-rpg .carl-mob-defenses .carl-defenses-row,
-.carl-rpg .carl-pet-defenses .carl-defenses-row {
+.carl-rpg .carl-pet-defenses .carl-defenses-row,
+.carl-rpg .carl-vehicle-defenses .carl-defenses-row {
   justify-content: space-between;
 }
 .carl-rpg .carl-mob-defenses .carl-resistances-button,
-.carl-rpg .carl-pet-defenses .carl-resistances-button {
+.carl-rpg .carl-pet-defenses .carl-resistances-button,
+.carl-rpg .carl-vehicle-defenses .carl-resistances-button {
   margin-left: 0;
 }
-.carl-rpg .carl-pet-defenses {
+.carl-rpg .carl-pet-defenses,
+.carl-rpg .carl-vehicle-defenses {
   padding-top: 6px;
 }
 .carl-rpg .carl-mob-defenses .carl-resistances-button.is-open {
@@ -2937,20 +2940,6 @@
 .carl-rpg .carl-debuffed-marker {
   font-size: 10px;
   color: var(--carl-danger);
-}
-.carl-rpg .carl-attacks-list .item-name {
-  flex: 2;
-}
-.carl-rpg .carl-attacks-list .carl-attack-tohit,
-.carl-rpg .carl-attacks-list .carl-attack-damage,
-.carl-rpg .carl-attacks-list .carl-attack-range {
-  flex: 0 0 70px;
-}
-.carl-rpg .carl-attacks-list .carl-attack-damage-type {
-  flex: 0 0 100px;
-}
-.carl-rpg .carl-attacks-list .carl-attack-effect {
-  flex: 3;
 }
 .carl-rpg .carl-mob-attacks-head .carl-mob-attacks-dice {
   margin-left: 8px;
@@ -3935,56 +3924,6 @@
 .carl-rpg .carl-pet-int-warning {
   color: var(--carl-hazard);
 }
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.flexrow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 5em 6.5em 8em 5em 56px;
-  grid-template-areas: "name tohit damage type range ctrl" "effect effect effect skill stat ctrl";
-  column-gap: 4px;
-  row-gap: 2px;
-  padding: 3px 2px;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.items-header {
-  height: auto;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle > li.items-header .carl-attack-effect {
-  text-align: left;
-  padding-left: 5px;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-name {
-  grid-area: name;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-tohit {
-  grid-area: tohit;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-damage {
-  grid-area: damage;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-damage-type {
-  grid-area: type;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-range {
-  grid-area: range;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-effect {
-  grid-area: effect;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-skill {
-  grid-area: skill;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .carl-attack-stat {
-  grid-area: stat;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-controls {
-  grid-area: ctrl;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle .item-prop {
-  border: none;
-}
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle input[type=text],
-.carl-rpg .carl-attacks-list.carl-attacks-list-vehicle select {
-  width: 100%;
-  min-width: 0;
-}
 .carl-rpg .carl-vehicle-model {
   font-style: italic;
 }
@@ -3992,19 +3931,17 @@
   border-color: var(--carl-accent);
   font-weight: bold;
 }
-.carl-rpg .carl-vehicle-statblock {
-  align-items: flex-start;
-}
-.carl-rpg .carl-vehicle-statblock .carl-stat-value {
-  display: flex;
-  align-items: center;
-  min-height: 1.6rem;
-}
-.carl-rpg .carl-vehicle-statblock .carl-vehicle-move {
+.carl-rpg .carl-vehicle-defenses .carl-vehicle-move {
   font-size: 1.4em;
   font-weight: bold;
 }
-.carl-rpg .carl-vehicle-statblock .carl-vehicle-round a {
+.carl-rpg .carl-vehicle-defenses .carl-hint {
+  margin: 0;
+}
+.carl-rpg .carl-vehicle-defenses .carl-vehicle-round {
+  margin-top: 4px;
+}
+.carl-rpg .carl-vehicle-defenses .carl-vehicle-round a {
   cursor: pointer;
 }
 .carl-rpg .carl-vehicle-actions {
@@ -4020,34 +3957,94 @@
 .carl-rpg .carl-vehicle-actions .carl-vehicle-round-override {
   min-width: 11em;
 }
-.carl-rpg .carl-vehicle-occupants,
-.carl-rpg .carl-vehicle-weapons,
-.carl-rpg .carl-vehicle-upgrades {
-  margin-bottom: 6px;
+.carl-rpg .carl-vehicle-block {
+  border: 1px solid color-mix(in srgb, var(--carl-border-soft) 70%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
 }
-.carl-rpg .carl-vehicle-occupants .item-name,
-.carl-rpg .carl-vehicle-weapons .item-name,
-.carl-rpg .carl-vehicle-upgrades .item-name {
+.carl-rpg .carl-vehicle-block > .carl-hint {
+  margin: 0;
+  padding: 4px 6px 6px;
+}
+.carl-rpg .carl-vehicle-block-head {
+  display: flex;
+  align-items: baseline;
+  padding: 2px 6px;
+  color: var(--carl-header-text);
+  background: var(--carl-header-bg);
+}
+.carl-rpg .carl-vehicle-block-title {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.carl-rpg .carl-vehicle-block-count {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.carl-rpg .carl-vehicle-block-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carl-rpg .carl-vehicle-block-list > li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 34px;
+  padding: 3px 6px;
+  border-top: 1px solid color-mix(in srgb, var(--carl-border-soft) 30%, transparent);
 }
-.carl-rpg .carl-vehicle-occupants .item-name img,
-.carl-rpg .carl-vehicle-weapons .item-name img,
-.carl-rpg .carl-vehicle-upgrades .item-name img {
+.carl-rpg .carl-vehicle-block-list > li:first-child {
+  border-top: none;
+}
+.carl-rpg .carl-vehicle-block-list img {
+  flex: 0 0 auto;
   border: none;
+  border-radius: 3px;
 }
-.carl-rpg .carl-vehicle-occupants .carl-vehicle-role,
-.carl-rpg .carl-vehicle-weapons .carl-vehicle-role,
-.carl-rpg .carl-vehicle-upgrades .carl-vehicle-role {
-  flex: 0 0 7em;
+.carl-rpg .carl-vehicle-block-list .carl-vehicle-empty {
+  font-style: italic;
+}
+.carl-rpg .carl-vehicle-occupant-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.carl-rpg .carl-vehicle-occupant-name a {
+  cursor: pointer;
+}
+.carl-rpg .carl-vehicle-role {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border: 1px solid var(--carl-border-soft);
+  border-radius: 3px;
+  font-size: 11px;
+}
+.carl-rpg .carl-vehicle-role[data-role=driver] {
+  border-color: var(--carl-accent);
+  font-weight: 700;
+}
+.carl-rpg .carl-vehicle-role.is-used {
+  opacity: 0.6;
+}
+.carl-rpg .carl-vehicle-occupant-acts {
+  display: inline-flex;
+  gap: 4px;
+  flex: 0 0 auto;
 }
 .carl-rpg .carl-vehicle-missing {
   opacity: 0.6;
 }
 .carl-rpg .carl-vehicle-board {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 4px 0;
+  padding: 4px 6px 0;
+  border-top: 1px solid color-mix(in srgb, var(--carl-border-soft) 30%, transparent);
 }
 .carl-rpg .carl-vehicle-board button {
   flex: 0 0 auto;
@@ -4059,10 +4056,6 @@
 }
 .carl-rpg .carl-vehicle-preset > * {
   flex: 0 0 auto;
-}
-.carl-rpg .carl-attack-skill,
-.carl-rpg .carl-attack-stat {
-  flex: 0 0 5em;
 }
 .carl-rpg .carl-hotlist {
   margin-bottom: 6px;

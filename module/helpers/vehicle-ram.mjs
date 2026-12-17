@@ -26,6 +26,7 @@ import {
   childRowId,
   crawlerAttackDifficulty,
   crawlerAttackRow,
+  ramRecoil,
 } from "./attack-targets.mjs";
 import { updateCardMessage } from "./chat-socket.mjs";
 import {
@@ -38,6 +39,9 @@ import {
 import { updateVehicle } from "./vehicles.mjs";
 import { canDrive } from "./vehicle-driving.mjs";
 import { createRollMessage } from "../chat/chat-card.mjs";
+import { applyDamageToActor } from "../chat/damage-card.mjs";
+import { takeAction } from "./actions.mjs";
+import { vehicleRamAttack } from "./mob-attacks.mjs";
 import { buildAttackTargetsFooter } from "../chat/attack-targets-card.mjs";
 import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
@@ -63,15 +67,16 @@ export function ramFormula(vehicle) {
  * @param {{skipDialog?: boolean}} [options]
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollRam(vehicle, { skipDialog = false } = {}) {
+export async function rollRam(vehicle, { skipDialog = false, token = null } = {}) {
   const loc = (key, data = {}) =>
     game.i18n.format(`CARLRPG.Vehicle.${key}`, { vehicle: vehicle.name, ...data });
   const driver = vehicleDriver(vehicle);
-  if (!driver || !rollsLikeCrawler(driver)) {
-    ui.notifications.warn(driver ? loc("MobDriver", { name: driver.name }) : loc("NoDriver"));
+  if (!driver) {
+    ui.notifications.warn(loc("NoDriver"));
     return null;
   }
-  if (!canDrive(vehicle)) {
+  // A Mob driver is the GM's to ram with; a crawler's, the GM's or its player's.
+  if (rollsLikeCrawler(driver) ? !canDrive(vehicle) : !game.user.isGM) {
     ui.notifications.warn(loc("NotYourVehicle"));
     return null;
   }
@@ -85,7 +90,33 @@ export async function rollRam(vehicle, { skipDialog = false } = {}) {
     ui.notifications.warn(loc("Ram.NoTarget"));
     return null;
   }
+  // A Mob doesn't roll (p.267): its ram is a Mob Attack - declared in a
+  // phased fight's Mob step, spending the driver's Action (ruled 2026-12-17).
+  if (!rollsLikeCrawler(driver)) {
+    return CarlDice.rollMobAttack(driver, null, {
+      attack: vehicleRamAttack(driver, vehicle, ramFormula(vehicle)),
+      skipDialog,
+      token,
+    });
+  }
+  // A crawler's ram is their Attack Action (ruled 2026-12-17).
+  return takeAction(
+    driver,
+    "attack",
+    game.i18n.format("CARLRPG.Actions.Label.Attack", { name: loc("Ram.AttackName") }),
+    () => crawlerRam(vehicle, driver, targets, { skipDialog, loc }),
+  );
+}
 
+/**
+ * A crawler driver's ram (rollRam): the Driving Check, then the card.
+ * @param {Actor} vehicle
+ * @param {Actor} driver
+ * @param {Token[]} targets
+ * @param {{skipDialog: boolean, loc: Function}} options
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function crawlerRam(vehicle, driver, targets, { skipDialog, loc }) {
   const floor = currentFloor();
   const primary = targets[0];
   // The Skill the vehicle names (Driving, Chopper Pilot or homebrew).
@@ -99,13 +130,13 @@ export async function rollRam(vehicle, { skipDialog = false } = {}) {
   });
   const check = await CarlDice.rollOpposedSkillCheck(driver, skill, {
     difficulty: crawlerAttackDifficulty(primary.actor, floor).difficulty,
-    // A ram spends no Action (known-gaps 7.3), so it isn't one here either.
     opponent: null,
     skipDialog,
     post: false,
     // An untrained stand-in is gained on the Tutorial Floors (CarlDice.learnByUse).
     markUse: true,
-    isAction: false,
+    // The driver's Attack Action (rollRam): Queasy and Staggered count.
+    isAction: true,
   });
   if (!check) return null;
   // A ram is a Check to operate the vehicle: it spends an Amazing Success's Advantage.
@@ -129,19 +160,15 @@ export async function rollRam(vehicle, { skipDialog = false } = {}) {
   const damageRoll = await new Roll(ramFormula(vehicle), { floor }).evaluate();
   const raw = damageRoll.total;
   // The rammer's own recoil row, if its ram connects with the first target.
-  const larger = (actorSizeValue(primary.actor) ?? 0) > vehicle.system.size;
-  const recoil = baseRow({
+  const recoil = ramRecoil({
+    vehicle,
+    primary: primary.actor,
+    raw,
     id: `t${rows.length}`,
-    target: { uuid: vehicle.uuid, actor: vehicle },
-    difficulty: null,
     hit: rows[0].hit,
-    amazing: false,
-    canEvade: false,
-    role: "recoil",
-    damageOverride: { bludgeoning: larger ? raw : Math.floor(raw / 2) },
   });
-  recoil.moveFactor = larger ? 0 : 0.5;
-  rows.push(recoil);
+  rows.push(recoil.row);
+  const larger = recoil.ram.larger;
 
   const damageByType = { bludgeoning: raw };
   const flags = {
@@ -156,7 +183,7 @@ export async function rollRam(vehicle, { skipDialog = false } = {}) {
     targetDifficulty: check.difficulty,
     attackerType: driver.type,
     attackerUuid: driver.uuid,
-    ram: { vehicleUuid: vehicle.uuid, raw, larger, primaryRowId: "t0" },
+    ram: recoil.ram,
   };
   const body = [
     `<p>${esc(loc(larger ? "Ram.LargerTarget" : "Ram.Recoil"))}</p>`,
@@ -239,6 +266,58 @@ export async function afterRamRowApplied(message, row, recipient, damage) {
       damage: share,
     }),
   );
+  return lines;
+}
+
+/**
+ * A declared Mob ram's aftermath (helpers/reaction-resolve.mjs, once its
+ * damage lands on the target it was aimed at): the rammer's recoil and Move
+ * (p.73), then half of what each vehicle took, less that vehicle's DR, to
+ * each of its occupants (their own DR applies). The phased fight's card has
+ * no rows to add, so it's applied here and told in the digest.
+ * @param {{vehicleUuid: string}} ram
+ * @param {Actor} primary  The rammed target.
+ * @param {number} raw  The ram's damage.
+ * @param {number} taken  The damage the target took, before DR.
+ * @returns {Promise<string[]>} Digest lines.
+ */
+export async function applyRamAftermath(ram, primary, raw, taken) {
+  const rammer = fromUuidSync(ram?.vehicleUuid ?? "");
+  if (!rammer) return [];
+  const larger = (actorSizeValue(primary) ?? 0) > rammer.system.size;
+  const recoil = larger ? raw : Math.floor(raw / 2);
+  const lines = [];
+  if (recoil > 0) lines.push(...(await applyDamageToActor(rammer, { bludgeoning: recoil }, false)));
+  await updateVehicle(rammer, {
+    "system.round": roundStamp(rammer, { ramFactor: larger ? 0 : 0.5 }),
+  });
+  lines.push(
+    game.i18n.format(larger ? "CARLRPG.Vehicle.Ram.Stopped" : "CARLRPG.Vehicle.Ram.Slowed", {
+      vehicle: esc(rammer.name),
+    }),
+  );
+  lines.push(...(await occupantsShare(rammer, recoil)));
+  if (isVehicle(primary)) lines.push(...(await occupantsShare(primary, taken)));
+  return lines;
+}
+
+/**
+ * "Occupants take half the damage their vehicle takes, reduced by their own
+ * Damage Resistance and the vehicle's" (p.73), applied at once.
+ * @param {Actor} vehicle
+ * @param {number} taken  What the vehicle took, before DR.
+ * @returns {Promise<string[]>}
+ */
+async function occupantsShare(vehicle, taken) {
+  const share = Math.max(
+    0,
+    Math.floor(taken / 2) - (vehicle.system.drEffective ?? vehicle.system.dr ?? 0),
+  );
+  const occupants = vehicleOccupants(vehicle).filter((o) => o.actor);
+  if (!share || !occupants.length) return [];
+  const lines = [];
+  for (const o of occupants)
+    lines.push(...(await applyDamageToActor(o.actor, { bludgeoning: share }, false)));
   return lines;
 }
 

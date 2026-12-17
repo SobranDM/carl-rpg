@@ -4,7 +4,8 @@ import { bakeItemGrants } from "../helpers/race-class-grants.mjs";
 import { applyRaceSize } from "../helpers/size.mjs";
 import { useConsumable } from "../helpers/consumables.mjs";
 import { earlyUseNote, passCooldown, startCooldown } from "../helpers/cooldowns.mjs";
-import { isMinion, isPet } from "../helpers/actor-kinds.mjs";
+import { isMinion, isPet, isVehicle } from "../helpers/actor-kinds.mjs";
+import { fireAsMobCrew, fireVehicleWeapon, gunnersFor } from "../helpers/vehicle-weapons.mjs";
 import { describePetCommand, petFight } from "../helpers/pet-command.mjs";
 import { refuseOutsideHotlist } from "../helpers/hotlist.mjs";
 import {
@@ -407,6 +408,13 @@ export class CarlRPGItem extends Item {
       return ui.notifications.warn(game.i18n.localize("CARLRPG.Warning.RollNeedsOwner"));
     }
 
+    // A vehicle's built-in weapon: fired by a crawler aboard, as its sheet's
+    // Fire does, or - for the GM, with none aboard - by a Mob crew.
+    if (this.type === "mobAttack" && isVehicle(this.actor)) {
+      return !gunnersFor(this.actor).length && game.user.isGM
+        ? fireAsMobCrew(this.actor, this.id)
+        : fireVehicleWeapon(this.actor, this.id);
+    }
     // A Mob's Attack: declared or posted against the targets (Mobs never roll).
     if (this.type === "mobAttack") return CarlDice.rollMobAttack(this.actor, this.id);
 

@@ -113,6 +113,19 @@ export function vehicleSeatOf(actor) {
   return seatIndex.get(occupantKey(actor)) ?? null;
 }
 
+/**
+ * The DR the vehicle an actor rides gives it against a hit (p.73: vehicle DR
+ * "reduces damage that hits the occupants and the vehicle itself"), added
+ * to its own where an Attack's damage is applied. Not for a ram's share or
+ * an explosion: those apply their own rule (helpers/vehicle-ram.mjs).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export function occupantDr(actor) {
+  const vehicle = vehicleSeatOf(actor)?.vehicle;
+  return vehicle ? Number(vehicle.system.drEffective ?? vehicle.system.dr) || 0 : 0;
+}
+
 /** A vehicle's round stamp with no round set: full Move, no result. */
 export const BLANK_ROUND = Object.freeze({
   combatId: "",

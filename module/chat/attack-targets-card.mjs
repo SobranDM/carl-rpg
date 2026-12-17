@@ -51,6 +51,7 @@ import { askGM, registerAskHandler, updateCardMessage } from "../helpers/chat-so
 import { applyDamageToActor } from "./damage-card.mjs";
 import { rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { afterRamRowApplied } from "../helpers/vehicle-ram.mjs";
+import { occupantDr } from "../helpers/vehicle-state.mjs";
 import { evadeIsFree, hasSpent, noteUndo, takeAction } from "../helpers/actions.mjs";
 import { blockedDamage } from "../helpers/damage-pipeline.mjs";
 import { evadeModeRows } from "../helpers/evade-mode.mjs";
@@ -956,6 +957,9 @@ async function applyRowDamage(message, row, target) {
     lines.push(
       ...(await applyDamageToActor(target.actor, damage, flags.damageIsMagic ?? true, {
         armorPiercing: !!flags.armorPiercing,
+        // The vehicle the target rides (p.73) - not on a ram's share or an
+        // explosion's row, which have their own rule (vehicle-ram.mjs).
+        extraDr: row.role === "occupant" ? 0 : occupantDr(target.actor),
       })),
     );
   }

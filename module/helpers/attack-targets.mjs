@@ -26,7 +26,7 @@ import {
 import { getDegreeOfSuccess, isHitDegree, staticEvade } from "./rules.mjs";
 import { scaleDamageByType } from "./damage-pipeline.mjs";
 import { isVehicle, rollsLikeCrawler } from "./actor-kinds.mjs";
-import { vehicleSeatOf, vehicleStatus } from "./vehicle-state.mjs";
+import { actorSizeValue, vehicleSeatOf, vehicleStatus } from "./vehicle-state.mjs";
 import { collectVehicleRows } from "./vehicle-rows.mjs";
 import { evadeModeOf } from "./evade-mode.mjs";
 
@@ -301,6 +301,33 @@ export function mobAttackRow({
   row.freeEvade = resolved.netAdvantage < 0;
   row.evadeMode = evadeModeOf(evadeMode);
   return { row, applied: resolved.applied };
+}
+
+/**
+ * A ram's recoil (p.73): the rammer's own row, landing only if the ram hits
+ * the target it was aimed at. "The ramming vehicle takes half the damage,
+ * and halves its Move. If the target is larger than the ramming vehicle,
+ * the vehicle takes full damage, and reduces its Move to 0ft." Used by a
+ * crawler's ram (helpers/vehicle-ram.mjs rollRam) and a Mob's (CarlDice
+ * rollMobAttack), with the card's `flags.ram` it returns.
+ * @param {{vehicle: Actor, primary: Actor, raw: number, id: string, hit: boolean, primaryRowId?: string}} options
+ *   primary: the target the ram was aimed at; raw: the ram's damage.
+ * @returns {{row: object, ram: object}}
+ */
+export function ramRecoil({ vehicle, primary, raw, id, hit, primaryRowId = "t0" }) {
+  const larger = (actorSizeValue(primary) ?? 0) > vehicle.system.size;
+  const row = baseRow({
+    id,
+    target: { uuid: vehicle.uuid, actor: vehicle },
+    difficulty: null,
+    hit,
+    amazing: false,
+    canEvade: false,
+    role: "recoil",
+    damageOverride: { bludgeoning: larger ? raw : Math.floor(raw / 2) },
+  });
+  row.moveFactor = larger ? 0 : 0.5;
+  return { row, ram: { vehicleUuid: vehicle.uuid, raw, larger, primaryRowId } };
 }
 
 /**

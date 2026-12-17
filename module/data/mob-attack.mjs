@@ -21,6 +21,11 @@ import { EVADE_MODES } from "../helpers/evade-mode.mjs";
  *    Major Fail or worse, or on a Critical Fail - "often when crawlers fail
  *    spectacularly at Evading an Attack" (p.267).
  *  - `description` (CarlRPGItemBase): the printed effect.
+ *  - `skill`, `stat`: only for a Vehicle's built-in weapon (the same item
+ *    type, owned by the vehicle - helpers/vehicle-weapons.mjs). A crawler
+ *    gunner rolls d20 + their Rank in `skill` + their `stat` Mod; a Mob
+ *    gunner's to-hit is 10 + its `stat` Mod + F (docs/release-0.8.10.md
+ *    #57, ruling 2). A weapon has no to-hit of its own.
  * Its own entry shape, not the Skills' (whose crit-only / Amazing-Success-
  * only flags are the attacker's roll; a Mob doesn't roll).
  */
@@ -80,6 +85,15 @@ export default class CarlRPGMobAttack extends CarlRPGItemBase {
       }),
       { required: true, initial: [] },
     );
+
+    // A Vehicle's built-in weapon only: who can fire it, and with what.
+    schema.skill = new fields.StringField({ required: true, blank: true, initial: "" });
+    schema.stat = new fields.StringField({
+      required: true,
+      blank: false,
+      initial: "dex",
+      choices: () => Object.keys(CONFIG.CARLRPG.stats),
+    });
 
     return schema;
   }

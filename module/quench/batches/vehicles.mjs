@@ -11,6 +11,7 @@ import {
   tableSixMove,
   stepUpDegree,
   drivingOutcome,
+  occupantDr,
 } from "../../helpers/vehicle-state.mjs";
 import {
   boardVehicle,
@@ -25,10 +26,22 @@ import {
   commitDrivingRound,
   drivingCardCurrent,
 } from "../../helpers/vehicle-driving.mjs";
-import { ramFormula, rollRam } from "../../helpers/vehicle-ram.mjs";
+import { applyRamAftermath, ramFormula, rollRam } from "../../helpers/vehicle-ram.mjs";
+import CarlDice from "../../dice/dice.mjs";
+import { declaredAttacks } from "../../helpers/declarations.mjs";
+import { actionRecord } from "../../helpers/actions.mjs";
+import { migrateVehicleWeapons } from "../../helpers/migration.mjs";
+import { reactionCardFor } from "../../chat/reaction-card.mjs";
+import { postDamageCard, rollAllDamage } from "../../helpers/reaction-resolve.mjs";
+import { vehicleWeaponAttack } from "../../helpers/mob-attacks.mjs";
 import { applyRow } from "../../chat/attack-targets-card.mjs";
 import { activeRows, childRowId } from "../../helpers/attack-targets.mjs";
-import { buildWeaponFire } from "../../helpers/vehicle-weapons.mjs";
+import {
+  buildWeaponFire,
+  fireVehicleWeapon,
+  vehicleWeaponsOf,
+} from "../../helpers/vehicle-weapons.mjs";
+import { activeCooldown } from "../../helpers/cooldowns.mjs";
 import { assignItemToSlot } from "../../helpers/equip-slots.mjs";
 import {
   attackDifficultyParts,
@@ -47,9 +60,11 @@ import {
   deleteTestCombat,
   dropOnSheet,
   PIN_D20_MID,
+  pressDialog,
   settle,
   useQuenchTimeout,
   waitFor,
+  withDialog,
   withFakeTargets,
   withPinnedDice,
   withSetting,
@@ -85,6 +100,35 @@ async function crawlerWithSkill(
     { name, type: "skill", system: { rank, governingStat: stat, category: "utility", upgrades } },
   ]);
   return actor;
+}
+
+/** A built-in weapon's item data (a `mobAttack` the vehicle owns). */
+function weaponData(name, system = {}) {
+  return {
+    name,
+    type: "mobAttack",
+    system: { damage: "2d6", damageType: "piercing", range: "50ft", stat: "dex", ...system },
+  };
+}
+
+/** An unstarted combat with these actors as combatants. */
+async function combatOf(...actors) {
+  const combat = await Combat.create({});
+  await combat.createEmbeddedDocuments(
+    "Combatant",
+    actors.map((a) => ({ actorId: a.id })),
+  );
+  return combat;
+}
+
+/** Put these actors aboard as passengers, after whoever is there. */
+async function addPassengers(vehicle, ...actors) {
+  await vehicle.update({
+    "system.occupants": [
+      ...vehicle.system.toObject().occupants,
+      ...actors.map((a) => ({ uuid: a.uuid, role: "passenger", name: a.name })),
+    ],
+  });
 }
 
 /** A vehicle with this crawler at the wheel. */
@@ -238,7 +282,12 @@ export default function register(quench) {
               sheet.element.querySelector('nav [data-tab="abilities"]').textContent,
               game.i18n.localize("CARLRPG.Tab.Vehicle"),
             );
-            assert.exists(sheet.element.querySelector(".carl-vehicle-header .carl-vehicle-move"));
+            assert.exists(
+              sheet.element.querySelector(
+                'section[data-tab="abilities"] .carl-vehicle-defenses .carl-vehicle-move',
+              ),
+              "this round's Move, in the Vehicle tab's boxed row (0.8.10)",
+            );
             assert.exists(
               sheet.element.querySelector('section[data-tab="pet"] [name="system.move"]'),
               "base Move is set up on Details",
@@ -246,6 +295,22 @@ export default function register(quench) {
             const { result } = await dropOnSheet(sheet, sheet.element, skill.toDragData());
             assert.isNull(result);
             assert.equal(v.items.size, 0);
+            // A Mob Attack is taken, as a built-in weapon (0.8.10).
+            const claw = await Item.create({
+              name: `Quench claw ${foundry.utils.randomID()}`,
+              type: "mobAttack",
+              system: { toHit: "12", damage: "1d6" },
+            });
+            try {
+              const { result: weapon } = await dropOnSheet(sheet, sheet.element, claw.toDragData());
+              assert.exists(weapon, "a Mob Attack is a weapon");
+              assert.deepEqual(
+                vehicleWeaponsOf(v).map((w) => w.name),
+                [claw.name],
+              );
+            } finally {
+              await claw.delete();
+            }
           } finally {
             await sheet.close();
             await deleteTestActor(v);
@@ -864,23 +929,14 @@ export default function register(quench) {
           const gunner = await crawlerWithSkill("gunner", "Aiming", 4, "dex");
           const v = await drivenVehicle(gunner);
           try {
-            await v.update({
-              "system.attacks": [
-                {
-                  name: "Turret",
-                  damage: "4d12",
-                  damageType: "piercing",
-                  range: "100ft",
-                  skill: "Aiming",
-                  stat: "dex",
-                },
-              ],
-            });
-            const fire = buildWeaponFire(v, 0, gunner);
+            const [turret] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Turret", { damage: "4d12", range: "100ft", skill: "Aiming" }),
+            ]);
+            const fire = buildWeaponFire(v, turret.id, gunner);
             assert.equal(fire.item.system.rank, 4);
             assert.equal(fire.item.system.governingStat, "dex");
             assert.equal(fire.item.system.baseDamage.dice, "4d12");
-            assert.deepEqual(fire.castAs.builtIn, { vehicleUuid: v.uuid, index: 0 });
+            assert.deepEqual(fire.castAs.builtIn, { vehicleUuid: v.uuid, weaponId: turret.id });
             const rows = collectVehicleRows(gunner, "attack", {
               skillItem: fire.item,
               builtIn: true,
@@ -896,18 +952,9 @@ export default function register(quench) {
           const gunner = await crawlerWithSkill("bonus gunner", "Handgun", 3, "dex");
           const v = await drivenVehicle(gunner);
           try {
-            await v.update({
-              "system.attacks": [
-                {
-                  name: "Gun",
-                  damage: "2d6",
-                  damageType: "piercing",
-                  range: "50ft",
-                  skill: "Handgun",
-                  stat: "dex",
-                },
-              ],
-            });
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Gun", { damage: "2d6", range: "50ft", skill: "Handgun" }),
+            ]);
             const sight = await createTestItem(gunner, "item", "Gun Sight", {
               name: "Gun Sight",
               system: {
@@ -916,17 +963,417 @@ export default function register(quench) {
               },
             });
             assert.equal(
-              buildWeaponFire(v, 0, gunner).item.system.rank,
+              buildWeaponFire(v, gun.id, gunner).item.system.rank,
               3,
               "carried, it gives nothing",
             );
             await assignItemToSlot(gunner, { slotType: "gear", slotKey: "head" }, sight);
-            const fire = buildWeaponFire(v, 0, gunner);
+            const fire = buildWeaponFire(v, gun.id, gunner);
             assert.equal(fire.item.system.rank, 5, "worn: Rank 3 + 2");
             assert.equal(fire.castAs.rank, 5);
           } finally {
             await deleteTestActor(v);
             await deleteTestActor(gunner);
+          }
+        });
+      });
+
+      describe("Mob crews, occupant DR and riding along (0.8.10, #57)", function () {
+        useQuenchTimeout(this);
+
+        it("a vehicle made with the old weapons list gets weapon items, Skill and Stat kept; the 0.8.10 migration converts a stored list", async function () {
+          const made = await createTestVehicle("legacy guns", {
+            system: {
+              attacks: [
+                {
+                  name: "Cannon",
+                  damage: "3d8",
+                  damageType: "fire",
+                  range: "60ft",
+                  effect: "Loud.",
+                  skill: "Aiming",
+                  stat: "int",
+                },
+              ],
+            },
+          });
+          const stored = await createTestVehicle("stored guns");
+          try {
+            const [cannon] = vehicleWeaponsOf(made);
+            assert.exists(cannon, "made as an item");
+            assert.equal(cannon.type, "mobAttack");
+            assert.equal(cannon.name, "Cannon");
+            assert.equal(cannon.system.skill, "Aiming");
+            assert.equal(cannon.system.stat, "int");
+            assert.equal(cannon.system.damageType, "fire");
+            assert.lengthOf(made._source.system.attacks, 0, "the list is cleared");
+
+            // A list written before 0.8.10.
+            await stored.update({
+              "system.attacks": [
+                {
+                  name: "Spike",
+                  damage: "1d6",
+                  damageType: "piercing",
+                  skill: "Driving",
+                  stat: "dex",
+                },
+              ],
+            });
+            const result = await migrateVehicleWeapons();
+            assert.isAtLeast(result.changed, 1);
+            assert.equal(result.errors, 0);
+            const after = game.actors.get(stored.id);
+            assert.deepEqual(
+              vehicleWeaponsOf(after).map((w) => [w.name, w.system.skill, w.system.stat]),
+              [["Spike", "Driving", "dex"]],
+            );
+            assert.lengthOf(after._source.system.attacks, 0, "the stored list is cleared");
+          } finally {
+            await deleteTestActor(made);
+            await deleteTestActor(stored);
+          }
+        });
+
+        it("a crawler gunner gets the weapon's Area, Armor-Piercing and Debuffs, their triggers mirrored onto the gunner's roll", async function () {
+          const gunner = await crawlerWithSkill("debuff gunner", "Aiming", 3, "dex");
+          const v = await drivenVehicle(gunner);
+          try {
+            const [a, b, c] = Object.keys(CONFIG.CARLRPG.debuffs);
+            // Not in the order given: matched by name.
+            const made = await v.createEmbeddedDocuments("Item", [
+              weaponData("Flamer", {
+                skill: "Aiming",
+                isArea: true,
+                areaOverride: "20ft Cone",
+                armorPiercing: true,
+                description: "<p>A 20ft Cone of fire.</p>",
+                targetEffects: [
+                  { debuffKey: a, trigger: "hit" },
+                  { debuffKey: b, trigger: "majorFail" },
+                  { debuffKey: c, trigger: "criticalFail" },
+                ],
+              }),
+              weaponData("Plain", {
+                skill: "Aiming",
+                description: "<p>A 20ft Cone, in words only.</p>",
+              }),
+            ]);
+            const [flamer, plain] = ["Flamer", "Plain"].map((n) => made.find((w) => w.name === n));
+            const fire = buildWeaponFire(v, flamer.id, gunner).item.system;
+            assert.isTrue(fire.armorPiercing);
+            assert.equal(fire.areaOverride, "20ft Cone");
+            assert.deepEqual(
+              fire.targetEffects.map((te) => [te.debuffKey, te.amazingSuccessOnly, te.critOnly]),
+              [
+                [a, false, false],
+                [b, true, false],
+                [c, false, true],
+              ],
+              "on a hit; the target's Major Fail is an Amazing Success; their Critical Fail a Critical Hit",
+            );
+            const other = buildWeaponFire(v, plain.id, gunner).item.system;
+            assert.equal(other.areaOverride, "");
+            assert.equal(other.description, "", "an unboxed weapon's text can't make it an Area");
+          } finally {
+            await deleteTestActor(v);
+            await deleteTestActor(gunner);
+          }
+        });
+
+        it("a Mob aboard fires at 10 + its Mod in the weapon's Stat + F, without the driver's Disadvantage, declared as its own Action", async function () {
+          const mob = await createTestMob("crew mob");
+          const pc = await createTestCharacter("crew target");
+          const v = await drivenVehicle(mob);
+          const combat = await combatOf(mob, pc);
+          try {
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Harpoon", { stat: "str", damage: "2d6" }),
+            ]);
+            const attack = vehicleWeaponAttack(mob, v, gun.id);
+            const mod = mob.system.stats.str.mod;
+            assert.equal(attack.toHit, `${10 + mod}+F`);
+            assert.equal(attack.vehicleUuid, v.uuid);
+            assert.exists(
+              collectVehicleRows(mob, "attack").find((r) => r.id === "vehicle-driving"),
+              "driving, a Mob's own Attack has the Disadvantage",
+            );
+            assert.notExists(
+              collectVehicleRows(mob, "attack", { builtIn: true }).find(
+                (r) => r.id === "vehicle-driving",
+              ),
+              "not with the vehicle's weapon",
+            );
+
+            await combat.startCombat();
+            const result = await withSetting("currentFloor", 2, () =>
+              withFakeTargets([{ actor: pc }], () =>
+                CarlDice.rollMobAttack(mob, null, { attack, skipDialog: true }),
+              ),
+            );
+            assert.isNull(result, "declared, not rolled");
+            const [d] = declaredAttacks(combat);
+            assert.exists(d, "declared in the Mob step");
+            assert.equal(d.vehicleUuid, v.uuid);
+            assert.equal(d.difficulty, 10 + mod + 2, "Floor 2");
+            assert.equal(d.damage, "2d6");
+            const mobCombatant = combat.combatants.find((c) => c.actor === mob);
+            const spent = actionRecord(combat, mobCombatant.id).spent;
+            assert.lengthOf(spent, 1, "the Mob's own Action");
+            assert.equal(spent[0].kind, "attack");
+          } finally {
+            await deleteTestCombat(combat);
+            for (const x of [v, mob, pc]) await deleteTestActor(x);
+          }
+        });
+
+        it("a Mob driver's ram is a Mob Attack: the target Evades against 10 + its DEX Mod + F, and the recoil waits on it", async function () {
+          await withSetting("currentFloor", 1, async () => {
+            const mob = await createTestMob("ramming mob");
+            const pc = await createTestCharacter("rammed pc");
+            const v = await drivenVehicle(mob, { system: { size: 4, move: 50 } });
+            let message = null;
+            try {
+              message = await withFakeTargets([{ actor: pc }], () =>
+                rollRam(v, { skipDialog: true }),
+              );
+              assert.exists(message, "rammed");
+              const flags = message.flags["carl-rpg"];
+              assert.exists(flags.ram);
+              assert.equal(flags.ram.vehicleUuid, v.uuid);
+              const rows = Object.values(flags.targetRows);
+              const hit = rows.find((r) => r.role === "target");
+              const recoil = rows.find((r) => r.role === "recoil");
+              assert.equal(hit.difficulty, 10 + mob.system.stats.dex.mod + 1);
+              assert.isNull(hit.vehicleUuid, "no Near Miss redirect");
+              assert.exists(recoil);
+              assert.equal(recoil.uuid, v.uuid);
+              assert.isAbove(flags.damageByType.bludgeoning, 0, "the ram's dice, as Bludgeoning");
+            } finally {
+              await message?.delete();
+              for (const x of [v, mob, pc]) await deleteTestActor(x);
+            }
+          });
+        });
+
+        it("a Mob ram declared in a phased fight has its aftermath when the Damage card rolls it", async function () {
+          const mob = await createTestMob("phased rammer");
+          const pc = await createTestCharacter("phased rammed");
+          const v = await drivenVehicle(mob, { system: { size: 4, move: 50 } });
+          const combat = await combatOf(mob, pc);
+          try {
+            await combat.startCombat();
+            const declared = await withSetting("currentFloor", 1, () =>
+              withFakeTargets([{ actor: pc }], () => rollRam(v, { skipDialog: true })),
+            );
+            assert.isNull(declared, "declared, not rolled");
+            const [d] = declaredAttacks(combat);
+            assert.deepEqual(d.ram, { vehicleUuid: v.uuid });
+            await waitFor(() =>
+              game.messages.some(
+                (m) => m.getFlag("carl-rpg", "phaseNotice")?.combatId === combat.id,
+              ),
+            );
+            await combat.nextTurn();
+            const card = reactionCardFor(combat);
+            assert.exists(card, "the Reaction card");
+            const damage = await postDamageCard(combat, card.getFlag("carl-rpg", "reaction"));
+            const flag = () => game.messages.get(damage.id).getFlag("carl-rpg", "reactionDamage");
+            assert.deepEqual(Object.values(flag().attacks)[0].ram, { vehicleUuid: v.uuid });
+            const hbBefore = v.system.hb.value;
+            await rollAllDamage(damage);
+            await waitFor(() => Object.values(flag().rows)[0].result, { message: "not rolled" });
+            const row = Object.values(flag().rows)[0];
+            assert.equal(v.system.round.ramFactor, 0.5, "same Size or smaller: half its Move");
+            assert.isBelow(v.system.hb.value, hbBefore, "the recoil");
+            assert.isTrue(
+              row.result.extra.some((l) => l.includes(v.name)),
+              "told on the Damage card",
+            );
+          } finally {
+            for (const m of game.messages.filter((m) =>
+              [
+                m.getFlag("carl-rpg", "reaction"),
+                m.getFlag("carl-rpg", "reactionDamage"),
+                m.getFlag("carl-rpg", "phaseNotice"),
+              ].some((f) => f?.combatId === combat.id),
+            ))
+              await m.delete();
+            await deleteTestCombat(combat);
+            for (const x of [v, mob, pc]) await deleteTestActor(x);
+          }
+        });
+
+        it("a declared Mob ram's aftermath: the rammer takes half and halves its Move; each vehicle's occupants take half, less its DR", async function () {
+          const mob = await createTestMob("aftermath driver");
+          const rider = await createTestCharacter("aftermath rider");
+          const victim = await createTestCharacter("aftermath victim");
+          const v = await drivenVehicle(mob, { system: { size: 4, move: 50, dr: 1 } });
+          const tv = await createTestVehicle("rammed car", {
+            system: { size: 4, move: 40, dr: 0 },
+          });
+          try {
+            await addPassengers(v, rider);
+            await addPassengers(tv, victim);
+            const before = {
+              v: v.system.hb.value,
+              rider: rider.system.hb.value,
+              victim: victim.system.hb.value,
+            };
+            const lines = await applyRamAftermath({ vehicleUuid: v.uuid }, tv, 40, 40);
+            assert.isAbove(lines.length, 0);
+            assert.isBelow(v.system.hb.value, before.v, "recoil: half of 40, less DR 1");
+            assert.equal(v.system.round.ramFactor, 0.5, "same Size: half its Move");
+            assert.isBelow(rider.system.hb.value, before.rider, "half of 20, less DR 1");
+            assert.isBelow(victim.system.hb.value, before.victim, "half of 40");
+          } finally {
+            for (const x of [v, tv, mob, rider, victim]) await deleteTestActor(x);
+          }
+        });
+
+        it("an occupant hit by an Attack has the vehicle's DR too (p.73)", async function () {
+          const mob = await createTestMob("dr attacker");
+          const driver = await createTestCharacter("dr driver");
+          const rider = await createTestCharacter("dr rider");
+          const v = await drivenVehicle(driver, { system: { dr: 50 } });
+          let message = null;
+          try {
+            await addPassengers(v, rider);
+            assert.equal(occupantDr(rider), v.system.drEffective);
+            assert.equal(occupantDr(mob), 0, "not aboard");
+            assert.equal(occupantDr(v), 0, "the vehicle itself");
+            const punch = await createTestItem(mob, "mobAttack", "Punch", {
+              name: "Punch",
+              system: { toHit: "10", damage: "6", damageType: "bludgeoning" },
+            });
+            message = await withFakeTargets([{ actor: rider }], () =>
+              CarlDice.rollMobAttack(mob, punch.id, { skipDialog: true }),
+            );
+            assert.exists(message);
+            const row = Object.values(message.flags["carl-rpg"].targetRows)[0];
+            const before = rider.system.hb.value;
+            await applyRow(game.messages.get(message.id), row);
+            assert.isTrue(
+              game.messages.get(message.id).flags["carl-rpg"].targetRows[row.id].applied,
+              "the hit was applied",
+            );
+            assert.equal(rider.system.hb.value, before, "6 damage against the vehicle's DR 50");
+          } finally {
+            await message?.delete();
+            for (const x of [v, mob, driver, rider]) await deleteTestActor(x);
+          }
+        });
+
+        it("a crawler's ram spends their Attack Action", async function () {
+          await withSetting("currentFloor", 1, async () => {
+            const driver = await crawlerWithSkill("action rammer", "Driving", 5);
+            const target = await createTestMob("action ram target");
+            const v = await drivenVehicle(driver, { system: { size: 4, move: 50 } });
+            const combat = await combatOf(target, driver);
+            let message = null;
+            try {
+              await combat.startCombat();
+              message = await withFakeTargets([{ actor: target }], () =>
+                withPinnedDice(PIN_D20_MID, () => rollRam(v, { skipDialog: true })),
+              );
+              assert.exists(message);
+              const spent = actionRecord(
+                combat,
+                combat.combatants.find((c) => c.actor === driver).id,
+              ).spent;
+              assert.lengthOf(spent, 1);
+              assert.equal(spent[0].kind, "attack");
+            } finally {
+              await message?.delete();
+              await deleteTestCombat(combat);
+              for (const x of [v, driver, target]) await deleteTestActor(x);
+            }
+          });
+        });
+
+        it("the tokens of those aboard ride along when the vehicle's token moves", async function () {
+          const driver = await createTestCharacter("ride driver");
+          const v = await drivenVehicle(driver);
+          const scene = await Scene.create({ name: `Quench ride ${foundry.utils.randomID()}` });
+          try {
+            // Not in the order given: matched by name.
+            const made = await scene.createEmbeddedDocuments("Token", [
+              { actorId: v.id, actorLink: true, name: "car", x: 200, y: 200 },
+              { actorId: driver.id, actorLink: true, name: "driver", x: 300, y: 300 },
+              { actorId: driver.id, actorLink: false, name: "bystander", x: 500, y: 500 },
+            ]);
+            const named = (n) => made.find((t) => t.name === n);
+            const [car, rider, bystander] = ["car", "driver", "bystander"].map(named);
+            await car.update({ x: 400, y: 200 });
+            await waitFor(() => scene.tokens.get(rider.id).x === 500, {
+              message: "the driver's token rides along",
+            });
+            assert.equal(scene.tokens.get(rider.id).y, 300);
+            assert.equal(scene.tokens.get(bystander.id).x, 500, "an unlinked copy isn't aboard");
+          } finally {
+            await scene.delete();
+            await deleteTestActor(v);
+            await deleteTestActor(driver);
+          }
+        });
+
+        it("a weapon's own roll (a hotbar macro) is the crawler aboard firing it; its cooldown is asked and started", async function () {
+          const gunner = await crawlerWithSkill("macro gunner", "Aiming", 3, "dex");
+          const target = await createTestMob("macro target");
+          const v = await drivenVehicle(gunner);
+          let message = null;
+          try {
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Macro Gun", { skill: "Aiming", cooldown: "5 minutes" }),
+            ]);
+            const cancelled = await withDialog(
+              () => gun.roll(),
+              (dialog) => pressDialog(dialog, "cancel"),
+              "carl-roll-dialog",
+            );
+            assert.isNull(cancelled, "the gunner's Attack dialog, cancelled");
+            assert.isNull(activeCooldown(gun), "not used: no cooldown");
+
+            message = await withFakeTargets([{ actor: target }], () =>
+              withPinnedDice(PIN_D20_MID, () => fireVehicleWeapon(v, gun.id, { skipDialog: true })),
+            );
+            assert.exists(message, "fired");
+            assert.exists(activeCooldown(v.items.get(gun.id)), "its cooldown started");
+            const again = await withDialog(
+              () => fireVehicleWeapon(v, gun.id, { skipDialog: true }),
+              (dialog) => pressDialog(dialog, "cancel"),
+              "carl-cooldown-confirm",
+            );
+            assert.isNull(again, "still cooling down: asked, and declined");
+          } finally {
+            await message?.delete();
+            for (const x of [v, gunner, target]) await deleteTestActor(x);
+          }
+        });
+
+        it("the sheet: Move, Difficulty and DR in a boxed row; weapons as Attack rows on the Vehicle tab, not on Details", async function () {
+          const driver = await createTestCharacter("sheet gunner");
+          const v = await drivenVehicle(driver);
+          try {
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Pintle Gun", { skill: "Aiming" }),
+            ]);
+            await v.sheet.render({ force: true });
+            await waitFor(() => v.sheet.element?.querySelector(".carl-vehicle-defenses"));
+            const el = v.sheet.element;
+            const row = el.querySelector(`.carl-mob-attacks [data-item-id="${gun.id}"]`);
+            assert.exists(row, "the weapon's row");
+            assert.exists(
+              row.querySelector('[data-action="fireVehicleWeapon"]'),
+              "a crawler aboard can fire",
+            );
+            assert.exists(row.querySelector('[data-action="rollMobAttack"]'), "the GM's Mob crew");
+            assert.notExists(el.querySelector(".carl-attacks-list"), "no old table anywhere");
+            assert.notExists(el.querySelector(".carl-vehicle-header .carl-mob-statblock-row"));
+          } finally {
+            await v.sheet.close();
+            await deleteTestActor(v);
+            await deleteTestActor(driver);
           }
         });
       });
