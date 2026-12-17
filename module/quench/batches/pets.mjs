@@ -270,11 +270,13 @@ export default function register(quench) {
           }
         });
 
-        it("a GM's Change Freely lowers and raises Stats with no points spent or refunded (#58)", async function () {
+        it("a GM's Change Freely moves Stat points past the usual limits and keeps the total (#58)", async function () {
           const pet = await createTestPet("free edit", { system: { bankedStatPoints: 0 } });
           const dialog = new CarlSpendStatPointsDialog(pet);
           const button = (action, key) =>
             dialog.element.querySelector(`[data-action="${action}"][data-key="${key}"]`);
+          const overspent = () =>
+            dialog.element.querySelector(".carl-spend-stat-points-overspent")?.textContent ?? "";
           try {
             await dialog.render({ force: true });
             await waitFor(() => dialog.rendered);
@@ -288,13 +290,22 @@ export default function register(quench) {
             await waitFor(() => pet.system.stats.str.value === str - 1, {
               message: "STR never fell",
             });
-            assert.equal(pet.system.bankedStatPoints, 0, "nothing refunded");
+            assert.equal(pet.system.bankedStatPoints, 1, "the point comes back");
+            // A Pet's INT too (p.231: a GM edit), spending that point.
             await waitFor(() => !button("incrementStat", "int").disabled);
             button("incrementStat", "int").click();
-            await waitFor(() => pet.system.stats.int.value === 2, {
-              message: "a GM raises a Pet's INT freely",
+            await waitFor(() => pet.system.stats.int.value === 2, { message: "INT never rose" });
+            assert.equal(pet.system.bankedStatPoints, 0);
+            assert.equal(overspent(), "", "not overspent yet");
+            // Past the points the Level gives: still allowed, and it says so.
+            await waitFor(() => !button("incrementStat", "dex").disabled);
+            const dex = pet.system.stats.dex.value;
+            button("incrementStat", "dex").click();
+            await waitFor(() => pet.system.stats.dex.value === dex + 1, {
+              message: "DEX never rose",
             });
-            assert.equal(pet.system.bankedStatPoints, 0, "nothing spent");
+            assert.equal(pet.system.bankedStatPoints, -1, "the total runs below 0");
+            await waitFor(() => overspent().includes("1"), { message: "no overspent line" });
           } finally {
             await dialog.close();
             await deleteTestActor(pet);

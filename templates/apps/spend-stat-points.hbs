@@ -11,6 +11,9 @@
     {{#if isMob}}{{localize "CARLRPG.Actor.StatPointsRemaining"}}{{else}}{{localize "CARLRPG.Actor.BankedStatPoints"}}{{/if}}:
     <strong>{{remainingPoints}}</strong>
   </div>
+  {{#if overspent}}
+  <p class="carl-hint carl-spend-stat-points-overspent">{{localize "CARLRPG.SpendStatPoints.Overspent" count=overspent}}</p>
+  {{/if}}
   {{#if isGM}}
   <label class="carl-spend-stat-points-free" data-tooltip-text="{{localize 'CARLRPG.SpendStatPoints.FreeEditHint'}}">
     <input type="checkbox" data-action="toggleFreeEdit" {{checked freeEdit}} />

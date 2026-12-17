@@ -18,9 +18,11 @@
  * (so it doesn't use carl-dialog.mjs's showCarlDialog, which is for
  * collect-once forms).
  *
- * A GM can tick Change Freely (#58): +/- then change a Stat by 1 with no
- * points spent or refunded and no session floor, down to the Stat's
- * lowest - to fix a mistake or build a Mob by hand.
+ * A GM can tick Change Freely (#58) to fix a mistake or build a Mob by
+ * hand: +/- then change any Stat by 1, down to its lowest, past what was
+ * spent this session and past the points left. Points are still kept: -
+ * gives one back and + spends one, so the total runs below 0 when the
+ * Stats are over what the Level gives, and the dialog says it's overspent.
  */
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ApplicationV2 } = foundry.applications.api;
@@ -40,7 +42,7 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
     // decrement button only undoes points spent THIS session, it's never a
     // general way to lower a Stat below where it already was.
     this.#snapshotStats();
-    /** A GM's Change Freely (#58): +/- cost and refund nothing. */
+    /** A GM's Change Freely (#58): +/- without limits, points still kept. */
     this.freeEdit = false;
   }
 
@@ -70,7 +72,7 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
   #remainingPoints() {
     if (this.isMob) {
       const sys = this.actor.system;
-      return Math.max(0, (sys.statPointsAvailable ?? 0) - (sys.statPointsSpent ?? 0));
+      return (sys.statPointsAvailable ?? 0) - (sys.statPointsSpent ?? 0);
     }
     return this.actor.system.bankedStatPoints ?? 0;
   }
@@ -124,9 +126,11 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
       canIncrement: free || (this.#remainingPoints() > 0 && !this.#isLocked(key)),
     }));
     const sys = this.actor.system;
+    const remaining = this.#remainingPoints();
     return {
       isGM: game.user.isGM,
       freeEdit: free,
+      overspent: remaining < 0 ? -remaining : 0,
       isMob: this.isMob,
       isPet: this.isPet,
       remainingPoints: this.#remainingPoints(),
@@ -144,7 +148,7 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
   static async #onToggleFreeEdit(event, target) {
     if (!game.user.isGM) return;
     this.freeEdit = !!target.checked;
-    // What's changed freely isn't a point to refund afterwards.
+    // Back to ordinary spending: - undoes only what's spent from here on.
     this.#snapshotStats();
     this.render();
   }
@@ -152,12 +156,8 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
   static async #onIncrementStat(event, target) {
     const key = target.dataset.key;
     const current = this.actor.system.stats[key]?.value ?? 0;
-    if (this.freeEdit && game.user.isGM) {
-      await this.actor.update({ [`system.stats.${key}.value`]: current + 1 });
-      this.render();
-      return;
-    }
-    if (this.#remainingPoints() <= 0 || this.#isLocked(key)) return;
+    const free = this.freeEdit && game.user.isGM;
+    if (!free && (this.#remainingPoints() <= 0 || this.#isLocked(key))) return;
     const updates = { [`system.stats.${key}.value`]: current + 1 };
     // A Character's "remaining" is a stored pool that must be decremented
     // alongside the Stat; a Mob's is derived fresh from Level/Tier/current
@@ -172,15 +172,12 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
   static async #onDecrementStat(event, target) {
     const key = target.dataset.key;
     const current = this.actor.system.stats[key]?.value ?? 0;
-    if (this.freeEdit && game.user.isGM) {
-      if (current <= this.#statMin(key)) return;
-      await this.actor.update({ [`system.stats.${key}.value`]: current - 1 });
-      this.render();
-      return;
-    }
     // Never below this Stat's value when the dialog opened - decrement only
-    // undoes points spent this session, see constructor's initialStats.
-    if (current <= (this.initialStats[key] ?? 1)) return;
+    // undoes points spent this session, see constructor's initialStats - but
+    // a GM's Change Freely goes down to the Stat's lowest.
+    const floor =
+      this.freeEdit && game.user.isGM ? this.#statMin(key) : (this.initialStats[key] ?? 1);
+    if (current <= floor) return;
     const updates = { [`system.stats.${key}.value`]: current - 1 };
     if (!this.isMob)
       updates["system.bankedStatPoints"] = (this.actor.system.bankedStatPoints ?? 0) + 1;

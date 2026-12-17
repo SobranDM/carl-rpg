@@ -1941,9 +1941,10 @@
       "Increment": "Spend a point to increase this Stat by 1",
       "Decrement": "Refund a point, decreasing this Stat by 1",
       "FreeEdit": "Change Freely (GM)",
-      "FreeEditHint": "Change Stats without spending or refunding points, to fix a mistake or build a Mob by hand.",
-      "IncrementFree": "Increase this Stat by 1 (no point spent)",
-      "DecrementFree": "Decrease this Stat by 1 (no point refunded)"
+      "FreeEditHint": "Move Stat points around freely, to fix a mistake or build a Mob by hand. Points are still counted, so you can see if the Stats are over what the Level gives.",
+      "IncrementFree": "Increase this Stat by 1, even with no points left",
+      "DecrementFree": "Decrease this Stat by 1 and get the point back",
+      "Overspent": "Overspent by {count} for this Level."
     },
     "Warning": {
       "DebuffBlocksAction": "{name} has {debuff} and can't do that. Remove the Debuff to roll anyway.",

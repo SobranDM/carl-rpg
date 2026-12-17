@@ -3224,6 +3224,12 @@
 .carl-rpg .carl-spend-stat-points-banked strong {
   color: var(--carl-accent);
 }
+.carl-rpg .carl-spend-stat-points-overspent {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--carl-hazard);
+}
 .carl-rpg .carl-spend-stat-points-free {
   display: flex;
   align-items: center;

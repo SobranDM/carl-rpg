@@ -27,7 +27,9 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
 
     // Stat points banked but not yet spent (Third Floor+ requires a saferoom
     // to distribute Stat points gained from leveling).
-    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 });
+    // Below 0 when a GM's Change Freely has spent more than the Level gives:
+    // overspent (spend-stat-points-dialog.mjs, #58).
+    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0 });
 
     // (AI Favor, Popularity, Gold, Move and Step live under system.details.)
     // "Keep a running total of all your grinding hours and erase it only when

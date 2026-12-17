@@ -605,10 +605,9 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // system.bankedStatPoints directly - see mob.mjs's statPointsAvailable/
     // statPointsSpent docstring for why Mob has no equivalent stored pool).
     if (actor.type === "mob") {
-      context.statPointsRemaining = Math.max(
-        0,
-        (actorData.statPointsAvailable ?? 0) - (actorData.statPointsSpent ?? 0),
-      );
+      // Below 0: Stats over the Level's budget (a GM's Change Freely, #58).
+      context.statPointsRemaining =
+        (actorData.statPointsAvailable ?? 0) - (actorData.statPointsSpent ?? 0);
     }
 
     if (context.isPet) {
