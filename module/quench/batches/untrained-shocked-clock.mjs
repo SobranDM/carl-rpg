@@ -7,8 +7,9 @@
  *    (helpers/conditions.mjs buildConditionEntry);
  *  - Shocked's "lose your next Action" is spent by the tracker
  *    (helpers/shocked.mjs);
- *  - a Skill used untrained on Floors 1-2 is gained, at Rank 0 and marked
- *    (CarlDice.learnByUse; p.58, ruled 2026-12-03);
+ *  - a Skill used untrained on Floors 1-2 is noted, at Rank 0 and marked
+ *    (CarlDice.learnByUse; p.58, ruled 2026-12-03), and the 2-Hour Tick
+ *    gains one of them (chat/untrained-gain-card.mjs; corrected 2026-12-17);
  *  - an Upgrade's text can give a toggled Spell a new duration
  *    (timer-text.mjs upgradeDurationText, spell-timers.mjs spellDurationText).
  */
@@ -33,6 +34,13 @@ import { upgradeDurationText } from "../../helpers/timer-text.mjs";
 import { spellDurationText, spellTimerFor } from "../../helpers/spell-timers.mjs";
 import { untrainedCheckChoices } from "../../helpers/untrained-checks.mjs";
 import { learnedOnlyByGrant } from "../../helpers/advancement-gate.mjs";
+import { isTriedUntrained } from "../../helpers/untrained-gains.mjs";
+import {
+  chooseUntrainedGainNow,
+  resolveTriedSkills,
+  untrainedGainActionEntries,
+  untrainedGainChoices,
+} from "../../chat/untrained-gain-card.mjs";
 import {
   PIN_D20_MID,
   createTestCharacter,
@@ -178,7 +186,7 @@ export default function register(quench) {
                 assert.equal(dagger.system.rank, 0, "at Rank 0");
                 assert.isTrue(
                   dagger.system.marked,
-                  "marked, so its Advancement Check makes it Rank 1",
+                  "marked: tried this session, for the 2-Hour Tick",
                 );
                 assert.equal(dagger.system.category, "attack");
               } else {
@@ -277,6 +285,95 @@ export default function register(quench) {
               );
             });
           } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("the 2-Hour Tick: one Skill tried is gained; more go on a card to pick one; none roll", async function () {
+          const actor = await createTestCharacter("tried untrained");
+          const made = [];
+          const hook = Hooks.on("createChatMessage", (m) => made.push(m));
+          try {
+            const tried = async (name, system) =>
+              createTestItem(actor, "skill", name, {
+                name,
+                system: { category: "utility", ...system },
+              });
+            const juggling = await tried("Juggling", { rank: 0, marked: true });
+            const stealth = await tried("Stealth", { rank: 0, marked: true });
+            const climbing = await tried("Climbing", { rank: 2, marked: true });
+            const dancing = await tried("Dancing", { rank: 0, marked: false });
+            // A copy from gear, as plain data: on a real actor with no gear
+            // giving it, the gear sync would take it away mid-test.
+            const fromGear = {
+              type: "skill",
+              system: { rank: 0, marked: true },
+              flags: { "carl-rpg": { gearSkill: true } },
+            };
+            assert.isTrue(isTriedUntrained(juggling));
+            assert.isFalse(isTriedUntrained(climbing), "has Ranks: rolls as before");
+            assert.isFalse(isTriedUntrained(dancing), "not tried this session");
+            assert.isFalse(isTriedUntrained(fromGear), "a copy from gear rolls as before");
+
+            const rolled = await actor.rollMarkedAdvancementChecks({ rankFilter: "lte4" });
+            assert.deepEqual(
+              rolled.map((r) => r.item.name),
+              ["Climbing"],
+              "a Skill tried untrained never rolls",
+            );
+
+            const { gained, offered } = await resolveTriedSkills(actor);
+            assert.isNull(gained);
+            assert.sameMembers(
+              offered.map((i) => i.id),
+              [juggling.id, stealth.id],
+            );
+            assert.isFalse(juggling.system.marked, "the session's list is erased");
+            assert.isFalse(stealth.system.marked);
+            assert.equal(juggling.system.rank, 0, "nothing gained before the pick");
+            const card = made.find((m) => m.getFlag("carl-rpg", "untrainedGain"));
+            assert.exists(card, "a card to pick one");
+            const { itemIds } = card.getFlag("carl-rpg", "untrainedGain");
+            assert.lengthOf(untrainedGainChoices(actor, itemIds), 2);
+
+            const choose = untrainedGainActionEntries[0].onClick({ preventDefault() {} }, card);
+            const dialog = await openDialog("carl-untrained-gain-dialog");
+            dialog.element.querySelector('select[name="itemId"]').value = stealth.id;
+            pressDialog(dialog, "roll");
+            await choose;
+            assert.equal(stealth.system.rank, 1, "the one picked is gained");
+            assert.isFalse(stealth.system.marked);
+            assert.equal(juggling.system.rank, 0, "the other stays untrained");
+            await waitFor(() => card.getFlag("carl-rpg", "untrainedGainChosen") === stealth.id, {
+              message: "card not spent",
+            });
+
+            // Two picks at once (the GM and the player): only one is gained.
+            const dice = await tried("Dice Games", { rank: 0, marked: true });
+            const cards = await tried("Card Games", { rank: 0, marked: true });
+            const second = await resolveTriedSkills(actor);
+            assert.lengthOf(
+              second.offered,
+              2,
+              "Juggling, unmarked at the last tick, isn't offered again",
+            );
+            const card2 = made.filter((m) => m.getFlag("carl-rpg", "untrainedGain")).at(-1);
+            const [a, b] = await Promise.all([
+              chooseUntrainedGainNow({ cardId: card2.id, itemId: dice.id }),
+              chooseUntrainedGainNow({ cardId: card2.id, itemId: cards.id }),
+            ]);
+            assert.lengthOf([a, b].filter(Boolean), 1, "one pick wins");
+            assert.equal(dice.system.rank + cards.system.rank, 1, "one Skill gained");
+
+            await juggling.update({ "system.marked": true });
+            const single = await resolveTriedSkills(actor);
+            assert.equal(single.gained?.id, juggling.id, "one tried: gained at once");
+            assert.equal(juggling.system.rank, 1);
+            assert.isFalse(juggling.system.marked);
+            assert.lengthOf(single.offered, 0);
+          } finally {
+            Hooks.off("createChatMessage", hook);
+            for (const m of made) await m.delete().catch(() => null);
             await deleteTestActor(actor);
           }
         });

@@ -4,6 +4,7 @@ import { buildConditionEntry, changeConditions, dyingRounds } from "../helpers/c
 import { syncDefeated } from "../helpers/defeat.mjs";
 import { isCrawler, isPet, isVehicle } from "../helpers/actor-kinds.mjs";
 import { explodeVehicle } from "../helpers/vehicle-ram.mjs";
+import { isTriedUntrained } from "../helpers/untrained-gains.mjs";
 import {
   grantPetSkills,
   levelBondedPets,
@@ -415,8 +416,13 @@ export class CarlRPGActor extends Actor {
    */
   async rollMarkedAdvancementChecks({ rankFilter = "all", floorBonus = true } = {}) {
     const results = [];
+    // A Skill tried untrained never rolls: the 2-Hour Tick gains one of
+    // them instead (chat/untrained-gain-card.mjs).
     const marked = this.items.filter(
-      (i) => ["skill", "spell", "damageEffect"].includes(i.type) && i.system.marked,
+      (i) =>
+        ["skill", "spell", "damageEffect"].includes(i.type) &&
+        i.system.marked &&
+        !isTriedUntrained(i),
     );
     for (const item of marked) {
       const rank = item.system.rank ?? 0;

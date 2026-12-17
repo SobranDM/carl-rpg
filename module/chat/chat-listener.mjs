@@ -39,6 +39,7 @@ import { evadeActionEntries } from "./evade-link-card.mjs";
 import { tauntActionEntries } from "./taunt-card.mjs";
 import { markChoiceActionEntries } from "./mark-choice-card.mjs";
 import { grindSurplusActionEntries } from "./grind-surplus-card.mjs";
+import { untrainedGainActionEntries } from "./untrained-gain-card.mjs";
 import { attackTargetsActionEntries, decorateTargetRows } from "./attack-targets-card.mjs";
 import { aiRerollActionEntries, decorateAiReroll } from "./ai-favor-reroll.mjs";
 import { decorateIntervene, interveneActionEntries } from "./check-revision.mjs";
@@ -57,6 +58,7 @@ const REGISTRY = [
   ...tauntActionEntries,
   ...markChoiceActionEntries,
   ...grindSurplusActionEntries,
+  ...untrainedGainActionEntries,
   ...attackTargetsActionEntries,
   ...aiRerollActionEntries,
   ...interveneActionEntries,

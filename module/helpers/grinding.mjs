@@ -19,8 +19,9 @@
  * Errata (ruled 2026-12-17, docs/release-0.8.10.md): Passive Skills can be
  * ground too, unless their "only increase by magical means" limitation (the
  * Advancement Gate) covers the Rank they're at. Only an innate Rank counts
- * (the Skill's own Rank, Race and Class grants included; not gear), and a
- * Passive Skill gains its Rank at once, with no Advancement Check.
+ * (the Skill's own Rank, Race and Class grants included; not gear). Like any
+ * ground Skill, a Passive Skill isn't marked: it rolls its Advancement Check
+ * as soon as the hours reach its Rank (corrected 2026-12-17).
  */
 import CarlDice from "../dice/dice.mjs";
 import { skillRankCap } from "./modifiers.mjs";
@@ -53,17 +54,6 @@ export function isGrindTarget(actor, item) {
 }
 
 /**
- * Whether a grind target gains its Rank without an Advancement Check: a
- * Passive Skill (the errata, ruled 2026-12-17). Passive Damage Effects and
- * Spells still roll.
- * @param {Item} item
- * @returns {boolean}
- */
-export function ranksUpWithoutCheck(item) {
-  return item?.type === "skill" && !!item.system?.isPassive;
-}
-
-/**
  * `<option>` markup for a grind-target picker, labelled with each item's
  * Rank and accrued hours - shared by the GM Toolbox's Grind dialog and the
  * surplus card's dialog.
@@ -86,15 +76,14 @@ export function grindTargetOptions(items) {
 /**
  * Put grinding hours into one Skill. Below its Rank threshold the hours are
  * just stored; at the threshold the stored hours reset, the Advancement
- * Check is rolled (with Debuff penalties) - or a Passive Skill simply gains
- * the Rank (ranksUpWithoutCheck) - and any hours beyond the threshold are
- * returned as surplus for another Skill.
+ * Check is rolled (with Debuff penalties), Passive Skills included, and any
+ * hours beyond the threshold are returned as surplus for another Skill.
  * @param {Actor} actor
  * @param {Item} item
  * @param {number} hours
  * @returns {Promise<{rolled: boolean, rankedUp: boolean, accrued: number, surplus: number}>}
- *   `rolled`: the threshold was reached (a check rolled, or a Passive Skill's
- *   Rank gained); `rankedUp`: the Rank rose.
+ *   `rolled`: the threshold was reached and the check rolled; `rankedUp`:
+ *   the Rank rose.
  */
 export async function applyGrindHours(actor, item, hours) {
   const rank = item.system.rank ?? 0;
@@ -110,10 +99,6 @@ export async function applyGrindHours(actor, item, hours) {
   }
 
   await item.setFlag(SCOPE, "grindHours", 0);
-  if (ranksUpWithoutCheck(item)) {
-    const rankedUp = await rankUpPassive(actor, item);
-    return { rolled: true, rankedUp, accrued: rank, surplus: accrued - rank };
-  }
   ui.notifications.info(
     game.i18n.format("CARLRPG.Toolbox.GrindThresholdReached", { name: item.name }),
   );
@@ -123,34 +108,6 @@ export async function applyGrindHours(actor, item, hours) {
     clearMark: false,
   });
   return { rolled: true, rankedUp: !!check?.success, accrued: rank, surplus: accrued - rank };
-}
-
-/**
- * A Passive Skill's grinding hours reached its Rank: it gains a Rank, up to
- * its cap, with a card saying so (no Advancement Check, ruled 2026-12-17).
- * @param {Actor} actor
- * @param {Item} item
- * @returns {Promise<boolean>}  Whether the Rank rose.
- */
-async function rankUpPassive(actor, item) {
-  const rank = item.system.rank ?? 0;
-  const cap = skillRankCap(actor.system, item.name);
-  if (rank >= cap) return false;
-  const newRank = rank + 1;
-  await item.update({ "system.rank": newRank });
-  await createCardMessage({
-    title: game.i18n.format("CARLRPG.Roll.AdvancementTitle", { name: item.name }),
-    subtitle: game.i18n.format("CARLRPG.Grind.PassiveSubtitle", { rank: newRank }),
-    body: `<p>${game.i18n.format("CARLRPG.Grind.PassiveRankUp", {
-      name: foundry.utils.escapeHTML(actor.name),
-      skill: foundry.utils.escapeHTML(item.name),
-      rank: newRank,
-    })}</p>`,
-    img: item.img,
-    badge: { label: "+1", type: "hit" },
-    actor,
-  });
-  return true;
 }
 
 /** The safe grinding length (p.170): past it, each hour needs an Endurance Check. */

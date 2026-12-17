@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.8.11
+
+- **Skills from Trying Rules Correction:** On the Tutorial Floors, the 2-Hour Tick now gives each crawler Rank 1 in only one Skill they tried untrained that session, chosen by their player. The rest are unmarked.
+- **Grinding Errata Correction:** A Passive Skill that reaches its grinding hours now makes an Advancement Check right away, like any other Skill, instead of gaining the Rank automatically. It still isn't marked.
+
 ## 0.8.10
 
 - **Tattoos Have Their Own Section:** Tattoos are no longer Accessories. They go in a new Tattoos section under the Accessories, with no limit on how many a crawler wears.

@@ -749,9 +749,9 @@
       "StopTimer": "Stop Timer",
       "TimerHint": "Real-world play time: every 2 hours of it is a 2-Hour Tick.",
       "ResolveTwoHour": "Resolve 2-Hour Tick",
-      "ResolveTwoHourHint": "Pick who was playing: each gains 1 Level, and their marked Skills at Rank 4 or lower roll Advancement Checks. Then stops and resets the timer.",
+      "ResolveTwoHourHint": "Pick who was playing: each gains 1 Level, gains Rank 1 in one Skill they tried untrained, and their marked Skills at Rank 4 or lower roll Advancement Checks. Then stops and resets the timer.",
       "ResolveTwoHourTitle": "Resolve 2-Hour Tick",
-      "ResolveTwoHourPickerPrompt": "Choose who is eligible. Each gains 1 Level and their marked Skills at Rank 4 or lower roll Advancement Checks.",
+      "ResolveTwoHourPickerPrompt": "Choose who is eligible. Each gains 1 Level and Rank 1 in one Skill they tried untrained, and their marked Skills at Rank 4 or lower roll Advancement Checks.",
       "TwoHourResultsTitle": "2-Hour Tick Results",
       "LevelGained": "{name} gains 1 Level (now Level {level}).",
       "LevelsGained": "{name} gains {levels} Level(s) (now Level {level}).",
@@ -2523,6 +2523,17 @@
         }
       }
     },
+    "UntrainedGain": {
+      "Title": "Skill Learned by Trying",
+      "Body": "{name} tried these Skills untrained this session: {skills}. Choose one to gain at Rank 1. The others are forgotten.",
+      "Button": "Choose a Skill",
+      "Chosen": "Chosen",
+      "Prompt": "Which Skill does {name} gain at Rank 1?",
+      "Confirm": "Gain It",
+      "NoneLeft": "None of these Skills can be gained any more.",
+      "Gained": "{name} gains Rank 1 in {skill}, tried untrained this session.",
+      "Offered": "{name} tried {count} Skills untrained this session and chooses one to gain on its own card."
+    },
     "Grind": {
       "SurplusTitle": "Surplus Grinding Hours",
       "SurplusSubtitle": "{hours} hour(s) to apply",
@@ -2535,8 +2546,6 @@
       "TargetOption": "{name} (Rank {rank}, {accrued}/{rank} hours)",
       "NoTargets": "{name} has no Skill that can take grinding hours right now. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
       "NoTargetsLevelOnly": "{name} has no Skill that can take grinding hours right now, so their hours only count toward their next Level. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
-      "PassiveSubtitle": "Rank {rank}",
-      "PassiveRankUp": "{name}'s grinding hours have reached {skill}'s Rank. A Passive Skill gains the Rank with no Advancement Check: {skill} is now Rank {rank}.",
       "ActorGone": "The grinding character no longer exists.",
       "LevelTitle": "Level from Grinding",
       "LevelBody": "{name}'s grinding hours have reached their Level: they gain a Level (now Level {level}).",
