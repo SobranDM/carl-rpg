@@ -282,7 +282,7 @@ export default function register(quench) {
           }
         });
 
-        it("a Passive Skill gains its Rank with no check when the hours reach it (errata)", async function () {
+        it("a Passive Skill rolls its Advancement Check as soon as the hours reach it, unmarked (errata)", async function () {
           const actor = await createTestCharacter();
           try {
             const skill = await createTestItem(actor, "skill", "Acute Ears", {
@@ -291,13 +291,14 @@ export default function register(quench) {
             assert.isTrue(isGrindTarget(actor, skill));
             const before = game.messages.size;
             const result = await applyGrindHours(actor, skill, 4);
-            assert.isTrue(result.rankedUp);
+            assert.isTrue(result.rolled);
             assert.equal(result.surplus, 1);
-            assert.equal(skill.system.rank, 4);
             assert.equal(skill.getFlag("carl-rpg", "grindHours"), 0);
+            assert.equal(skill.system.rank, result.rankedUp ? 4 : 3, "+1 Rank only on a Success");
+            assert.isNotOk(skill.system.marked, "grinding doesn't mark it");
             const card = game.messages.contents.at(-1);
-            assert.equal(game.messages.size, before + 1, "one card, no Advancement roll");
-            assert.lengthOf(card.rolls, 0);
+            assert.equal(game.messages.size, before + 1, "the Advancement Check's card");
+            assert.lengthOf(card.rolls, 1, "an Advancement roll");
             await card.delete();
           } finally {
             await deleteTestActor(actor);

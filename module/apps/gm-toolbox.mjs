@@ -77,6 +77,7 @@ import {
 } from "../dice/opposed.mjs";
 import { findSkillLikeItem } from "../helpers/race-class-grants.mjs";
 import { isNight, setTimeOfDay } from "../helpers/day-night.mjs";
+import { resolveTriedSkills } from "../chat/untrained-gain-card.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ApplicationV2 } = foundry.applications.api;
@@ -303,9 +304,11 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
   /**
    * The 2-hour rule (Crawler Advancement, p.169): "At the end of every 2
    * hours of play, each party member gains 1 Level", and every marked Skill
-   * at Rank 4 or lower rolls its Advancement Check. One click does both for
-   * the picked characters (Rank 5+ waits for End Floor), then resets the
-   * wall-clock timer.
+   * at Rank 4 or lower rolls its Advancement Check. It also ends the session
+   * for Skills tried untrained (p.58): each crawler gains Rank 1 in one
+   * (chat/untrained-gain-card.mjs). One click does all of it for the picked
+   * characters (Rank 5+ waits for End Floor), then resets the wall-clock
+   * timer.
    */
   static async #onResolveTwoHourTick(event, target) {
     if (!game.user.isGM) return;
@@ -317,6 +320,22 @@ export default class CarlToolbox extends HandlebarsApplicationMixin(ApplicationV
 
     const digest = [];
     for (const actor of actors) {
+      const { gained, offered } = await resolveTriedSkills(actor);
+      if (gained) {
+        digest.push(
+          game.i18n.format("CARLRPG.UntrainedGain.Gained", {
+            name: esc(actor.name),
+            skill: esc(gained.name),
+          }),
+        );
+      } else if (offered.length) {
+        digest.push(
+          game.i18n.format("CARLRPG.UntrainedGain.Offered", {
+            name: esc(actor.name),
+            count: offered.length,
+          }),
+        );
+      }
       const results = await actor.rollMarkedAdvancementChecks({
         rankFilter: "lte4",
         floorBonus: false,

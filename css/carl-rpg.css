@@ -408,6 +408,7 @@
 .carl-chat-card .carl-taunt-link,
 .carl-chat-card .carl-mark-choice,
 .carl-chat-card .carl-grind-surplus,
+.carl-chat-card .carl-untrained-gain,
 .carl-chat-card .carl-attack-targets,
 .carl-chat-card .carl-gm-digest {
   margin-top: 6px;
@@ -522,18 +523,27 @@
 .carl-chat-card .carl-evade-link .carl-add-evade-debuff,
 .carl-chat-card .carl-evade-link .carl-taunt-attack,
 .carl-chat-card .carl-evade-link .carl-grind-surplus-apply,
+.carl-chat-card .carl-evade-link .carl-untrained-gain-choose,
 .carl-chat-card .carl-evade-consequence .carl-roll-evade,
 .carl-chat-card .carl-evade-consequence .carl-add-evade-debuff,
 .carl-chat-card .carl-evade-consequence .carl-taunt-attack,
 .carl-chat-card .carl-evade-consequence .carl-grind-surplus-apply,
+.carl-chat-card .carl-evade-consequence .carl-untrained-gain-choose,
 .carl-chat-card .carl-taunt-link .carl-roll-evade,
 .carl-chat-card .carl-taunt-link .carl-add-evade-debuff,
 .carl-chat-card .carl-taunt-link .carl-taunt-attack,
 .carl-chat-card .carl-taunt-link .carl-grind-surplus-apply,
+.carl-chat-card .carl-taunt-link .carl-untrained-gain-choose,
 .carl-chat-card .carl-grind-surplus .carl-roll-evade,
 .carl-chat-card .carl-grind-surplus .carl-add-evade-debuff,
 .carl-chat-card .carl-grind-surplus .carl-taunt-attack,
-.carl-chat-card .carl-grind-surplus .carl-grind-surplus-apply {
+.carl-chat-card .carl-grind-surplus .carl-grind-surplus-apply,
+.carl-chat-card .carl-grind-surplus .carl-untrained-gain-choose,
+.carl-chat-card .carl-untrained-gain .carl-roll-evade,
+.carl-chat-card .carl-untrained-gain .carl-add-evade-debuff,
+.carl-chat-card .carl-untrained-gain .carl-taunt-attack,
+.carl-chat-card .carl-untrained-gain .carl-grind-surplus-apply,
+.carl-chat-card .carl-untrained-gain .carl-untrained-gain-choose {
   width: auto;
   font-size: 11px;
   line-height: 1.6;
@@ -543,18 +553,27 @@
 .carl-chat-card .carl-evade-link .carl-add-evade-debuff:disabled,
 .carl-chat-card .carl-evade-link .carl-taunt-attack:disabled,
 .carl-chat-card .carl-evade-link .carl-grind-surplus-apply:disabled,
+.carl-chat-card .carl-evade-link .carl-untrained-gain-choose:disabled,
 .carl-chat-card .carl-evade-consequence .carl-roll-evade:disabled,
 .carl-chat-card .carl-evade-consequence .carl-add-evade-debuff:disabled,
 .carl-chat-card .carl-evade-consequence .carl-taunt-attack:disabled,
 .carl-chat-card .carl-evade-consequence .carl-grind-surplus-apply:disabled,
+.carl-chat-card .carl-evade-consequence .carl-untrained-gain-choose:disabled,
 .carl-chat-card .carl-taunt-link .carl-roll-evade:disabled,
 .carl-chat-card .carl-taunt-link .carl-add-evade-debuff:disabled,
 .carl-chat-card .carl-taunt-link .carl-taunt-attack:disabled,
 .carl-chat-card .carl-taunt-link .carl-grind-surplus-apply:disabled,
+.carl-chat-card .carl-taunt-link .carl-untrained-gain-choose:disabled,
 .carl-chat-card .carl-grind-surplus .carl-roll-evade:disabled,
 .carl-chat-card .carl-grind-surplus .carl-add-evade-debuff:disabled,
 .carl-chat-card .carl-grind-surplus .carl-taunt-attack:disabled,
-.carl-chat-card .carl-grind-surplus .carl-grind-surplus-apply:disabled {
+.carl-chat-card .carl-grind-surplus .carl-grind-surplus-apply:disabled,
+.carl-chat-card .carl-grind-surplus .carl-untrained-gain-choose:disabled,
+.carl-chat-card .carl-untrained-gain .carl-roll-evade:disabled,
+.carl-chat-card .carl-untrained-gain .carl-add-evade-debuff:disabled,
+.carl-chat-card .carl-untrained-gain .carl-taunt-attack:disabled,
+.carl-chat-card .carl-untrained-gain .carl-grind-surplus-apply:disabled,
+.carl-chat-card .carl-untrained-gain .carl-untrained-gain-choose:disabled {
   cursor: default;
   opacity: 0.6;
 }

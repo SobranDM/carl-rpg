@@ -4385,11 +4385,12 @@ export default class CarlDice {
   /**
    * "You can attempt to use Skills untrained on the Third Floor and lower,
    * but you won't gain any new Skills this way like you would on the
-   * Tutorial Floors" (p.58; Starter Set, Crawlers p.19): a crawler who uses
-   * a Skill untrained on Floors 1-2 gains it (ruled 2026-12-03) - added at
-   * Rank 0 and marked, so its next Advancement Check (against Rank 0, which
-   * always succeeds) makes it Rank 1. Already gained meanwhile (a second
-   * roll): that one is marked instead. Undoing the Action takes it away
+   * Tutorial Floors" (p.58; Starter Set, Crawlers p.19): a Skill used
+   * untrained on Floors 1-2 is noted on the sheet - added at Rank 0 and
+   * marked. At the end of the 2-hour session the crawler gains Rank 1 in one
+   * Skill tried that session and the rest are unmarked (corrected
+   * 2026-12-17; chat/untrained-gain-card.mjs). Already on the sheet (a
+   * second roll, or tried in an earlier session): that one is marked again. Undoing the Action takes it away
    * again while it's still at Rank 0 (helpers/action-undo.mjs "unlearn").
    * Only an untrained Attack or Utility Skill that exists as a Skill item
    * (a compendium's or the world's): a Passive Skill "cannot be attempted
