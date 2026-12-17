@@ -21,10 +21,10 @@
     "check:packs": "node tools/check-pack-links.mjs",
     "dev:sync": "node tools/dev-sync.mjs",
     "dev:world": "node tools/ensure-world.mjs",
-    "dev": "npm run build && npm run build:packs && npm run dev:sync && npm run dev:world",
-    "test": "npm run build && npm run build:packs && npm run dev:sync && npm run test:e2e",
-    "test:e2e": "cd tests/e2e && npm run tests:ci",
-    "test:e2e:open": "cd tests/e2e && npm run tests",
+    "dev": "pnpm run build && pnpm run build:packs && pnpm run dev:sync && pnpm run dev:world",
+    "test": "pnpm run build && pnpm run build:packs && pnpm run dev:sync && pnpm run test:e2e",
+    "test:e2e": "pnpm --dir tests/e2e run tests:ci",
+    "test:e2e:open": "pnpm --dir tests/e2e run tests",
     "import:pdf": "node tools/pdf-import/extract-rulebook.mjs"
   },
   "devDependencies": {

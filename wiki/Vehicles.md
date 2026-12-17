@@ -1,6 +1,6 @@
 # Vehicles
 
-Vehicles are their own kind of actor, with Vehicle, Cargo, Details, and Description tabs. Crawlers and Mobs ride in them, drive them, ram things with them, and fire their built-in weapons. A vehicle has no Actions of its own and stays off the Combat Tracker; everything it does is something someone aboard does (p.72).
+Vehicles are their own kind of actor, with Vehicle, Cargo, Details, and Description tabs. Crawlers and Mobs ride in them, drive them, ram things with them, and fire their built-in weapons. A vehicle has no Actions of its own and stays off the Combat Tracker; everything it does is something someone aboard does (p.72). It moves on its pilot's initiative, so put the pilot on the Combat Tracker, not the vehicle.
 
 ## Setting One Up
 
