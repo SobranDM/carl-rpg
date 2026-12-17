@@ -34,6 +34,8 @@ import { hiddenFromUser } from "./area-template.mjs";
 import { RollParts } from "../dice/roll-parts.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
 import { applyDamageWithResult } from "../chat/damage-card.mjs";
+import { occupantDr } from "./vehicle-state.mjs";
+import { applyRamAftermath, occupantsShare } from "./vehicle-ram.mjs";
 import { blockedDamage } from "./damage-pipeline.mjs";
 import { blockReduction, damageShield, shieldLossFor } from "./shield-block.mjs";
 import { landDebuffs } from "./land-debuffs.mjs";
@@ -170,6 +172,8 @@ export function buildDamageState(combat, state, { shields = {} } = {}) {
       targetEffects: attack.targetEffects ?? [],
       // Its drawing on the map, to erase once it's resolved (docs/area-templates.md Phase 5).
       area: attack.area ?? null,
+      // A Mob's ram: its aftermath once it lands (rollAttackOnCard).
+      ram: attack.ram ?? null,
     };
   }
   let order = 0;
@@ -245,6 +249,8 @@ export function buildDamageState(combat, state, { shields = {} } = {}) {
       id: hit.id,
       order: order++,
       attackId: hit.attackId,
+      // Its row on the declaration ("t0": the target a ram was aimed at).
+      rowId: hit.rowId,
       tableUuid: hit.targetUuid,
       tableName: hit.targetName,
       applyUuid,
@@ -428,7 +434,8 @@ export function rollAttackOnCard(message, attackId) {
       if (raw > 0) {
         const applied = await applyDamageWithResult(actor, damage, attack.damageIsMagic, {
           noShield: row.caught,
-          extraDr: row.extraDr ?? 0,
+          // A Catcher's Upgrades, and the vehicle the target rides (p.73).
+          extraDr: (row.extraDr ?? 0) + occupantDr(actor),
           armorPiercing: !!attack.armorPiercing,
         });
         Object.assign(row.result, {
@@ -440,6 +447,12 @@ export function rollAttackOnCard(message, attackId) {
           // Beyond the digest line: a Dying countdown, a Debuff ended by the hit.
           extra: applied.dying ? applied.lines : applied.lines.slice(1),
         });
+        // A Mob's ram that connected with the target it was aimed at: the
+        // rammer's recoil, and the occupants' share (helpers/vehicle-ram.mjs).
+        // Any other vehicle it hit: its occupants' share, as on the card.
+        if (attack.ram && row.rowId === "t0")
+          row.result.extra.push(...(await applyRamAftermath(attack.ram, actor, rolled.total, raw)));
+        else if (attack.ram) row.result.extra.push(...(await occupantsShare(actor, raw)));
       }
       // Its Debuffs, each by its trigger (not on an Evade; not for a
       // Catcher at Rank 15).

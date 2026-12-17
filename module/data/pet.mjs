@@ -49,7 +49,9 @@ export default class CarlRPGPet extends CarlRPGActorBase {
         value: new fields.NumberField({ ...requiredInteger, initial: 1, min: 1, max: 250 }),
       }),
     });
-    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 });
+    // Below 0 when a GM's Change Freely has spent more than the Level gives:
+    // overspent (spend-stat-points-dialog.mjs, #58).
+    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0 });
 
     // "Pet, Level 1": STR 2, INT 1, CON 2, DEX 2, CHA 1 (p.231).
     schema.stats = defineStatsField(CONFIG.CARLRPG.petBaseStats);

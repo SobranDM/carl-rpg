@@ -15,9 +15,10 @@ The GM Toolbox is where most of the GM's actions live. If you close it, you can 
 
 - **Floor + and -:** Change the current Floor. This will prompt you to start the floor timer for the new floor.
 - **Collapse:** Set the time until this floor collapses, or stop it. Useful for the first floor or if you skipped starting the timer when changing floors.
-- **Crawler Kill:** When one crawler kills another, the killer rolls 1d6 for Levels, adjusted by the difference in Level (p.170). The victim doesn't need a sheet: pick "Someone else" and enter their Level. Optionally, give the killer a Savage Box (p.88).
+- **Crawler Kill:** When one crawler kills another, the killer rolls 1d6 for Levels, adjusted by the difference in Level (p.170), and gets a skull on their sheet (p.17). The victim doesn't need a sheet: pick "Someone else" and enter their Level. Optionally, give the killer a Savage Box (p.88).
+  - Tick **The victim was on the leaderboard** for a top-ten victim: the killer gets a golden skull instead, and the Savage Box is Gold.
 - **End Floor:** For everyone descending, marked Skills at Rank 5+ roll Advancement Checks, all marks are erased, and Popularity changes by Charisma.
-- **Boss Kill:** Awards Levels for a Boss kill by its tier (p.170), as well as a Boss Box (p.22).
+- **Boss Kill:** Awards Levels for a Boss kill by its tier (p.170), as well as a Boss Box (p.22). Each crawler you pick also gets a Boss star on their sheet (p.17).
 
 ### The Floor Collapse Timer
 
@@ -33,6 +34,9 @@ Everyone sees the Floor and the time left before it collapses (pp.62-63), on a b
 - **Rest:** A Short Rest (2 hours), Long Rest (8 hours), or Full Day's Rest (30 hours), for only the characters you select. Each shows the book's text for that rest (p.94), and moves the clock forward.
 - **Mend:** Each full hour outside combat or stress gives +1 Health Bar slot and +5 Mana (p.95), and moves the clock forward.
 - **Grind:** Log hours of grinding a Skill. Once enough hours build up, it rolls an Advancement Check. Players will be prompted to apply surplus hours to a new skill. Applies 1d2 levels to the lowest level Crawler, unless there is a tie.
+  - Passive Skills can be ground too (errata). When the hours reach a Passive Skill's Rank, it gains the Rank with no Advancement Check.
+  - A Skill whose Ranks "only increase by magical means" can't be ground, either at all (Determine Value) or past Rank 5 (Dodge, Cockroach). Neither can one that rises only by its own rule, like Character Actor (only on reaching a new floor). This is the Skill's Advancement Gate.
+  - Only a crawler's own Ranks count. A Skill that only gear gives can't be ground.
   - Each hour past 5 automatically makes an Endurance Check. A failed check doesn't count that hour and the crawler gains the Fatigued debuff (p.170).
   - Pick a Neighborhood Map or Borough Field Guide for each crawler to add bonus hours.
 

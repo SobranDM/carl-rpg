@@ -273,14 +273,18 @@ export async function passCooldowns(items) {
  * early). An undone Action puts the old state back (helpers/action-undo.mjs).
  * Only the item's owner writes it - the one who used it.
  * @param {Item|null|undefined} item
+ * @param {{by?: Actor|null}} [options]
+ *   by: who used it, when that isn't the item's owner - a Mob firing its
+ *   vehicle's built-in weapon (dice.mjs _mobAttackAt). A per-round cooldown
+ *   counts in their fight, and their Action undoes it.
  * @returns {Promise<object|null>}  The state started.
  */
-export async function startCooldown(item) {
+export async function startCooldown(item, { by = item?.actor ?? null } = {}) {
   if (!tracksCooldown(item) || !item.isOwner) return null;
-  const state = cooldownToStart(item);
+  const state = cooldownToStart(item, { fight: fightOf(by) });
   const prior = foundry.utils.getProperty(item, FLAG_PATH) ?? null;
   if (!state && !prior) return null;
-  noteCooldownUndo(item, FLAG_PATH, prior, state);
+  noteCooldownUndo(item, FLAG_PATH, prior, state, by);
   await item.update({ [FLAG_PATH]: state });
   return state;
 }
@@ -293,9 +297,10 @@ export async function startCooldown(item) {
  * @param {string} path
  * @param {object|null} prior
  * @param {object|null} state  The one started (null: cleared).
+ * @param {Actor|null} [actor]  Whose Action it's undone with: who used it.
  */
-function noteCooldownUndo(item, path, prior, state) {
-  noteUndo(item.actor, {
+function noteCooldownUndo(item, path, prior, state, actor = item.actor) {
+  noteUndo(actor ?? item.actor, {
     t: "cooldown",
     uuid: item.uuid,
     path,

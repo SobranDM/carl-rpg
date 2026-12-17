@@ -141,7 +141,8 @@ function pickFrom(list) {
  * @param {string} tierKey  A key into CONFIG.CARLRPG.lootBoxTiers.
  * @param {{recipient?: Actor|null, floor?: number, theme?: string}} [options]
  *   recipient: whose box it is - a magic item's percentage Stat and Skill
- *   are worked out for them (autofillMagicDraft). theme: the box's
+ *   are worked out for them (autofillMagicDraft). floor: on the First
+ *   Floor a box holds no gold (#54). theme: the box's
  *   (reward-text.mjs boxTheme of its title), "" for none.
  * @returns {Promise<{tierKey: string, theme: string, gold: number, entries: object[]}|null>}
  *   Null for an unknown tier.
@@ -166,7 +167,9 @@ export async function generateLoot(
       if (entry) entries.push(entry);
     }
   };
-  const gold = await rollTotal(tier.gold);
+  // No gold on the First Floor, the same as its Mobs (p.22; ruled
+  // 2026-12-17 for boxes, #54).
+  const gold = Number(floor) <= 1 ? 0 : await rollTotal(tier.gold);
   const mundane = await rollTotal(tier.mundane);
   for (let i = 0; i < mundane; i++) {
     // A weak magic item instead of the mundane one, not as well.
@@ -404,6 +407,21 @@ export async function generateMagicDraft(
 }
 
 /**
+ * The thing a rolled magic item is (CONFIG.CARLRPG.magicItemNames.things):
+ * for Clothing a body slot first, then a thing worn there, so a long list
+ * of hats doesn't crowd out the boots; anything else straight from its list.
+ * @param {string} itemType  "mundane", "clothing" or "accessory".
+ * @param {Record<string, {name: string, slot: string}[]>} things
+ * @returns {{name: string, slot: string, accessoryKind?: string}}
+ */
+export function pickMagicThing(itemType, things) {
+  const list = things[itemType] ?? things.mundane;
+  if (itemType !== "clothing") return pickFrom(list);
+  const slot = pickFrom([...new Set(list.map((t) => t.slot))]);
+  return pickFrom(list.filter((t) => t.slot === slot));
+}
+
+/**
  * How powerful a Something Unique is (p.220): "Stop rolling when you roll
  * 'Something Unique'... extra powerful for each roll you missed out on" -
  * this roll and every one skipped. On the first of a Platinum item's three
@@ -479,7 +497,7 @@ export async function autofillMagicDraft(draft, { recipient = null, floor = curr
   }
   if (!draft.name || !draft.slots?.length) {
     const names = CONFIG.CARLRPG.magicItemNames;
-    const thing = pickFrom(names.things[draft.itemType] ?? names.things.mundane);
+    const thing = pickMagicThing(draft.itemType, names.things);
     draft.slots = draft.slots?.length ? draft.slots : [thing.slot];
     draft.accessoryKind ||= thing.accessoryKind ?? "";
     draft.name ||= magicItemName(draft.tierKey, thing.name);

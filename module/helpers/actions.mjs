@@ -460,6 +460,7 @@ export function gearRecord(actor) {
     slots: foundry.utils.deepClone({
       gearSlots: sys.gearSlots ?? {},
       accessories: [...(sys.accessories ?? [])],
+      tattoos: [...(sys.tattoos ?? [])],
       hotlist: [...(sys.hotlist ?? [])],
     }),
     equipped: Object.fromEntries(

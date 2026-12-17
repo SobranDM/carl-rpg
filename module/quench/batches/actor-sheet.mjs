@@ -506,6 +506,19 @@ export default function register(quench) {
             );
             assert.exists(gold, "Gold is on the Inventory tab");
             assert.equal(gold.value, "40");
+            // Misc. Junk beside it, counted in points (p.99; #60).
+            const junk = sheet.element.querySelector(
+              'section.tab[data-tab="items"] .carl-inventory-bar input[name="system.details.junk"]',
+            );
+            assert.exists(junk, "Junk is beside the Gold");
+            assert.equal(junk.value, "0", "none to start");
+            await actor.update({ "system.details.junk": 7 });
+            await waitFor(
+              () =>
+                sheet.element.querySelector('.carl-inventory-bar input[name="system.details.junk"]')
+                  ?.value === "7",
+              { message: "Junk didn't show the new count" },
+            );
             await sheet.close();
           } finally {
             await deleteTestActor(actor);

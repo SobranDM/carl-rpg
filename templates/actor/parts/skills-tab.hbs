@@ -3,8 +3,16 @@
       it can only be cast from there (p.86). The Spells section always
       shows, saying so when it's empty. A Character's Mana is edited in the header
       (mana-bar.hbs), so its Spells header shows it read-only. (A Mob has no
-      Skills tab: its Spells are on its Combat tab, abilities-mob.hbs.) --}}
+      Skills tab: its Spells are on its Combat tab, abilities-mob.hbs.)
+      At the top, a crawler's Untrained Check: a Utility Skill they don't
+      have, at Rank 0 with Disadvantage (CarlDice.chooseUntrainedCheck). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="skills">
+  {{#if isCharacter}}
+  <button type="button" class="carl-attack-button carl-untrained-check-button" data-action="untrainedCheck"
+    data-tooltip-text="{{localize 'CARLRPG.UntrainedCheck.Hint'}}">
+    <i class="fas fa-dice-d20" aria-hidden="true"></i> {{localize "CARLRPG.UntrainedCheck.Button"}}
+  </button>
+  {{/if}}
   {{#> carlCollapsibleSection sectionId="skills" expanded=system.uiState.skillsExpanded
        label=(localize "CARLRPG.Tab.Skills") toggleScope="actor" togglePath="system.uiState.skillsExpanded"
        showLockToggle=true locked=system.uiState.itemsLocked}}

@@ -27,7 +27,9 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
 
     // Stat points banked but not yet spent (Third Floor+ requires a saferoom
     // to distribute Stat points gained from leveling).
-    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 });
+    // Below 0 when a GM's Change Freely has spent more than the Level gives:
+    // overspent (spend-stat-points-dialog.mjs, #58).
+    schema.bankedStatPoints = new fields.NumberField({ ...requiredInteger, initial: 0 });
 
     // (AI Favor, Popularity, Gold, Move and Step live under system.details.)
     // "Keep a running total of all your grinding hours and erase it only when
@@ -67,6 +69,16 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
     schema.details = new fields.SchemaField({
       pronouns: text(),
       crawlerNumber: text(),
+      // The kills shown by a crawler's name (p.17, Table 1), on the Details
+      // tab and in their AI Text (helpers/crawler-ai-text.mjs): a skull per
+      // crawler killed, a golden skull per leaderboard crawler, a star per
+      // Boss. The GM Toolbox's Crawler Kill adds a skull, Boss Kill a star
+      // (0.8.10).
+      kills: new fields.SchemaField({
+        skulls: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+        goldSkulls: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+        bosses: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+      }),
       // Left out of the Achievements window, even with offline crawlers
       // shown: a character who isn't really a crawler, like a game guide
       // (issue #18; set by the GM on the Details tab).
@@ -77,6 +89,9 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
       step: new fields.NumberField({ ...requiredInteger, initial: 10, min: 0 }),
       // Gold takes one Inventory slot however much there is (p.23).
       gold: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+      // Misc. Junk, counted in points (p.99): spend one to find an everyday
+      // item, use it in crafting, or sell it for 1 gold each (#60).
+      junk: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
       size: new fields.NumberField({
         ...requiredInteger,
         initial: 4,
@@ -96,6 +111,15 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
       Object.fromEntries(Object.keys(CONFIG.CARLRPG.gearSlots).map((key) => [key, text()])),
     );
     schema.accessories = textList();
+    // The Doll's Tattoos (ruled 2026-12-17, docs/release-0.8.10.md): not
+    // Accessories, and no cap. Each entry is an owned Item id.
+    schema.tattoos = textList();
+    // Where each tattoo is (helpers/tattoo-placement.mjs), by its item id: a
+    // CONFIG.CARLRPG.tattooPlacements key or a custom label. Kept here, not
+    // on the item (the user, 2026-12-17).
+    schema.tattooPlacements = new fields.TypedObjectField(
+      new fields.StringField({ required: true, blank: true, initial: "" }),
+    );
 
     // The Details tab's free-form notes (details.hbs): rich text boxes like
     // Biography. They were once fixed slot lists and a four-part Story -

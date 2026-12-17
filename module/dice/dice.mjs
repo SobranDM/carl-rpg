@@ -109,9 +109,10 @@ import {
 } from "../helpers/actions.mjs";
 import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { collectVehicleRows } from "../helpers/vehicle-rows.mjs";
-import { attackDifficultyParts, mobVsVehicleRows } from "../helpers/attack-targets.mjs";
+import { attackDifficultyParts, mobVsVehicleRows, ramRecoil } from "../helpers/attack-targets.mjs";
 import { outsideHotlist, refuseOutsideHotlist, swapForAttack } from "../helpers/hotlist.mjs";
-import { findSkillLikeItem } from "../helpers/race-class-grants.mjs";
+import { findSkillLikeItem, skillOrUntrainedCopy } from "../helpers/race-class-grants.mjs";
+import { untrainedCheckChoices } from "../helpers/untrained-checks.mjs";
 import {
   attackChoices,
   attackReadiness,
@@ -1089,6 +1090,19 @@ function rangeNote(range) {
  * @param {boolean} usesAction
  * @returns {boolean}  False: refused, none left.
  */
+/**
+ * The item a Mob Attack comes from, for its cooldown: the Mob's own, or the
+ * weapon of a vehicle it rides (`sourceItem`). Null for a ram.
+ * @param {Actor} actor
+ * @param {object} attack  mobAttackFor's shape.
+ * @returns {Item|null}
+ */
+function attackItemOf(actor, attack) {
+  if (attack?.sourceItem) return attack.sourceItem;
+  const item = attack?.id ? actor.items.get(attack.id) : null;
+  return item?.type === "mobAttack" ? item : null;
+}
+
 function settleAction(ctx, usesAction) {
   if (!usesAction) {
     ctx.free();
@@ -1501,8 +1515,13 @@ export default class CarlDice {
    *   skill entry and fixed Rank, no Mana, no use-mark.
    *   In a fight it offers "Uses an Action", ticked (Make a Check / Cast a
    *   Spell) - unless it's part of another Action (a Scroll's use).
+   *   promptArgsOnly: return what the dialog would show (promptRollOptions'
+   *   arguments), rolling nothing; presetOptions: a dialog's answer to roll
+   *   with, none shown (the Untrained Check's picker, chooseUntrainedCheck).
    */
   static async rollSkillCheck(actor, skillItem, options = {}) {
+    if (options.promptArgsOnly)
+      return CarlDice._skillCheck(passiveContext(), actor, skillItem, options);
     const key =
       skillItem.type === "spell" ? "CARLRPG.Actions.Label.Cast" : "CARLRPG.Actions.Label.Check";
     return takeAction(
@@ -1515,7 +1534,12 @@ export default class CarlDice {
   }
 
   /** rollSkillCheck, inside its Action (helpers/actions.mjs takeAction). */
-  static async _skillCheck(ctx, actor, skillItem, { skipDialog = false, castAs = null } = {}) {
+  static async _skillCheck(
+    ctx,
+    actor,
+    skillItem,
+    { skipDialog = false, castAs = null, promptArgsOnly = false, presetOptions = null } = {},
+  ) {
     const sys = actor.system;
     const skillSys = skillItem.system;
     const cast = resolveCastContext(actor, skillItem, castAs);
@@ -1523,11 +1547,15 @@ export default class CarlDice {
     const rank = castAs ? (skillEntry?.rank ?? skillSys.rank ?? 0) : ownedRank(actor, skillItem);
 
     if (skillCheckRefused(actor, skillItem, rank)) return null;
-    if (cast.payMana && lacksMana(actor, skillItem)) return null;
+    if (!promptArgsOnly && cast.payMana && lacksMana(actor, skillItem)) return null;
     // Still cooling down: warn and ask (helpers/cooldowns.mjs), before
     // anything is spent. A Scroll's Spell isn't the crawler's own.
     // A stand-in (a Scroll, an Inherent Spell) was asked about by its caller.
-    const cooldown = castAs ? { ok: true, early: !!castAs.early } : await passCooldown(skillItem);
+    // Only the dialog's arguments: asked when it's rolled.
+    const cooldown =
+      castAs || promptArgsOnly
+        ? { ok: true, early: !!castAs?.early }
+        : await passCooldown(skillItem);
     if (!cooldown.ok) return null;
 
     const rollData = actor.getRollData();
@@ -1540,7 +1568,13 @@ export default class CarlDice {
     // A Night Elf's Hide in Shadows at night (helpers/day-night.mjs).
     const timeAdvantage = dayNightAdvantage(actor, skillItem);
 
-    const usesActionDefault = actionBox(ctx, true);
+    // The dialog's arguments only (no Action open yet): the box shows if it
+    // will be rolled in a fight.
+    const usesActionDefault = promptArgsOnly
+      ? combatantInFight(actor)
+        ? true
+        : null
+      : actionBox(ctx, true);
     let options = {
       advantage: timeAdvantage ? "advantage" : "normal",
       difficulty: null,
@@ -1549,13 +1583,14 @@ export default class CarlDice {
       manaCostChoice: 0,
       checkedDebuffs: null,
     };
-    if (!skipDialog) {
+    if (presetOptions) options = presetOptions;
+    else if (!skipDialog || promptArgsOnly) {
       const difficultyPresets = buildDifficultyPresets({
         floor: currentFloor(),
         selected: "unopposed",
       });
       const base = difficultyPresets.find((p) => p.selected);
-      const prompted = await promptRollOptions({
+      const promptArgs = {
         title: game.i18n.format("CARLRPG.Dialog.SkillCheckTitle", { name: skillItem.name }),
         // Untrained (Disadvantage) and day/night (Advantage) are locked rows (#49).
         untrained: isUntrained(rank),
@@ -1580,13 +1615,15 @@ export default class CarlDice {
           base: { value: base?.value ?? null, label: base?.label ?? "" },
           self: actor,
         }),
-      });
+      };
+      if (promptArgsOnly) return promptArgs;
+      const prompted = await promptRollOptions(promptArgs);
       if (!prompted) return null;
       options = prompted;
     }
     // The Mana cost picked in the dialog.
     if (cast.payMana && lacksMana(actor, skillItem, options)) return null;
-    const usesAction = skipDialog ? usesActionDefault : options.usesAction;
+    const usesAction = skipDialog && !presetOptions ? usesActionDefault : options.usesAction;
     if (!settleAction(ctx, !!usesAction)) return null;
     const actionRows = checkActionRows(debuffRows, usesAction);
 
@@ -1653,6 +1690,49 @@ export default class CarlDice {
       }),
     });
     return message;
+  }
+
+  /**
+   * The Skills tab's Untrained Check button (helpers/untrained-checks.mjs):
+   * a Skill Check dialog with a choice, first, of the Utility Skills the
+   * crawler doesn't have. Picking one fills in the rest of the dialog for
+   * it (Rank 0 and Disadvantage, its Stat, its Debuff rows); confirming
+   * rolls it as any Skill Check, through a stand-in copy that isn't added
+   * to the sheet - so on Floors 1-2 the crawler gains the Skill (p.58,
+   * CarlDice.learnByUse).
+   * @param {Actor} actor  A crawler.
+   * @returns {Promise<ChatMessage|null>}
+   */
+  static async chooseUntrainedCheck(actor) {
+    if (!isCrawler(actor)) return null;
+    const choices = await untrainedCheckChoices(actor);
+    if (!choices.length) {
+      ui.notifications.warn(game.i18n.localize("CARLRPG.UntrainedCheck.None"));
+      return null;
+    }
+    // Each Skill's stand-in, made when it's picked and kept for the roll.
+    const standIns = new Map();
+    const load = async (id) => {
+      const choice = choices.find((c) => c.id === id);
+      if (!choice) return null;
+      const { skill } = await skillOrUntrainedCopy(actor, choice.name, { types: ["skill"] });
+      standIns.set(id, skill);
+      return CarlDice.rollSkillCheck(actor, skill, { promptArgsOnly: true });
+    };
+    const prompted = await promptRollOptions({
+      title: game.i18n.localize("CARLRPG.UntrainedCheck.Title"),
+      skillPicker: {
+        selected: null,
+        load,
+        select: true,
+        label: "CARLRPG.UntrainedCheck.Skill",
+        placeholder: "CARLRPG.UntrainedCheck.Choose",
+        choices: choices.map(({ id, name }) => ({ id, label: name })),
+      },
+    });
+    const skill = standIns.get(prompted?.skillId ?? "") ?? null;
+    if (!skill) return null;
+    return CarlDice.rollSkillCheck(actor, skill, { presetOptions: prompted });
   }
 
   /**
@@ -2960,17 +3040,19 @@ export default class CarlDice {
    * does, so Roll Evade / Taunt / Apply Damage work on it unchanged. The
    * Attack's "Target's Evade" (Advantage/Disadvantage on Evades against it -
    * helpers/evade-mode.mjs) is kept on its rows, for those Evades.
-   * @param {Actor} actor  The attacking Mob (or a GM-crewed Vehicle).
-   * @param {string|number} ref  The Attack item's id - or (tests, macros) its
-   *   place in the Mob's Attacks; a Vehicle's weapon by its place in its
-   *   list (module/helpers/mob-attacks.mjs mobAttackFor).
-   * @param {{skipDialog?: boolean, token?: Token|TokenDocument}} [options]
+   * @param {Actor} actor  The attacking Mob.
+   * @param {string|number|null} ref  The Attack item's id - or (tests,
+   *   macros) its place in the Mob's Attacks (module/helpers/mob-attacks.mjs
+   *   mobAttackFor). Unused when `attack` is given.
+   * @param {{skipDialog?: boolean, token?: Token|TokenDocument, attack?: object}} [options]
    *   token: the Mob's token it comes from (the Declare HUD's), for an Area
    *   Attack placed on the map (docs/area-templates.md Phase 4).
+   *   attack: one the Mob makes from a vehicle it rides (mob-attacks.mjs
+   *   vehicleWeaponAttack, vehicleRamAttack) - still the Mob's own Action.
    * @returns {Promise<ChatMessage|null>}
    */
   static async rollMobAttack(actor, ref, options = {}) {
-    const attack = mobAttackFor(actor, ref);
+    const attack = options.attack ?? mobAttackFor(actor, ref);
     const name = attack?.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed");
     // Checked once its targets are known: a preview at no one is free.
     return takeAction(
@@ -2992,14 +3074,14 @@ export default class CarlDice {
     if (!attack) return null;
     if (isBlockedByDebuff(actor)) return null;
     // Ticked Area with no shape read or set (ruling 1): said, and made
-    // against the targets. A vehicle's weapon isn't placed yet - no warning.
-    const isOwnAttack = !!attack.id && actor.items.get(attack.id)?.type === "mobAttack";
-    if (attack.isArea && !attack.areaSpec && isOwnAttack && mapCaster(actor, token))
+    // against the targets.
+    const attackItem = attackItemOf(actor, attack);
+    if (attack.isArea && !attack.areaSpec && attackItem && mapCaster(actor, token))
       ui.notifications.warn(game.i18n.format("CARLRPG.Area.Unreadable", { name: attack.name }));
     const caster = attack.areaSpec ? mapCaster(actor, token) : null;
     if (!caster) return CarlDice._mobAttackAt(ctx, actor, attack, { skipDialog });
     // Asked before it's placed: still cooling down, or no Action left.
-    const cooldown = await passCooldown(attack.id ? actor.items.get(attack.id) : null);
+    const cooldown = await passCooldown(attackItem);
     if (!cooldown.ok || !ctx.require()) return null;
     const area = await aimMobArea(caster, attack.areaSpec, {
       range: rangeFeet(attack.range),
@@ -3035,7 +3117,13 @@ export default class CarlDice {
     attack,
     { skipDialog = false, area = null, kept = null, cooldown: asked = null } = {},
   ) {
-    const targets = area ? area.targets : Array.from(game.user.targets ?? []);
+    // A ram never hits the vehicle doing the ramming, however it was started
+    // (the vehicle sheet's Ram, the Declare HUD).
+    const targets = area
+      ? area.targets
+      : Array.from(game.user.targets ?? []).filter(
+          (t) => !attack.ram || t.actor?.uuid !== attack.ram.vehicleUuid,
+        );
     // The first target shapes the dialog (its Held, a vehicle's rows); in an
     // area nobody was picked, so each row uses its own defaults.
     const target = area ? null : (targets[0] ?? null);
@@ -3053,9 +3141,9 @@ export default class CarlDice {
       return null;
     }
     // Still cooling down (issue #33 - helpers/cooldowns.mjs): asked before
-    // anything is spent. A preview with no target doesn't use it. A
-    // Vehicle's weapon has no item, so no cooldown.
-    const attackItem = attack.id ? actor.items.get(attack.id) : null;
+    // anything is spent. A preview with no target doesn't use it. A ram has
+    // no item, so no cooldown.
+    const attackItem = attackItemOf(actor, attack);
     const cooldown =
       asked ?? (targetUuids.length ? await passCooldown(attackItem) : { ok: true, early: false });
     if (!cooldown.ok) return null;
@@ -3072,8 +3160,9 @@ export default class CarlDice {
         ownerName: actor.name,
         idPrefix: "self",
       }).map((r) => (r.kind === "noDex" ? { ...r, defaultOn: false } : r)),
-      // A Mob driving a vehicle: the driver's Disadvantage (p.72).
-      ...collectVehicleRows(actor, "attack"),
+      // A Mob driving a vehicle: the driver's Disadvantage (p.72) - not
+      // with the vehicle's own weapons or a ram, which are driving.
+      ...collectVehicleRows(actor, "attack", { builtIn: !!attack.vehicleUuid }),
     ];
     // Against a vehicle: the "head-on" row that raises the to-hit (it's
     // compared with the vehicle's Difficulty - module/helpers/attack-targets.mjs).
@@ -3144,6 +3233,10 @@ export default class CarlDice {
           evadeMode,
         }).row,
     );
+    // A ram hits the creature or vehicle it's aimed at: no Near Miss
+    // redirect onto a target's vehicle (as a crawler's, vehicle-ram.mjs).
+    if (attack.ram)
+      for (const row of targetRowList) Object.assign(row, { vehicleUuid: null, vehicleName: null });
     const freeEvade = !!targetRowList[0]?.freeEvade;
 
     // A phased fight's Mob Action Declaration (p.81): the Attack is recorded
@@ -3170,7 +3263,9 @@ export default class CarlDice {
       const priorCooldown = attackItem
         ? (foundry.utils.getProperty(attackItem, COOLDOWN_PATH) ?? null)
         : null;
-      const startedCooldown = await startCooldown(attackItem);
+      // A vehicle's weapon (attack.sourceItem) is the Mob's to use: its
+      // fight and its Action.
+      const startedCooldown = await startCooldown(attackItem, { by: actor });
       const declaration = await recordDeclaration(declaring, {
         mobUuid: token?.uuid ?? actor.uuid,
         tokenId: token?.id ?? null,
@@ -3197,6 +3292,10 @@ export default class CarlDice {
         area: area ? areaRecord(area) : null,
         // The Debuffs it gives, each with when it lands (docs/mob-sheet.md).
         targetEffects: attack.targetEffects,
+        // Fired from a vehicle the Mob rides; a ram's recoil
+        // (helpers/reaction-resolve.mjs).
+        vehicleUuid: attack.vehicleUuid ?? null,
+        ram: attack.ram ? { vehicleUuid: attack.ram.vehicleUuid } : null,
         spentConditions,
         cooldown: startedCooldown
           ? { uuid: attackItem.uuid, prior: priorCooldown, started: startedCooldown }
@@ -3273,6 +3372,21 @@ export default class CarlDice {
       if (evadeMode) flags.evadeMode = evadeMode;
       if (freeEvade) flags.freeEvade = true;
     }
+    // A Mob's ram (helpers/vehicle-ram.mjs rollRam): the rammer's recoil
+    // row, landing only if the ram hits its first target.
+    const rammer = attack.ram ? fromUuidSync(attack.ram.vehicleUuid) : null;
+    if (rammer && targetUuids.length && flags.targetRows) {
+      const recoil = ramRecoil({
+        vehicle: rammer,
+        primary: targets[0].actor,
+        raw: damageByType.bludgeoning ?? 0,
+        id: `t${targetRowList.length}`,
+        hit: !!targetRowList[0]?.hit,
+      });
+      flags.targetRows[recoil.row.id] = recoil.row;
+      flags.targetUuids = [...targetUuids, rammer.uuid];
+      flags.ram = recoil.ram;
+    }
     // Where it was placed (helpers/area-template.mjs): for erasing its
     // drawing, and for hiding from players the rows they can't see.
     if (area) flags.area = areaRecord(area);
@@ -3318,7 +3432,7 @@ export default class CarlDice {
       actor,
     });
     if (message && kept) kept.value = true;
-    if (message && targetUuids.length) await startCooldown(attackItem);
+    if (message && targetUuids.length) await startCooldown(attackItem, { by: actor });
     return message;
   }
 

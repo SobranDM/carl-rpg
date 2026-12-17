@@ -16,3 +16,6 @@ background square was removed so the sheet can tint them with a CSS mask.
 | offHand.svg   | Viking shield | Delapouite |
 | feet.svg      | Boots         | Lorc       |
 | accessory.svg | Ring          | Delapouite |
+
+`tattoo.svg` (an ink drop with a star) was drawn for this system and has no
+outside author.

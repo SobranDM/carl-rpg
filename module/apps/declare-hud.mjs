@@ -14,6 +14,11 @@
  * CarlDice.rollMobAttack records the declaration (module/helpers/
  * declarations.mjs).
  *
+ * A Mob aboard a vehicle also gets the vehicle's built-in weapons, at its
+ * own to-hit (helpers/mob-attacks.mjs vehicleWeaponAttack), and its driver
+ * gets Ram (helpers/vehicle-ram.mjs rollRam) - each its own Action
+ * (docs/release-0.8.10.md #57).
+ *
  * One instance, kept at game.carlrpg.declareHud and re-rendered (debounced)
  * on token control/targeting and combat changes; it closes itself whenever
  * there's nothing to show.
@@ -25,7 +30,15 @@ import {
   describeDeclaration,
   removeDeclaration,
 } from "../helpers/declarations.mjs";
-import { mobAttackData, mobAttacksOf } from "../helpers/mob-attacks.mjs";
+import {
+  mobAttackFor,
+  mobAttacksOf,
+  vehicleRamAttack,
+  vehicleWeaponAttack,
+} from "../helpers/mob-attacks.mjs";
+import { vehicleSeatOf } from "../helpers/vehicle-state.mjs";
+import { vehicleWeaponsOf } from "../helpers/vehicle-weapons.mjs";
+import { ramFormula, rollRam } from "../helpers/vehicle-ram.mjs";
 import { mapCaster } from "../helpers/area-template.mjs";
 import { isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
 import { actionBubbles } from "../helpers/actions.mjs";
@@ -83,14 +96,18 @@ export class CarlDeclareHud extends HandlebarsApplicationMixin(ApplicationV2) {
       name: token.name,
       img: actor.img,
       actions: actionsLeft(combat, actor),
-      // Its Attacks (mobAttack items, module/helpers/mob-attacks.mjs).
-      attacks: mobAttacksOf(actor).map((item) => ({
-        id: item.id,
-        name: item.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed"),
-        toHit: evaluateMobConstant(item.system.toHit, floor),
-        damage: [item.system.damage, item.system.damageType].filter(Boolean).join(" "),
-        isArea: !!item.system.isArea,
-      })),
+      // Its Attacks (mobAttack items, module/helpers/mob-attacks.mjs), then
+      // those of a vehicle it rides.
+      attacks: [
+        ...mobAttacksOf(actor).map((item) => ({
+          id: item.id,
+          name: item.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed"),
+          toHit: evaluateMobConstant(item.system.toHit, floor),
+          damage: [item.system.damage, item.system.damageType].filter(Boolean).join(" "),
+          isArea: !!item.system.isArea,
+        })),
+        ...vehicleAttacks(actor, floor),
+      ],
       declared: declarationsByMob(combat, {
         tokenUuid: token.document?.uuid,
         actorUuid: actor.uuid,
@@ -164,25 +181,80 @@ async function declareFrom(button, { skipDialog }) {
   );
   if (!entry) return;
   const attackId = button.dataset.attackId;
-  const item = mobAttacksOf(entry.actor).find((i) => i.id === attackId);
+  // From a vehicle it rides: a built-in weapon, or its driver's ram.
+  const vehicle = button.dataset.vehicleUuid ? fromUuidSync(button.dataset.vehicleUuid) : null;
+  if (vehicle && button.dataset.ram) {
+    declaring = true;
+    try {
+      await rollRam(vehicle, { skipDialog, token: entry.token });
+    } finally {
+      declaring = false;
+    }
+    return;
+  }
+  const attack = vehicle
+    ? vehicleWeaponAttack(entry.actor, vehicle, attackId)
+    : mobAttackFor(entry.actor, attackId);
+  if (!attack) return;
   // An Area Attack placed on the map finds its own targets, and their zones
   // (helpers/area-template.mjs aimMobArea).
-  const placed = !!(item && mobAttackData(item).areaSpec && mapCaster(entry.actor, entry.token));
+  const placed = !!(attack.areaSpec && mapCaster(entry.actor, entry.token));
   if (!placed && !game.user.targets.size) {
     ui.notifications.warn(game.i18n.localize("CARLRPG.Declare.NoTargets"));
     return;
   }
   // Any other Area Attack always asks: the dialog is where its splash is picked.
-  const isArea = !!item?.system.isArea;
   declaring = true;
   try {
     await CarlDice.rollMobAttack(entry.actor, attackId, {
-      skipDialog: skipDialog && (placed || !isArea),
+      skipDialog: skipDialog && (placed || !attack.isArea),
       token: entry.token,
+      attack,
     });
   } finally {
     declaring = false;
   }
+}
+
+/**
+ * The HUD's buttons for the vehicle a Mob rides: its built-in weapons at
+ * the Mob's to-hit, and Ram for its driver.
+ * @param {Actor} actor
+ * @param {number} floor
+ * @returns {object[]}
+ */
+function vehicleAttacks(actor, floor) {
+  const seat = vehicleSeatOf(actor);
+  if (!seat) return [];
+  const vehicle = seat.vehicle;
+  const weapons = vehicleWeaponsOf(vehicle).map((item) => {
+    const attack = vehicleWeaponAttack(actor, vehicle, item.id);
+    return {
+      id: item.id,
+      vehicleUuid: vehicle.uuid,
+      name: game.i18n.format("CARLRPG.Vehicle.WeaponName", {
+        weapon: item.name || "?",
+        vehicle: vehicle.name,
+      }),
+      toHit: evaluateMobConstant(attack.toHit, floor),
+      damage: [attack.damage, attack.damageType].filter(Boolean).join(" "),
+      isArea: !!attack.isArea,
+    };
+  });
+  if (seat.role !== "driver") return weapons;
+  const ram = vehicleRamAttack(actor, vehicle, ramFormula(vehicle));
+  return [
+    ...weapons,
+    {
+      id: "ram",
+      vehicleUuid: vehicle.uuid,
+      ram: true,
+      name: ram.name,
+      toHit: evaluateMobConstant(ram.toHit, floor),
+      damage: [ram.damage, ram.damageType].join(" "),
+      isArea: false,
+    },
+  ];
 }
 
 /**

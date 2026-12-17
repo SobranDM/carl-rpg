@@ -161,36 +161,83 @@ export function resolveMobAttack(actor, ref) {
 }
 
 /**
- * What a roll reads, for a Mob's Attack (an item) or a Vehicle's built-in
- * weapon (its own printed list, `system.attacks` - unchanged, docs/
- * mob-sheet.md Q4; a GM-crewed vehicle fires one as a Mob Attack).
+ * What a roll reads, for an Attack item by id or by its place in the list:
+ * a Mob's own, or a Vehicle's built-in weapon (the same item type, owned by
+ * the vehicle - fired by a Mob aboard through vehicleWeaponAttack).
  * @param {Actor} actor
- * @param {string|number} ref  An item id, or a place: in a Mob's Attacks,
- *   or in a Vehicle's weapons list.
+ * @param {string|number} ref  An item id, or a place in the actor's Attacks.
  * @returns {object|null}  mobAttackData's shape.
  */
 export function mobAttackFor(actor, ref) {
-  if (actor?.type === "vehicle") {
-    const weapon = actor.system.attacks?.[Number(ref)];
-    if (!weapon) return null;
-    return {
-      id: null,
-      name: weapon.name || game.i18n.localize("CARLRPG.MobAttack.Unnamed"),
-      toHit: weapon.toHit ?? "",
-      damage: weapon.damage ?? "",
-      damageType: weapon.damageType ?? "",
-      range: weapon.range ?? "",
-      effect: weapon.effect ?? "",
-      isArea: isAreaMobAttack(weapon),
-      splash: false,
-      evadeMode: "",
-      targetEffects: [],
-      // Not placed on the map yet (a vehicle is a large caster): its targets.
-      areaSpec: null,
-    };
-  }
   const item = resolveMobAttack(actor, ref);
   return item ? mobAttackData(item) : null;
+}
+
+/**
+ * A Mob's to-hit with a Stat: 10 + its Mod in it + F. The book gives no Mob
+ * to-hit formula; a to-hit is the Difficulty of the crawlers' Evades
+ * (p.267), and printed blocks follow 10 + the attack's Stat Mod + F
+ * (docs/release-0.8.10.md #57, ruling 2).
+ * @param {Actor} mob
+ * @param {string} stat  A Stat key.
+ * @returns {string}  "13+F".
+ */
+export function mobStatToHit(mob, stat) {
+  const mod = Number(mob?.system?.stats?.[stat]?.mod) || 0;
+  return `${10 + mod}+F`;
+}
+
+/**
+ * A vehicle's built-in weapon, as a Mob aboard fires it: the weapon's
+ * damage, Area and Debuffs at the Mob's own to-hit (mobStatToHit in the
+ * weapon's Stat). `vehicleUuid` marks it a built-in weapon (no driver's
+ * Disadvantage, p.72); `sourceItem` is the weapon, for its cooldown.
+ * @param {Actor} mob
+ * @param {Actor} vehicle
+ * @param {string|number} ref  The weapon's item id, or its place.
+ * @returns {object|null}
+ */
+export function vehicleWeaponAttack(mob, vehicle, ref) {
+  const item = resolveMobAttack(vehicle, ref);
+  if (!item) return null;
+  return {
+    ...mobAttackData(item),
+    toHit: mobStatToHit(mob, item.system.stat || "dex"),
+    vehicleUuid: vehicle.uuid,
+    sourceItem: item,
+  };
+}
+
+/**
+ * A Mob driver's ram (p.73), as a Mob Attack: Mobs don't roll, so the
+ * target Evades against 10 + the driver's DEX Mod + F (Driving and Chopper
+ * Pilot are DEX Skills; ruling 2). The damage is the ram's dice, rolled
+ * as Bludgeoning; `ram` carries what the recoil needs (helpers/vehicle-ram.mjs).
+ * @param {Actor} mob
+ * @param {Actor} vehicle
+ * @param {string} formula  The ram's dice (vehicle-ram.mjs ramFormula).
+ * @returns {object}
+ */
+export function vehicleRamAttack(mob, vehicle, formula) {
+  const data = {
+    id: null,
+    name: game.i18n.format("CARLRPG.Vehicle.Ram.AttackName", { vehicle: vehicle.name }),
+    toHit: mobStatToHit(mob, "dex"),
+    damage: formula.replace(/@floor\b/g, "F"),
+    damageType: "bludgeoning",
+    range: "",
+    effect: "",
+    isArea: false,
+    splash: false,
+    armorPiercing: false,
+    evadeMode: "",
+    targetEffects: [],
+    areaOverride: "",
+    areaSpec: null,
+    vehicleUuid: vehicle.uuid,
+    ram: { vehicleUuid: vehicle.uuid },
+  };
+  return data;
 }
 
 /**
@@ -231,6 +278,9 @@ export function legacyAttackItems(attacks, { startSort = 0, indexes = null } = {
           splash: isArea && /\bsplash\b/i.test(text),
           armorPiercing: !!attack?.armorPiercing,
           targetEffects,
+          // A Vehicle's built-in weapon's gunner Skill and Stat (0.8.10).
+          ...(attack?.skill ? { skill: String(attack.skill) } : {}),
+          ...(Object.hasOwn(CONFIG.CARLRPG.stats, attack?.stat ?? "") ? { stat: attack.stat } : {}),
           description: effect ? `<p>${esc(effect)}</p>` : "",
         },
         flags: { [SCOPE]: { [LEGACY_FLAG]: index } },

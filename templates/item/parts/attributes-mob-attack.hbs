@@ -12,10 +12,26 @@
     <div class="carl-item-group">
       <span class="carl-item-group-title">{{localize "CARLRPG.MobAttack.GroupHitDamage"}}</span>
       <div class="carl-field-grid">
+        {{#if isVehicleWeapon}}
+        {{!-- A Vehicle's built-in weapon has no to-hit of its own: a crawler
+              gunner rolls with the Skill and Stat, a Mob's is 10 + its Mod
+              in the Stat + F. --}}
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.MobAttack.GunnerSkill"}}</label>
+          <input type="text" class="carl-w-medium" name="system.skill" value="{{system.skill}}" placeholder="Firearms" />
+        </div>
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.MobAttack.GunnerStat"}}</label>
+          <select name="system.stat">
+            {{selectOptions config.stats selected=system.stat localize=true}}
+          </select>
+        </div>
+        {{else}}
         <div>
           <label class="resource-label">{{localize "CARLRPG.MobAttack.ToHit"}}</label>
           <input type="text" class="carl-w-short" name="system.toHit" value="{{system.toHit}}" placeholder="13+F" />
         </div>
+        {{/if}}
         {{!-- The target's Evade against it (helpers/evade-mode.mjs): a
               pre-ticked row in their Evade dialog. --}}
         <div>
@@ -27,7 +43,7 @@
           </select>
         </div>
       </div>
-      <p class="carl-hint">{{localize "CARLRPG.MobAttack.ToHitHint"}}</p>
+      <p class="carl-hint">{{#if isVehicleWeapon}}{{localize "CARLRPG.Vehicle.GunnerHint"}}{{else}}{{localize "CARLRPG.MobAttack.ToHitHint"}}{{/if}}</p>
       <div class="carl-field-grid">
         <div>
           <label class="resource-label">{{localize "CARLRPG.MobAttack.Damage"}}</label>

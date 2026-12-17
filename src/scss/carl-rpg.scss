@@ -67,8 +67,9 @@
   @include area.styles;
 }
 
-/* A Mob's AI Text beside its hovered token (module/apps/ai-text-tooltip.mjs):
-   Foundry's tooltip, "AI" in its upper left. */
+/* A Mob's or crawler's AI Text beside its hovered token
+   (module/apps/ai-text-tooltip.mjs): Foundry's tooltip, "AI" in its upper
+   left. */
 #carl-ai-text-anchor {
   position: fixed;
   pointer-events: none;
@@ -78,6 +79,7 @@
 // As tall as the text needs - it can't be scrolled (the pointer stays on
 // the token) - up to the screen's height.
 #tooltip.carl-ai-tooltip {
+  @include palette.variables;
   max-width: 360px;
   max-height: calc(100vh - 20px);
   overflow: hidden;
@@ -105,6 +107,33 @@
 
   p:last-child {
     margin-bottom: 0;
+  }
+
+  // A crawler's kills by their name (helpers/crawler-ai-text.mjs): a large
+  // skull per ten, gold before white, then Boss stars (gold).
+  .carl-ai-kills {
+    margin-left: 0.2em;
+    white-space: nowrap;
+  }
+
+  .carl-ai-skull,
+  .carl-ai-star {
+    margin-right: 0.15em;
+    font-size: 0.8em;
+  }
+
+  .carl-ai-skull.is-large {
+    font-size: 1.1em;
+  }
+
+  .carl-ai-skull.is-gold,
+  .carl-ai-star {
+    color: var(--carl-gold);
+  }
+
+  .carl-ai-kill-count {
+    margin-right: 0.35em;
+    font-size: 0.85em;
   }
 }
 
@@ -134,6 +163,12 @@
   // A Skill's or Spell's range, above its description (rich-text.mjs
   // rangeTooltipHtml).
   .carl-tooltip-range {
+    margin-bottom: 0.4em;
+    font-style: italic;
+  }
+
+  // A worn tattoo's body part, under its name (helpers/tattoo-placement.mjs).
+  .carl-tooltip-placement {
     margin-bottom: 0.4em;
     font-style: italic;
   }

@@ -26,6 +26,8 @@ import {
   clearSlot,
   isItemWorn,
   resolveSlotValue,
+  tattooBonusCounts,
+  TATTOO_BONUS_LIMIT,
   unwearItem,
 } from "../helpers/equip-slots.mjs";
 import CarlDice, { evaluateMobConstant } from "../dice/dice.mjs";
@@ -36,7 +38,7 @@ import {
   typicalAttackDice,
 } from "../helpers/mob-attacks.mjs";
 import { isLootBoxItem, takeLootItem } from "../helpers/loot-box.mjs";
-import { isCrawler, isPet, isVehicle, rollsLikeCrawler } from "../helpers/actor-kinds.mjs";
+import { isCrawler, isPet, isVehicle } from "../helpers/actor-kinds.mjs";
 import {
   BLANK_ROUND,
   resolveOccupant,
@@ -64,7 +66,7 @@ import {
   useHotlistSlot,
 } from "../helpers/hotlist.mjs";
 import { rollRam } from "../helpers/vehicle-ram.mjs";
-import { fireVehicleWeapon } from "../helpers/vehicle-weapons.mjs";
+import { fireAsMobCrew, fireVehicleWeapon, gunnersFor } from "../helpers/vehicle-weapons.mjs";
 import { damageEffectFits, effectiveRank } from "../helpers/modifiers.mjs";
 import { petOwner } from "../helpers/pets.mjs";
 import { commandPet, describePetCommand, petFight } from "../helpers/pet-command.mjs";
@@ -111,6 +113,13 @@ import {
 import { findStack, stackOrCreate } from "../helpers/stacking.mjs";
 import { effectiveManaCost } from "../helpers/mana-cost.mjs";
 import { formatList } from "../helpers/lists.mjs";
+import {
+  askTattooPlacement,
+  placementLabel,
+  placementTooltipHtml,
+  placementUpdate,
+  tattooPlacement,
+} from "../helpers/tattoo-placement.mjs";
 
 /** Drag data type of an Inventory folder dragged by its header (#45). */
 const FOLDER_DRAG = "CarlInventoryFolder";
@@ -194,6 +203,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       roll: CarlRPGActorSheet.#onRoll,
       rollEvade: CarlRPGActorSheet.#onRollEvade,
       chooseAttack: CarlRPGActorSheet.#onChooseAttack,
+      untrainedCheck: CarlRPGActorSheet.#onUntrainedCheck,
       rollMobAttack: CarlRPGActorSheet.#onRollMobAttack,
       rollStat: CarlRPGActorSheet.#onRollStat,
       toggleMark: CarlRPGActorSheet.#onToggleMark,
@@ -213,6 +223,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       spendStatPoints: CarlRPGActorSheet.#onSpendStatPoints,
       createCrawler: CarlRPGActorSheet.#onCreateCrawler,
       clearSlot: CarlRPGActorSheet.#onClearSlot,
+      tattooPlacement: CarlRPGActorSheet.#onTattooPlacement,
       sortList: CarlRPGActorSheet.#onSortList,
       commandPet: CarlRPGActorSheet.#onCommandPet,
       openPetOwner: CarlRPGActorSheet.#onOpenPetOwner,
@@ -603,10 +614,9 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // system.bankedStatPoints directly - see mob.mjs's statPointsAvailable/
     // statPointsSpent docstring for why Mob has no equivalent stored pool).
     if (actor.type === "mob") {
-      context.statPointsRemaining = Math.max(
-        0,
-        (actorData.statPointsAvailable ?? 0) - (actorData.statPointsSpent ?? 0),
-      );
+      // Below 0: Stats over the Level's budget (a GM's Change Freely, #58).
+      context.statPointsRemaining =
+        (actorData.statPointsAvailable ?? 0) - (actorData.statPointsSpent ?? 0);
     }
 
     if (context.isPet) {
@@ -669,9 +679,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         .map((i) => [i.id, inherentTooltipHtml(i) + cooldownTooltipHtml(i)])
         .filter(([, html]) => html),
     );
-    // Above a Skill's or Spell's description: its range (ruling 20).
+    // Above a Skill's or Spell's description: its range (ruling 20); a
+    // worn tattoo's: where it is (helpers/tattoo-placement.mjs).
     const rangeLeads = Object.fromEntries(
-      actor.items.map((i) => [i.id, rangeTooltipHtml(i)]).filter(([, html]) => html),
+      actor.items
+        .map((i) => [i.id, rangeTooltipHtml(i) + placementTooltipHtml(actor, i)])
+        .filter(([, html]) => html),
     );
     context.itemTooltips = itemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
     context.namedItemTooltips = namedItemTooltips(actor.items, descriptions, gearNotes, rangeLeads);
@@ -691,6 +704,24 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     if (context.isMob) {
       context.mobAttacks = await this.#prepareMobAttacks(enrich, context.currentFloor);
       this.#prepareMobContext(context);
+    }
+    if (context.isVehicle) {
+      // Its built-in weapons (mobAttack items it owns), in the Mob Attacks'
+      // rows: who fires them with what, in place of a to-hit.
+      const { statAbbreviations } = CONFIG.CARLRPG;
+      const canFire = gunnersFor(actor).length > 0;
+      context.vehicle.weapons = (await this.#prepareMobAttacks(enrich, context.currentFloor)).map(
+        (w) => {
+          const sys = actor.items.get(w.id)?.system ?? {};
+          return {
+            ...w,
+            canFire,
+            gunner: [game.i18n.localize(statAbbreviations[sys.stat] ?? ""), sys.skill]
+              .filter(Boolean)
+              .join(" · "),
+          };
+        },
+      );
     }
     if (context.isCharacter) {
       await this.#prepareDetailsBoxes(context, enrich);
@@ -910,6 +941,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       boarder,
       canBoard: !!boarder && !full,
       canDrive: canDrive(vehicle),
+      // A Mob driver doesn't roll, but the GM can ram with it (vehicle-ram.mjs).
+      mobRam: isGM && !!driver && !isCrawler(driver) && !isPet(driver),
       canControl: isGM || vehicle.isOwner || owns(driver),
       roundLabel,
       moveHint: game.i18n.format("CARLRPG.Vehicle.MoveHint", {
@@ -918,17 +951,6 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         bonus: status.driveBonus,
       }),
       nitrousReady: sys.upgrades.nitrous.installed && !status.nitrousActive,
-      weapons: sys.attacks.map((w, index) => ({
-        ...w,
-        index,
-        damageTypeLabel: w.damageType ? loc(cfg.damageTypes[w.damageType]) : "",
-        canFire: occupants.some(
-          (o) =>
-            !o.missing &&
-            owns(resolveOccupant(o.uuid)) &&
-            rollsLikeCrawler(resolveOccupant(o.uuid)),
-        ),
-      })),
       perFloor: ["shockAbsorbers", "fuzzyDice"]
         .filter((key) => sys.upgrades[key].installed)
         .map((key) => ({
@@ -1247,7 +1269,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * helpers/equip-slots.mjs. A drop on a slot wears the item there
    * (_onDropItem); its (x) takes it off (#onClearSlot).
    * @param {object} system The Character's system data.
-   * @returns {{gear: object[], accessories: object[], accessoryCount: number, accessoryMax: number, canAddAccessory: boolean, nextAccessoryIndex: number}}
+   * The Tattoos (not Accessories, no cap; ruled 2026-12-17) count the Stat
+   * and Skill bonuses they give against tattoos' 2 each (p.228) - shown,
+   * never enforced: dungeon-created tattoos may go past it.
+   * @returns {{gear: object[], accessories: object[], accessoryCount: number, accessoryMax: number, canAddAccessory: boolean, nextAccessoryIndex: number, tattoos: object[], nextTattooIndex: number, tattooBadges: {kind: string, label: string, full: boolean}[]}}
    */
   _buildEquipSlots(system) {
     const accessoryMax = CONFIG.CARLRPG.characterListSlots.accessories;
@@ -1261,6 +1286,28 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     const accessories = system.accessories
       .map((value, i) => ({ index: i, ...resolveSlotValue(this.actor, value) }))
       .filter((slot) => slot.name);
+    const tattooIds = system.tattoos ?? [];
+    // Each with its body part (helpers/tattoo-placement.mjs), for its
+    // button: highlighted while there's none.
+    const tattoos = tattooIds
+      .map((value, i) => ({ index: i, ...resolveSlotValue(this.actor, value) }))
+      .filter((slot) => slot.name)
+      .map((slot) => {
+        const part = slot.itemId ? placementLabel(tattooPlacement(this.actor, slot.itemId)) : "";
+        return {
+          ...slot,
+          placed: !!part,
+          placementHint: part
+            ? game.i18n.format("CARLRPG.Tattoo.Placement.Change", { part })
+            : game.i18n.localize("CARLRPG.Tattoo.Placement.Unset"),
+        };
+      });
+    const counts = tattooBonusCounts(tattoos.map((slot) => this.actor.items.get(slot.itemId)));
+    const badge = (kind, key) => ({
+      kind,
+      label: game.i18n.format(key, { count: counts[kind], max: TATTOO_BONUS_LIMIT }),
+      full: counts[kind] >= TATTOO_BONUS_LIMIT,
+    });
     return {
       gear,
       accessories,
@@ -1268,6 +1315,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       accessoryMax,
       canAddAccessory: accessories.length < accessoryMax,
       nextAccessoryIndex: system.accessories.length,
+      tattoos,
+      nextTattooIndex: tattooIds.length,
+      tattooBadges: [
+        badge("stat", "CARLRPG.Actor.TattooStatBadge"),
+        badge("skill", "CARLRPG.Actor.TattooSkillBadge"),
+      ],
     };
   }
 
@@ -1435,6 +1488,17 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   }
 
   /**
+   * The Skills tab's Untrained Check button: pick a Utility Skill the
+   * crawler doesn't have, then its Skill Check at Rank 0 with Disadvantage
+   * (CarlDice.chooseUntrainedCheck).
+   * @private
+   */
+  static #onUntrainedCheck(event, target) {
+    event.preventDefault();
+    return CarlDice.chooseUntrainedCheck(this.actor);
+  }
+
+  /**
    * Stat Check from the Stats column - CarlDice.rollStatCheck, so Debuffs
    * apply (templates/actor/parts/stats-column.hbs).
    * @private
@@ -1451,12 +1515,12 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    */
   static #onRollMobAttack(event, target) {
     event.preventDefault();
-    // A Mob's Attack by its item; a Vehicle's weapon (fired as a Mob Attack
-    // by its crew) by its place in the Vehicle's list.
+    // A Mob's Attack by its item; a Vehicle's weapon is fired by a Mob
+    // aboard, as its own Attack (helpers/vehicle-weapons.mjs).
     const itemId = itemRow(target)?.dataset.itemId;
-    const ref =
-      itemId ?? (target.dataset.index !== undefined ? Number(target.dataset.index) : null);
-    return ref === null ? null : CarlDice.rollMobAttack(this.actor, ref);
+    if (!itemId) return null;
+    if (isVehicle(this.actor)) return fireAsMobCrew(this.actor, itemId);
+    return CarlDice.rollMobAttack(this.actor, itemId);
   }
 
   /**
@@ -1586,6 +1650,20 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     // Taking something out of the Hotlist is free; taking off gear is a
     // Retrieve (helpers/equip-slots.mjs).
     return clearSlot(this.actor, slot);
+  }
+
+  /**
+   * A worn tattoo's body-part button (items-list.hbs): set or change where
+   * it is - for one worn before it was asked (migrated, imported) or a
+   * wrong pick (helpers/tattoo-placement.mjs). Only recorded: no Action.
+   * @private
+   */
+  static async #onTattooPlacement(event, target) {
+    event.preventDefault();
+    const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (!item) return;
+    const part = await askTattooPlacement(item.name, tattooPlacement(this.actor, item.id));
+    if (part) await this.actor.update(placementUpdate(item.id, part));
   }
 
   /**
@@ -1857,7 +1935,8 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   /** A crawler occupant fires a built-in weapon. @private */
   static #onFireVehicleWeapon(event, target) {
     event.preventDefault();
-    return fireVehicleWeapon(this.actor, Number(target.dataset.index));
+    const itemId = itemRow(target)?.dataset.itemId;
+    return itemId ? fireVehicleWeapon(this.actor, itemId) : null;
   }
 
   /** Fill in the picked Table 7 preset. @private */
@@ -2030,13 +2109,15 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       }
       return awardAchievement(definition, this.actor);
     }
-    // A Vehicle carries gear as Cargo; it has no Skills, Benefits or Class.
-    if (isVehicle(this.actor) && item.type !== "item") {
+    // A Vehicle carries gear as Cargo, and its built-in weapons; it has no
+    // Skills, Benefits or Class.
+    if (isVehicle(this.actor) && !["item", MOB_ATTACK_TYPE].includes(item.type)) {
       ui.notifications.warn(game.i18n.localize("CARLRPG.Vehicle.OnlyCargo"));
       return null;
     }
-    // A Mob's Attack is a stat block line: only a Mob has one.
-    if (item.type === MOB_ATTACK_TYPE && this.actor.type !== "mob") {
+    // A Mob's Attack is a stat block line: only a Mob has one (and a
+    // Vehicle, as a built-in weapon).
+    if (item.type === MOB_ATTACK_TYPE && !["mob", "vehicle"].includes(this.actor.type)) {
       ui.notifications.warn(game.i18n.localize("CARLRPG.MobAttack.MobsOnly"));
       return null;
     }
@@ -2072,6 +2153,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         // Hotlisted item stays in the Hotlist too.
         return (await this.#moveInInventory({ kind: "item", id: item.id }, event)) ? item : null;
       }
+      if (!(await this.#placeTattoo(slot, item))) return null;
       await assignItemToSlot(this.actor, slot, item);
       return item;
     }
@@ -2119,9 +2201,31 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
         await this.actor.update({ [`system.${key}`]: created.id });
       }
     }
-    if (created && slot) await assignItemToSlot(this.actor, slot, created);
+    // Dropped on the Tattoos and the body part not given: it stays in the
+    // Inventory, not worn.
+    if (created && slot && (await this.#placeTattoo(slot, created)))
+      await assignItemToSlot(this.actor, slot, created);
 
     return created ?? null;
+  }
+
+  /**
+   * A tattoo dropped on the Doll's Tattoos: ask where on the body it goes
+   * (helpers/tattoo-placement.mjs), before it's put on. Anything else - or
+   * a tattoo already worn there - goes ahead without asking, as does one
+   * the slot refuses (assignItemToSlot says why).
+   * @param {{slotType: string, slotKey: string}} slot
+   * @param {Item} item  Owned by this actor.
+   * @returns {Promise<boolean>}  False: cancelled, leave it off.
+   */
+  async #placeTattoo(slot, item) {
+    if (slot?.slotType !== "tattoo" || this.actor.type !== "character") return true;
+    if ((this.actor.system.tattoos ?? []).includes(item.id)) return true;
+    if (item.type !== "item" || slotRefusal(this.actor, slot, item)) return true;
+    const part = await askTattooPlacement(item.name, tattooPlacement(this.actor, item.id));
+    if (!part) return false;
+    await this.actor.update(placementUpdate(item.id, part));
+    return true;
   }
 
   /**

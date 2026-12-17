@@ -179,6 +179,8 @@ CARLRPG.wearSlots = {
   legs: "CARLRPG.WearSlot.legs",
   feet: "CARLRPG.WearSlot.feet",
   accessory: "CARLRPG.WearSlot.accessory",
+  // Not an Accessory: the Doll's Tattoos (ruled 2026-12-17, docs/release-0.8.10.md).
+  tattoo: "CARLRPG.WearSlot.tattoo",
 };
 
 /** An Accessory's kind: a crawler wears at most one Belt and one Cape (p.99). */
@@ -190,6 +192,33 @@ CARLRPG.accessoryKinds = {
 
 /** Empty accessory slot art, the same set as CARLRPG.gearSlots. */
 CARLRPG.accessoryIcon = gearIcon("accessory");
+
+/** Empty tattoo slot art. */
+CARLRPG.tattooIcon = gearIcon("tattoo");
+
+/**
+ * Where a tattoo can go (helpers/tattoo-placement.mjs): "each part of the
+ * body can have a maximum of one magical tattoo" (p.228). The dialog adds
+ * Custom last, for a body these don't fit.
+ */
+CARLRPG.tattooPlacements = Object.fromEntries(
+  [
+    "head",
+    "face",
+    "neck",
+    "chest",
+    "back",
+    "stomach",
+    "leftArm",
+    "rightArm",
+    "leftHand",
+    "rightHand",
+    "leftLeg",
+    "rightLeg",
+    "leftFoot",
+    "rightFoot",
+  ].map((key) => [key, `CARLRPG.Tattoo.Parts.${key}`]),
+);
 
 function gearIcon(name) {
   return `systems/carl-rpg/assets/gear-slots/${name}.svg`;
@@ -346,10 +375,13 @@ CARLRPG.attackTypes = {
 };
 
 /**
- * Governs when a nominally-Passive Skill can still mark for Skill
- * Advancement (Crawler Advancement, p. 169). Most Passive Skills never mark;
- * a few (Dodge, Cockroach, Escape Plan, etc.) mark until Rank 5 then lock to
- * magical-means-only advancement.
+ * Whether a Skill's Ranks can rise through use - marking it, or grinding it
+ * (CarlDice.isAdvancedByUse; Crawler Advancement, p.169-171). "Ranks in this
+ * Skill only increase by magical means" closes it for the whole Skill
+ * (Determine Value: magic-only) or past Rank 5 (Dodge, Cockroach:
+ * passive-until-5). Set from the Limitation (helpers/advancement-gate.mjs);
+ * the grinding errata (ruled 2026-12-17) made it what keeps a Passive Skill
+ * from being ground.
  */
 CARLRPG.advancementGates = {
   normal: "CARLRPG.AdvancementGate.Normal",
@@ -827,34 +859,189 @@ CARLRPG.uncommonDamageTypes = [
  * [adjective] [creator/mob/deity/boss]", with "Enchanted" in front at Gold,
  * Platinum and Legendary) - the GM renames it at will. A thing names where
  * it's worn: `slot` (a CARLRPG.wearSlots key) and, for an Accessory, its
- * `accessoryKind`.
+ * `accessoryKind`. Table 38 says to choose "based on what the PCs wear or
+ * what viewers would find funny".
+ *
+ * The lists (0.8.10, docs/release-0.8.10.md) are things the dungeon gives
+ * in the novels, filled out with more of the same kind. The dungeon mixes
+ * modern and fantasy things, so each kind is one mixed list, not separate
+ * modern and fantasy tables. Carl's own boxes lean Neutral and Modern, but
+ * boxes are themed to the crawler, and the gear seen on other crawlers is
+ * mostly Fantasy - so the lists are about a third each of Neutral, Modern
+ * and Fantasy. `flavor` ("modern", "fantasy" or "neutral") records which
+ * each is. Clothing is picked by body
+ * slot first (pickMagicThing), so every slot is as likely as another
+ * however long its list.
  */
 CARLRPG.magicItemNames = {
   enchantedTiers: ["gold", "platinum", "legendary"],
   things: {
     mundane: [
-      { name: "Frying Pan", slot: "held" },
-      { name: "Umbrella", slot: "held" },
-      { name: "Tire Iron", slot: "held" },
-      { name: "Garden Gnome", slot: "held" },
-      { name: "Selfie Stick", slot: "held" },
-      { name: "Lunchbox", slot: "held" },
+      { name: "Frying Pan", slot: "held", flavor: "neutral" },
+      { name: "Umbrella", slot: "held", flavor: "modern" },
+      { name: "Tire Iron", slot: "held", flavor: "modern" },
+      { name: "Garden Gnome", slot: "held", flavor: "modern" },
+      { name: "Selfie Stick", slot: "held", flavor: "modern" },
+      { name: "Lunchbox", slot: "held", flavor: "modern" },
+      { name: "Fireplace Poker", slot: "held", flavor: "neutral" },
+      { name: "Baseball Bat", slot: "held", flavor: "modern" },
+      { name: "Rolling Pin", slot: "held", flavor: "neutral" },
+      { name: "Golf Club", slot: "held", flavor: "modern" },
+      { name: "Ball Peen Hammer", slot: "held", flavor: "modern" },
+      { name: "Hairbrush", slot: "held", flavor: "neutral" },
+      { name: "Bagpipes", slot: "held", flavor: "neutral" },
+      { name: "Slingshot", slot: "held", flavor: "neutral" },
+      { name: "Boomerang", slot: "held", flavor: "neutral" },
+      { name: "Spatula", slot: "held", flavor: "neutral" },
+      { name: "Garden Sprayer", slot: "held", flavor: "modern" },
+      { name: "Police Baton", slot: "held", flavor: "modern" },
+      { name: "Plunger", slot: "held", flavor: "modern" },
+      { name: "Walking Stick", slot: "held", flavor: "neutral" },
+      { name: "Lantern", slot: "held", flavor: "fantasy" },
+      { name: "Wand", slot: "held", flavor: "fantasy" },
+      { name: "Scepter", slot: "held", flavor: "fantasy" },
+      { name: "Tambourine", slot: "held", flavor: "neutral" },
+      { name: "Cooking Pot", slot: "held", flavor: "neutral" },
+      { name: "Broom", slot: "held", flavor: "neutral" },
+      { name: "Torch", slot: "held", flavor: "fantasy" },
+      { name: "Lute", slot: "held", flavor: "fantasy" },
+      { name: "Goblet", slot: "held", flavor: "fantasy" },
+      { name: "Candelabra", slot: "held", flavor: "fantasy" },
+      { name: "Hourglass", slot: "held", flavor: "fantasy" },
+      { name: "Crystal Ball", slot: "held", flavor: "fantasy" },
+      { name: "Censer", slot: "held", flavor: "fantasy" },
+      { name: "Shepherd's Crook", slot: "held", flavor: "fantasy" },
+      { name: "Spyglass", slot: "held", flavor: "fantasy" },
     ],
     clothing: [
-      { name: "Cap", slot: "head" },
-      { name: "Hoodie", slot: "torso" },
-      { name: "Bracers", slot: "arms" },
-      { name: "Mittens", slot: "gloves" },
-      { name: "Sweatpants", slot: "legs" },
-      { name: "Sneakers", slot: "feet" },
+      { name: "Cap", slot: "head", flavor: "modern" },
+      { name: "Cowboy Hat", slot: "head", flavor: "modern" },
+      { name: "Top Hat", slot: "head", flavor: "neutral" },
+      { name: "Bowler Hat", slot: "head", flavor: "neutral" },
+      { name: "Beret", slot: "head", flavor: "neutral" },
+      { name: "Knit Beanie", slot: "head", flavor: "modern" },
+      { name: "Bandana", slot: "head", flavor: "neutral" },
+      { name: "Sunglasses", slot: "head", flavor: "modern" },
+      { name: "Tiara", slot: "head", flavor: "fantasy" },
+      { name: "Crown", slot: "head", flavor: "fantasy" },
+      { name: "Helmet", slot: "head", flavor: "fantasy" },
+      { name: "Wizard Hat", slot: "head", flavor: "fantasy" },
+      { name: "Sailor Cap", slot: "head", flavor: "modern" },
+      { name: "Headband", slot: "head", flavor: "neutral" },
+      { name: "Straw Hat", slot: "head", flavor: "neutral" },
+      { name: "Mask", slot: "head", flavor: "neutral" },
+      { name: "Traffic Cone Hat", slot: "head", flavor: "modern" },
+      { name: "Boonie Hat", slot: "head", flavor: "modern" },
+      { name: "Circlet", slot: "head", flavor: "fantasy" },
+      { name: "Hood", slot: "head", flavor: "fantasy" },
+      { name: "Horned Helm", slot: "head", flavor: "fantasy" },
+      { name: "Hoodie", slot: "torso", flavor: "modern" },
+      { name: "T-Shirt", slot: "torso", flavor: "modern" },
+      { name: "Graphic Tee", slot: "torso", flavor: "modern" },
+      { name: "Leather Jacket", slot: "torso", flavor: "modern" },
+      { name: "Patch Jacket", slot: "torso", flavor: "modern" },
+      { name: "Tuxedo Jacket", slot: "torso", flavor: "modern" },
+      { name: "Sweater", slot: "torso", flavor: "modern" },
+      { name: "Robe", slot: "torso", flavor: "fantasy" },
+      { name: "Breastplate", slot: "torso", flavor: "fantasy" },
+      { name: "Chain Shirt", slot: "torso", flavor: "fantasy" },
+      { name: "Jerkin", slot: "torso", flavor: "fantasy" },
+      { name: "Tunic", slot: "torso", flavor: "fantasy" },
+      { name: "Ghillie Suit", slot: "torso", flavor: "modern" },
+      { name: "Corset", slot: "torso", flavor: "neutral" },
+      { name: "Waistcoat", slot: "torso", flavor: "neutral" },
+      { name: "Poncho", slot: "torso", flavor: "neutral" },
+      { name: "Vest", slot: "torso", flavor: "neutral" },
+      { name: "Shirt", slot: "torso", flavor: "neutral" },
+      { name: "Coat", slot: "torso", flavor: "neutral" },
+      { name: "Apron", slot: "torso", flavor: "neutral" },
+      { name: "Brigandine", slot: "torso", flavor: "fantasy" },
+      { name: "Gambeson", slot: "torso", flavor: "fantasy" },
+      { name: "Doublet", slot: "torso", flavor: "fantasy" },
+      { name: "Bracers", slot: "arms", flavor: "fantasy" },
+      { name: "Vambraces", slot: "arms", flavor: "fantasy" },
+      { name: "Elbow Pads", slot: "arms", flavor: "modern" },
+      { name: "Arm Warmers", slot: "arms", flavor: "modern" },
+      { name: "Sleeves", slot: "arms", flavor: "neutral" },
+      { name: "Armband", slot: "arms", flavor: "neutral" },
+      { name: "Pauldrons", slot: "arms", flavor: "fantasy" },
+      { name: "Shoulder Pads", slot: "arms", flavor: "modern" },
+      { name: "Arm Guards", slot: "arms", flavor: "neutral" },
+      { name: "Sweatbands", slot: "arms", flavor: "modern" },
+      { name: "Spaulders", slot: "arms", flavor: "fantasy" },
+      { name: "Arm Wraps", slot: "arms", flavor: "neutral" },
+      { name: "Mittens", slot: "gloves", flavor: "neutral" },
+      { name: "Gauntlets", slot: "gloves", flavor: "fantasy" },
+      { name: "Fingerless Gloves", slot: "gloves", flavor: "modern" },
+      { name: "Gardening Gloves", slot: "gloves", flavor: "modern" },
+      { name: "Boxing Gloves", slot: "gloves", flavor: "modern" },
+      { name: "Leather Gloves", slot: "gloves", flavor: "neutral" },
+      { name: "Work Gloves", slot: "gloves", flavor: "modern" },
+      { name: "Silk Gloves", slot: "gloves", flavor: "neutral" },
+      { name: "Hand Wraps", slot: "gloves", flavor: "neutral" },
+      { name: "Gloves", slot: "gloves", flavor: "neutral" },
+      { name: "Long Gloves", slot: "gloves", flavor: "neutral" },
+      { name: "Mail Gloves", slot: "gloves", flavor: "fantasy" },
+      { name: "Falconer's Gloves", slot: "gloves", flavor: "fantasy" },
+      { name: "Archer's Glove", slot: "gloves", flavor: "fantasy" },
+      { name: "Sweatpants", slot: "legs", flavor: "modern" },
+      { name: "Jeans", slot: "legs", flavor: "modern" },
+      { name: "Cargo Shorts", slot: "legs", flavor: "modern" },
+      { name: "Boxer Shorts", slot: "legs", flavor: "modern" },
+      { name: "Kilt", slot: "legs", flavor: "neutral" },
+      { name: "Greaves", slot: "legs", flavor: "fantasy" },
+      { name: "Kneepads", slot: "legs", flavor: "modern" },
+      { name: "Leggings", slot: "legs", flavor: "neutral" },
+      { name: "Skirt", slot: "legs", flavor: "neutral" },
+      { name: "Lederhosen", slot: "legs", flavor: "neutral" },
+      { name: "Trousers", slot: "legs", flavor: "neutral" },
+      { name: "Shorts", slot: "legs", flavor: "neutral" },
+      { name: "Chainmail Trousers", slot: "legs", flavor: "fantasy" },
+      { name: "Loincloth", slot: "legs", flavor: "fantasy" },
+      { name: "Breeches", slot: "legs", flavor: "fantasy" },
+      { name: "Tassets", slot: "legs", flavor: "fantasy" },
+      { name: "Sneakers", slot: "feet", flavor: "modern" },
+      { name: "Boots", slot: "feet", flavor: "neutral" },
+      { name: "Slippers", slot: "feet", flavor: "neutral" },
+      { name: "Sandals", slot: "feet", flavor: "neutral" },
+      { name: "Flip-Flops", slot: "feet", flavor: "modern" },
+      { name: "High Heels", slot: "feet", flavor: "modern" },
+      { name: "Combat Boots", slot: "feet", flavor: "modern" },
+      { name: "Clogs", slot: "feet", flavor: "neutral" },
+      { name: "Socks", slot: "feet", flavor: "neutral" },
+      { name: "Sabatons", slot: "feet", flavor: "fantasy" },
+      { name: "Cowboy Boots", slot: "feet", flavor: "modern" },
+      { name: "Moccasins", slot: "feet", flavor: "neutral" },
+      { name: "Riding Boots", slot: "feet", flavor: "neutral" },
+      { name: "Pointed Shoes", slot: "feet", flavor: "fantasy" },
+      { name: "Hobnailed Boots", slot: "feet", flavor: "fantasy" },
+      { name: "Pilgrim's Sandals", slot: "feet", flavor: "fantasy" },
+      { name: "Jester's Shoes", slot: "feet", flavor: "fantasy" },
     ],
     accessory: [
-      { name: "Ring", slot: "accessory" },
-      { name: "Amulet", slot: "accessory" },
-      { name: "Patch", slot: "accessory" },
-      { name: "Tattoo", slot: "accessory" },
-      { name: "Belt", slot: "accessory", accessoryKind: "belt" },
-      { name: "Cape", slot: "accessory", accessoryKind: "cape" },
+      { name: "Ring", slot: "accessory", flavor: "neutral" },
+      { name: "Toe Ring", slot: "accessory", flavor: "neutral" },
+      { name: "Amulet", slot: "accessory", flavor: "fantasy" },
+      { name: "Necklace", slot: "accessory", flavor: "neutral" },
+      { name: "Gold Chain", slot: "accessory", flavor: "modern" },
+      { name: "Pendant", slot: "accessory", flavor: "neutral" },
+      { name: "Bracelet", slot: "accessory", flavor: "neutral" },
+      { name: "Anklet", slot: "accessory", flavor: "neutral" },
+      { name: "Patch", slot: "accessory", flavor: "modern" },
+      { name: "Pinback Button", slot: "accessory", flavor: "modern" },
+      { name: "Badge", slot: "accessory", flavor: "neutral" },
+      { name: "Nipple Ring", slot: "accessory", flavor: "modern" },
+      { name: "Earring", slot: "accessory", flavor: "neutral" },
+      { name: "Brooch", slot: "accessory", flavor: "fantasy" },
+      { name: "Signet Ring", slot: "accessory", flavor: "fantasy" },
+      { name: "Talisman", slot: "accessory", flavor: "fantasy" },
+      { name: "Torc", slot: "accessory", flavor: "fantasy" },
+      { name: "Collar Charm", slot: "accessory", flavor: "neutral" },
+      { name: "Lanyard", slot: "accessory", flavor: "modern" },
+      { name: "Belt", slot: "accessory", flavor: "neutral", accessoryKind: "belt" },
+      { name: "Cape", slot: "accessory", flavor: "fantasy", accessoryKind: "cape" },
+      { name: "Cloak", slot: "accessory", flavor: "fantasy", accessoryKind: "cape" },
+      { name: "Tattoo", slot: "tattoo", flavor: "neutral" },
     ],
   },
   adjectives: [

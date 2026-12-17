@@ -2,12 +2,37 @@
       actor-sheet.mjs PART_TEMPLATES / TAB_LABELS_BY_TYPE). The printed
       sheet's free-form notes, each a rich text box like Biography (they were
       fixed slot lists - CarlRPGCharacter.migrateData folded them in).
-      The Crawler section (Pronouns, Crawler#, Size, Popularity, Potions
-      used) comes first;
+      The Kills row comes first, then the Crawler section (Pronouns,
+      Crawler#, Size, Popularity, Potions used);
       Personal Space keeps Tier and Size as their own inputs. The Deity is
       on the Benefits tab (benefits.hbs). --}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="description">
   <div class="carl-details-grid">
+    {{!-- Kills by the crawler's name (p.17, Table 1), one row across both
+          columns: skulls (crawlers killed), golden skulls (leaderboard
+          crawlers) and stars (Bosses). Shown in their AI Text too
+          (helpers/crawler-ai-text.mjs); the GM Toolbox's Crawler Kill adds
+          a skull, Boss Kill a star. --}}
+    <fieldset class="carl-details-box wide carl-kills-box">
+      <legend>{{localize "CARLRPG.Actor.Kills.Title"}}</legend>
+      <div class="carl-kills-row">
+        <label class="carl-kill-count" data-tooltip="{{localize 'CARLRPG.Actor.Kills.skullsHint'}}">
+          <i class="fa-solid fa-skull carl-kill-icon" aria-hidden="true"></i>
+          <input type="text" name="system.details.kills.skulls" value="{{system.details.kills.skulls}}" data-dtype="Number"
+            class="carl-w-tiny" aria-label="{{localize 'CARLRPG.Actor.Kills.skulls'}}" />
+        </label>
+        <label class="carl-kill-count" data-tooltip="{{localize 'CARLRPG.Actor.Kills.goldSkullsHint'}}">
+          <i class="fa-solid fa-skull is-gold carl-kill-icon" aria-hidden="true"></i>
+          <input type="text" name="system.details.kills.goldSkulls" value="{{system.details.kills.goldSkulls}}" data-dtype="Number"
+            class="carl-w-tiny" aria-label="{{localize 'CARLRPG.Actor.Kills.goldSkulls'}}" />
+        </label>
+        <label class="carl-kill-count" data-tooltip="{{localize 'CARLRPG.Actor.Kills.bossesHint'}}">
+          <i class="fa-solid fa-star carl-kill-icon" aria-hidden="true"></i>
+          <input type="text" name="system.details.kills.bosses" value="{{system.details.kills.bosses}}" data-dtype="Number"
+            class="carl-w-tiny" aria-label="{{localize 'CARLRPG.Actor.Kills.bosses'}}" />
+        </label>
+      </div>
+    </fieldset>
     {{!-- Who the crawler is - Pronouns, Crawler#, Size, Popularity - and
           the lifetime potion limit: "two Stat
           potions and two Skill potions during the entirety of their short

@@ -45,7 +45,7 @@ Loot boxes live in the crawler's Inventory, behind a **Show Loot Boxes** button 
 
 ### What's Inside
 
-The rules are a little unclear on _exactly_ what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold.
+The rules are a little unclear on _exactly_ what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold. Boxes opened on the First Floor have no gold, the same as First-Floor Mobs.
 
 - **Bronze:** a mundane item, swapped for a weak magic item about a third of the time.
 - **Silver and up:** a magic item, with bonuses in its tier's range.
@@ -148,3 +148,5 @@ The magic item tables are from the core rulebook. A copy in your world or a worl
 - `Enchanted Mundane Item or Weapon`
 - `Something Unique`
 - `Random Spells`, used for scrolls and spellbooks
+
+A rolled magic item is named "The [thing] of the [adjective] [creator]". The thing comes from a long built-in list for each type: household objects for a Mundane Item, about a dozen things for each body slot for Clothing, and jewellery, patches, belts, cloaks, and tattoos for an Accessory. Clothing picks the body slot first, so every slot is as likely as another. The lists mix modern, fantasy, and neutral things, as the dungeon does in the books. A rolled Tattoo goes in the Tattoos, not the Accessories.

@@ -14,7 +14,12 @@
     </select>
     {{#with (lookup ../system.resistancesEffective type) as |effectiveState|}}
     {{#unless (eq effectiveState (lookup ../../system.resistances type))}}
+    {{!-- What grants it, by name when known (helpers/modifiers.mjs). --}}
+    {{#with (lookup ../../system.grantedResistanceSources type) as |source|}}
+    <span class="carl-resistance-granted" data-tooltip-text="{{localize 'CARLRPG.Actor.ResistanceGrantedFrom' source=source}}">
+    {{else}}
     <span class="carl-resistance-granted" data-tooltip-text="{{localize 'CARLRPG.Actor.ResistanceGrantedHint'}}">
+    {{/with}}
       ({{localize (lookup ../../config.resistanceStates effectiveState)}})
     </span>
     {{/unless}}

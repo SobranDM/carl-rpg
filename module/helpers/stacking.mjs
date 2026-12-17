@@ -33,13 +33,14 @@ function storedForm(data) {
   }
 }
 
-/** Worn on the Equipment Doll (a gear or accessory slot), or equipped. */
+/** Worn on the Equipment Doll (a gear, accessory or tattoo slot), or equipped. */
 function isWorn(actor, item) {
-  const { gearSlots, accessories } = actor.system ?? {};
+  const { gearSlots, accessories, tattoos } = actor.system ?? {};
   return (
     !!item.system.equipped ||
     Object.values(gearSlots ?? {}).includes(item.id) ||
-    (accessories ?? []).includes(item.id)
+    (accessories ?? []).includes(item.id) ||
+    (tattoos ?? []).includes(item.id)
   );
 }
 

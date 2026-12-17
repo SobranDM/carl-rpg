@@ -11,7 +11,7 @@
     "rank": 0,
     "marked": false,
     "isPassive": false,
-    "advancementGate": "normal",
+    "advancementGate": "passive-until-5",
     "baseDamage": {
       "dice": "",
       "stat": "",

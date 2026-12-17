@@ -159,6 +159,14 @@
         "Title": "Inherent Spells",
         "Body": "Gear now has an Inherent Spell field, cast from the From Items list under Spells while the item is worn or held. These rolled magic items had theirs filled in from what the Loot Generator rolled (nothing else on them changed):"
       },
+      "AdvancementGates": {
+        "Title": "Skills Only Raised by Magical Means",
+        "Body": "Passive Skills can now be ground (the grinding errata), except where a Skill's Ranks \"only increase by magical means.\" These copies say so in their Limitation (or, like Character Actor, rise only by a rule of their own), so each was given the Advancement Gate that keeps it from advancing by use (nothing else on them changed):"
+      },
+      "Tattoos": {
+        "Title": "Tattoos Have Their Own Section",
+        "Body": "Tattoos aren't Accessories any more: the Equipment Doll has a Tattoos section of its own, and tattoos don't use Accessory slots. These items are named as tattoos, so each now goes in the Tattoos (one worn as an Accessory moved there, still worn). If one is only named like a tattoo, set its Worn on back to Accessory:"
+      },
       "HeldLight": {
         "Title": "Torches and Lanterns Give Light",
         "Body": "A held Torch or Lantern now lights its holder's token, and so does the Torch Spell while it's switched on. These copies were given the compendium's Light (and the Torch Spell its Switched On and Off box); nothing else on them changed:"
@@ -333,12 +341,16 @@
       "NitrousHint": "Double Move for 3 rounds (30 seconds).",
       "NitrousFired": "{vehicle} hits the Nitrous: double Move for {rounds} rounds.",
       "Weapons": "Built-in Weapons",
-      "WeaponsHint": "Fired by an occupant: d20 + their Rank in the weapon's Skill + the Stat. The driver fires these without the Driving Disadvantage. A GM-crewed vehicle fires them at the to-hit instead.",
+      "AddWeapon": "Add Weapon",
+      "NewWeapon": "New Weapon",
+      "GunnerHint": "Fired by an occupant, with this Stat and Skill: a crawler rolls d20 + their Rank in the Skill + the Stat Mod; a Mob's to-hit is 10 + its Mod in the Stat + F. The driver fires these without the Driving Disadvantage.",
+      "DrHint": "Protects the vehicle and everyone aboard from hits (p.73), but not from its own explosion.",
+      "NoMobGunner": "No Mob is aboard {vehicle} to fire it.",
       "WeaponSkill": "Skill",
       "WeaponStat": "Stat",
       "WeaponName": "{weapon} ({vehicle})",
       "FireHint": "Fire at your targets as an occupant.",
-      "FireAsCrewHint": "Fire at its to-hit, as the GM's crew.",
+      "FireAsCrewHint": "Fire as a Mob aboard, at 10 + its Mod in the weapon's Stat + F (its own Action).",
       "NoGunner": "Nobody aboard {vehicle} can fire it for you.",
       "PickGunner": "Who fires?",
       "Gunner": "Gunner",
@@ -365,10 +377,10 @@
       "NotACombatant": "{name} is a vehicle: it has no Actions, so it can't join the fight - its occupants do.",
       "ImmuneToDebuffs": "{name} is a vehicle: no Debuffs.",
       "NotHealed": "Vehicles are repaired (edit the Health Bar), not healed.",
-      "OnlyCargo": "A vehicle carries gear only.",
+      "OnlyCargo": "A vehicle carries gear and its built-in weapons only.",
       "NoDriver": "No driver",
       "NoDriveSkill": "{vehicle} has no driving Skill - name one on its Details tab.",
-      "MobDriver": "{name} doesn't roll - set this round's result on the Details tab.",
+      "MobDriver": "{name} doesn't roll - set this round's result at the top of the sheet.",
       "NotYourVehicle": "Only the GM or whoever plays the driver can do that.",
       "Parked": "Parked",
       "Moving": "Moving",
@@ -428,7 +440,9 @@
       },
       "Ram": {
         "Button": "Ram",
-        "Hint": "Ram your target: Driving vs. its Evade, (Size + Move ÷ 10)d6 Bludgeoning.",
+        "Hint": "Ram your target: Driving vs. its Evade, (Size + Move ÷ 10)d6 Bludgeoning. It's the driver's Attack Action.",
+        "MobHint": "Ram your target with the Mob driving: its Evade against 10 + the driver's DEX Mod + F, (Size + Move ÷ 10)d6 Bludgeoning. It's the driver's Action.",
+        "AttackName": "Ram ({vehicle})",
         "Title": "{name} rams with {vehicle}",
         "Damage": "Ram damage",
         "NotMoving": "{vehicle} has to be moving to ram.",
@@ -580,7 +594,16 @@
       "Badge": "AI",
       "Setting": {
         "Name": "Show AI Text on Hover",
-        "Hint": "When anyone hovers over a Mob's token or an AI Tooltip map pin, show its AI Text beside it. AI Tooltip pins show to everyone only while this is on."
+        "Hint": "When anyone hovers over a Mob's or a crawler's token, or an AI Tooltip map pin, show its AI Text beside it. A crawler's is what the HUD shows: their crawler number, name, kills, Level, Race and Class. AI Tooltip pins show to everyone only while this is on."
+      },
+      "Crawler": {
+        "Name": "“{name}.”",
+        "Numbered": "Crawler #{number}. {name}",
+        "Level": "Level {level}.",
+        "Race": "Race: {race}.",
+        "Class": "Class: {class}.",
+        "Human": "Human",
+        "NoClass": "Not yet assigned"
       }
     },
     "AiTooltip": {
@@ -847,7 +870,7 @@
       "LootXValues": "X Values: {values}",
       "CrawlerKill": {
         "Button": "Crawler Kill",
-        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170), and maybe a Savage Box (p.88).",
+        "Hint": "A crawler killed another crawler: the killer gains Levels (p.170) and a skull (p.17), and maybe a Savage Box (p.88).",
         "Title": "Crawler Killed",
         "Subtitle": "{killer} killed {victim}",
         "Rule": "The killer rolls 1d6 for Levels. If they're a lower Level than the victim, add the difference (15 Levels at most). If they're the same Level or higher, subtract it (1 Level at least). (p.170)",
@@ -870,8 +893,13 @@
         "VictimName": "Victim's Name",
         "VictimNamePlaceholder": "Optional",
         "VictimLevel": "Victim's Level",
-        "UnnamedVictim": "a Level {level} crawler"
-      }
+        "UnnamedVictim": "a Level {level} crawler",
+        "Leaderboard": "The victim was on the leaderboard (top ten)",
+        "LeaderboardHint": "The killer gets a golden skull instead of a white one (p.17), and a Savage Box from this kill would be Gold (p.88).",
+        "Skull": "{name} gets a skull by their name.",
+        "GoldSkull": "{name} gets a golden skull by their name."
+      },
+      "BossStar": "{name} gets a Boss star by their name."
     },
     "Actor": {
       "HealthBar": "Health Bar",
@@ -896,10 +924,12 @@
       "AiFavor": "AI Favor",
       "AiFavorHint": "Spend 1 to reroll a d20 (not a Nat 1) or, once per round, take an extra non-Attack Action (p.61).",
       "Gold": "Gold",
+      "Junk": "Junk",
+      "JunkHint": "Misc. Junk, in points (p.99). Spend 1 to find an everyday item you need, use it for crafting, or sell it to a merchant for 1 gold each.",
       "GrindLevelHours": "Level Grind",
       "GrindHoursLabel": "Hours",
       "StatPointsRemaining": "Stat Points Remaining",
-      "StatPointsRemainingHint": "Computed fresh from this Mob's Level and Tier - see the Spend Stat Points dialog for the exact formula.",
+      "StatPointsRemainingHint": "Points left to spend, from this Mob's Level and Tier. The Spend Stat Points dialog shows how they're worked out.",
       "Spend": "Spend",
       "BaseValue": "Base value (never modified by items/skills)",
       "BonusFromItemsSkills": "Bonus from items/skills, applied on top of the base value",
@@ -909,17 +939,18 @@
       "Size": "Size",
       "CreatureType": "Type",
       "Move": "Move",
-      "SurpriseHint": "10 + INT Mod, +Floor at time of use (p.271) - not baked in, since Floor can change without this Mob being re-saved.",
+      "SurpriseHint": "10 + INT Mod, +Floor at time of use (p.271).",
       "EvadeHint": "10 + DEX Mod, +Floor at time of use (p.271) - the Difficulty crawlers' attacks must beat to hit this Mob.",
       "HbSlotsOverride": "HB Slots (override)",
-      "HbSlotsOverrideHint": "Leave blank to use the computed Level/Tier formula (shown as a placeholder); set a number to override it.",
+      "HbSlotsOverrideHint": "Blank: worked out from the Level and Tier (the faded number). Type a number to use that instead.",
       "Defenses": "Defenses",
       "Dr": "DR",
       "DrEditHint": "Damage Resistance",
       "DebuffedValueHint": "Adjusted for this Mob's Debuffs",
       "Biography": "Biography",
       "Resistances": "Resistances",
-      "ResistanceGrantedHint": "Overridden by an owned item's Resistance grant",
+      "ResistanceGrantedHint": "Given by a Race, Class, item, or Buff: this is what applies, not the setting beside it.",
+      "ResistanceGrantedFrom": "From {source}: this is what applies, not the setting beside it.",
       "Step": "Step",
       "Pronouns": "Pronouns",
       "CrawlerNumber": "Crawler#",
@@ -928,6 +959,10 @@
       "Hotlist": "Hotlist",
       "GearSlots": "Gear Slots / Tattoos / Patches",
       "AccessoriesCount": "Accessories · {count} of {max}",
+      "TattoosHeading": "Tattoos",
+      "TattooStatBadge": "Stat {count}/{max}",
+      "TattooSkillBadge": "Skill {count}/{max}",
+      "TattoosHint": "A crawler's tattoos may give up to 2 Stat bonuses and 2 Skill bonuses in all. This is separate from the potion limit (p.228). A body part can carry only one enchanted tattoo at a time, but tattoos added by the dungeon can share a body part.",
       "AddAccessory": "Add",
       "ClearSlot": "Clear slot",
       "AccessoriesFull": "You can wear up to {max} Accessories.",
@@ -973,7 +1008,16 @@
       "DamageType": "Damage type",
       "ResistanceState": "State",
       "ResistanceSource": "From",
-      "ResistanceBase": "Set on this character"
+      "ResistanceBase": "Set on this character",
+      "Kills": {
+        "Title": "Kills",
+        "skulls": "Skulls",
+        "skullsHint": "Skulls: one for each crawler this crawler has killed (p.17). Shown by their name in their AI Text, a large skull for every ten.",
+        "goldSkulls": "Golden Skulls",
+        "goldSkullsHint": "Golden Skulls: one for each leaderboard (top ten) crawler this crawler has killed (p.17).",
+        "bosses": "Boss Stars",
+        "bossesHint": "Boss Stars: one for each Boss this crawler has killed (p.17)."
+      }
     },
     "GearSlot": {
       "Head": "Head",
@@ -1012,7 +1056,7 @@
       "Template": "Area Attack",
       "NobodyInside": "Nobody is in the area.",
       "Unreadable": "The area of {name} couldn't be read, so it is made against your targets. Set it in the item's Area field to place it on the map.",
-      "MobOverrideHint": "The area this Attack covers on the map, as \"20ft Cone +10ft Splash\" or \"10ft Blast\". Blank: read from the Range and the effect. With no area read or set, the Attack is made against your targets, as before.",
+      "MobOverrideHint": "The area this Attack covers on the map, as \"20ft Cone +10ft Splash\" or \"10ft Blast\". Blank: read from the Range and the effect. With no area, the Attack is made against your targets.",
       "Scattered": "Missed: it lands {feet}ft to the {direction} (d8: {d8}).",
       "ScatteredChosen": "Missed: it lands {feet}ft to the {direction}, a direction chosen with Throwing Rank 10.",
       "ScatterEdge": "It stops at the edge of the map.",
@@ -1376,6 +1420,37 @@
         "SicknessNote": "counts toward Potion Sickness"
       }
     },
+    "Tattoo": {
+      "Placement": {
+        "Title": "Where Is {item}?",
+        "Part": "Body part",
+        "Choose": "Choose a body part…",
+        "Custom": "Custom",
+        "CustomLabel": "Custom body part",
+        "CustomPlaceholder": "e.g. Tail",
+        "Hint": "Each part of the body can hold one magical tattoo, though dungeon-made tattoos can share the space (p.228).",
+        "Confirm": "Place Tattoo",
+        "Tooltip": "On the {part}",
+        "Change": "On the {part}. Click to change where it is.",
+        "Unset": "No body part yet. Click to choose where it is."
+      },
+      "Parts": {
+        "head": "Head",
+        "face": "Face",
+        "neck": "Neck",
+        "chest": "Chest",
+        "back": "Back",
+        "stomach": "Stomach",
+        "leftArm": "Left Arm",
+        "rightArm": "Right Arm",
+        "leftHand": "Left Hand",
+        "rightHand": "Right Hand",
+        "leftLeg": "Left Leg",
+        "rightLeg": "Right Leg",
+        "leftFoot": "Left Foot",
+        "rightFoot": "Right Foot"
+      }
+    },
     "WearSlot": {
       "head": "Head",
       "torso": "Torso",
@@ -1384,7 +1459,8 @@
       "gloves": "Gloves",
       "legs": "Legs",
       "feet": "Feet",
-      "accessory": "Accessory"
+      "accessory": "Accessory",
+      "tattoo": "Tattoo"
     },
     "AccessoryKind": {
       "other": "Other",
@@ -1920,13 +1996,18 @@
       "Title": "Spend Stat Points",
       "TitleFor": "Spend Stat Points: {name}",
       "Hint": "Each banked point buys +1 to one Stat's base value.",
-      "HintMob": "Each available point buys +1 to one Stat's base value. Available points are computed fresh from this Mob's Level and Tier, not banked over time.",
+      "HintMob": "Each available point buys +1 to one Stat's base value. A Mob's points come from its Level and Tier.",
       "MobFormula": "Level {level} x {statPointsPerLevel} points/Level, plus a base of {statPointsBase} in each Stat.",
       "Stat": "Stat",
       "Unmodified": "Base",
       "Modified": "Effective",
       "Increment": "Spend a point to increase this Stat by 1",
-      "Decrement": "Refund a point, decreasing this Stat by 1"
+      "Decrement": "Refund a point, decreasing this Stat by 1",
+      "FreeEdit": "Change Freely (GM)",
+      "FreeEditHint": "Move Stat points around freely, to fix a mistake or build a Mob by hand. Points are still counted, so you can see if the Stats are over what the Level gives.",
+      "IncrementFree": "Increase this Stat by 1, even with no points left",
+      "DecrementFree": "Decrease this Stat by 1 and get the point back",
+      "Overspent": "Overspent by {count} for this Level."
     },
     "Warning": {
       "DebuffBlocksAction": "{name} has {debuff} and can't do that. Remove the Debuff to roll anyway.",
@@ -2072,8 +2153,8 @@
     },
     "AdvancementGate": {
       "Normal": "Normal",
-      "PassiveUntil5": "Passive (marks until Rank 5)",
-      "MagicOnly": "Magic/Training Only"
+      "PassiveUntil5": "Not by Use from Rank 5",
+      "MagicOnly": "Not by Use"
     },
     "CastingKeyword": {
       "Attack": "Attack",
@@ -2452,8 +2533,10 @@
       "PickPrompt": "Which of {name}'s Skills gets the {hours} hour(s)?",
       "ApplyConfirm": "Apply",
       "TargetOption": "{name} (Rank {rank}, {accrued}/{rank} hours)",
-      "NoTargets": "{name} has no Skill that can take grinding hours right now. A Skill needs Rank 1 or more, must be below its Rank cap, and must be able to advance through use (not a Passive Spell).",
-      "NoTargetsLevelOnly": "{name} has no Skill that can take grinding hours right now, so their hours only count toward their next Level. A Skill needs Rank 1 or more, must be below its Rank cap, and must be able to advance through use (not a Passive Spell).",
+      "NoTargets": "{name} has no Skill that can take grinding hours right now. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
+      "NoTargetsLevelOnly": "{name} has no Skill that can take grinding hours right now, so their hours only count toward their next Level. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
+      "PassiveSubtitle": "Rank {rank}",
+      "PassiveRankUp": "{name}'s grinding hours have reached {skill}'s Rank. A Passive Skill gains the Rank with no Advancement Check: {skill} is now Rank {rank}.",
       "ActorGone": "The grinding character no longer exists.",
       "LevelTitle": "Level from Grinding",
       "LevelBody": "{name}'s grinding hours have reached their Level: they gain a Level (now Level {level}).",
@@ -2493,7 +2576,7 @@
     "MobAttack": {
       "EvadeMode": "Target's Evade",
       "CooldownHint": "How long before this Attack can be used again (\"Once per day\", \"Once per round\"). Using it sooner asks first and is noted on its card.",
-      "EvadeModeHint": "Advantage or Disadvantage on the target's Evade against this Attack, when its stat block gives one. It's a pre-ticked row in their Evade dialog. Not the Mob's own Advantage, which moves its to-hit.",
+      "EvadeModeHint": "Advantage or Disadvantage on the target's Evade against this Attack, when its stat block gives one. Not the Mob's own Advantage, which moves its to-hit.",
       "CountWithArea": "{n} · {area} Area",
       "CountHint": "How many Attacks this Mob has, and how many of them are Area Attacks.",
       "Unnamed": "Attack",
@@ -2506,6 +2589,8 @@
       "AttackHint": "Declare this Attack against your targets (in Declaration), or post it",
       "ToHit": "To hit",
       "ToHitHint": "The Difficulty of the crawlers' Evades (p.267). \"F\" is the Floor.",
+      "GunnerSkill": "Gunner's Skill",
+      "GunnerStat": "Stat",
       "ToHitAt": "At Floor {floor}: Evade {value}.",
       "Damage": "Damage",
       "DamageType": "Damage type",
@@ -2519,7 +2604,7 @@
       "AddDebuff": "Add Debuff",
       "When": "When",
       "NoEffect": "No printed effect.",
-      "MobsOnly": "Mob Attacks belong on Mobs.",
+      "MobsOnly": "Mob Attacks belong on Mobs, and on vehicles as built-in weapons.",
       "Kind": {
         "melee": "Melee",
         "ranged": "Ranged",
@@ -2932,6 +3017,14 @@
         "longTermMinorInjury": "First Aid (Rank 10) or a Heal Severe Injury Potion",
         "longTermMajorInjury": "a Heal Severe Injury Potion"
       }
+    },
+    "UntrainedCheck": {
+      "Button": "Untrained Check",
+      "Hint": "Try a Skill you don't have: Rank 0 with Disadvantage (p.58). On the Tutorial Floors, trying it gains you the Skill. Passive Skills can't be tried untrained, and Attack Skills are tried from the Attack! button.",
+      "Title": "Untrained Check",
+      "Skill": "Skill",
+      "Choose": "Choose a Skill…",
+      "None": "There's no Utility Skill this crawler doesn't already have."
     }
   },
   "TYPES": {

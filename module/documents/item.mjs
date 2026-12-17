@@ -4,7 +4,8 @@ import { bakeItemGrants } from "../helpers/race-class-grants.mjs";
 import { applyRaceSize } from "../helpers/size.mjs";
 import { useConsumable } from "../helpers/consumables.mjs";
 import { earlyUseNote, passCooldown, startCooldown } from "../helpers/cooldowns.mjs";
-import { isMinion, isPet } from "../helpers/actor-kinds.mjs";
+import { isMinion, isPet, isVehicle } from "../helpers/actor-kinds.mjs";
+import { fireAsMobCrew, fireVehicleWeapon, gunnersFor } from "../helpers/vehicle-weapons.mjs";
 import { describePetCommand, petFight } from "../helpers/pet-command.mjs";
 import { refuseOutsideHotlist } from "../helpers/hotlist.mjs";
 import {
@@ -20,6 +21,11 @@ import { keepRaisedGearSkill } from "../helpers/gear-skills.mjs";
 import { formatList } from "../helpers/lists.mjs";
 import { endSort, isManualOrder } from "../helpers/inventory-folders.mjs";
 import { canAct, combatantInFight, gearRecord, spendAction } from "../helpers/actions.mjs";
+import {
+  askTattooPlacement,
+  placementUpdate,
+  tattooPlacement,
+} from "../helpers/tattoo-placement.mjs";
 import {
   HANDS,
   accessoryKindOf,
@@ -293,6 +299,16 @@ export class CarlRPGItem extends Item {
       if (this.sheet?.rendered) this.sheet.render();
       return false;
     }
+    // A tattoo put on by its box: where on the body (helpers/tattoo-
+    // placement.mjs), before anything is written - cancelled, it stays off.
+    if (byBox && boxSlot?.slotType === "tattoo") {
+      const part = await askTattooPlacement(this.name, tattooPlacement(this.actor, this.id));
+      if (!part) {
+        if (this.sheet?.rendered) this.sheet.render();
+        return false;
+      }
+      await this.actor.update(placementUpdate(this.id, part));
+    }
     // Putting gear on or taking it off in a fight is the Retrieve Action
     // (p.86; helpers/actions.mjs). The equip helpers (equip-slots.mjs) and
     // a swap pay for it as their own Action (carlInAction / carlSwap); this
@@ -333,7 +349,7 @@ export class CarlRPGItem extends Item {
   /**
    * Its slots, Two-handed or Belt/Cape changed while it's worn on a
    * Character (docs/gear-slots.md): out of any doll slot it no longer fits,
-   * a second Belt or Cape out of the Accessories, and a now two-handed item
+   * a second Belt or Cape out of the Accessories, a non-Tattoo out of the Tattoos, and a now two-handed item
    * in a hand takes the other hand - or comes off if that's full. Taken off
    * everywhere, it's unequipped in this same update.
    * @param {object} changed
@@ -368,11 +384,19 @@ export class CarlRPGItem extends Item {
       if (!fitsSlot(probe, { slotType: "accessory", slotKey: "0" }) || clash)
         accessories = accessories.filter((id) => id !== this.id);
     }
+    let tattoos = actor.system.tattoos ?? [];
+    if (tattoos.includes(this.id) && !fitsSlot(probe, { slotType: "tattoo", slotKey: "0" }))
+      tattoos = tattoos.filter((id) => id !== this.id);
     const moved =
       JSON.stringify(gearSlots) !== JSON.stringify(actor.system.gearSlots) ||
-      accessories.length !== (actor.system.accessories ?? []).length;
+      accessories.length !== (actor.system.accessories ?? []).length ||
+      tattoos.length !== (actor.system.tattoos ?? []).length;
     if (!moved) return;
-    await actor.update({ "system.gearSlots": gearSlots, "system.accessories": accessories });
+    await actor.update({
+      "system.gearSlots": gearSlots,
+      "system.accessories": accessories,
+      "system.tattoos": tattoos,
+    });
     if (!isItemWorn(actor, this.id)) {
       foundry.utils.setProperty(changed, "system.equipped", false);
       // Not a Retrieve: the sheet edit took it off.
@@ -399,6 +423,13 @@ export class CarlRPGItem extends Item {
       return ui.notifications.warn(game.i18n.localize("CARLRPG.Warning.RollNeedsOwner"));
     }
 
+    // A vehicle's built-in weapon: fired by a crawler aboard, as its sheet's
+    // Fire does, or - for the GM, with none aboard - by a Mob crew.
+    if (this.type === "mobAttack" && isVehicle(this.actor)) {
+      return !gunnersFor(this.actor).length && game.user.isGM
+        ? fireAsMobCrew(this.actor, this.id)
+        : fireVehicleWeapon(this.actor, this.id);
+    }
     // A Mob's Attack: declared or posted against the targets (Mobs never roll).
     if (this.type === "mobAttack") return CarlDice.rollMobAttack(this.actor, this.id);
 

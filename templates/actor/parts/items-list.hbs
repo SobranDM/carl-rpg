@@ -87,11 +87,16 @@
 
   {{#if equipSlots}}
   <aside class="carl-equip-panel">
-    {{!-- Gold takes one Inventory slot however much there is (p.23). --}}
+    {{!-- Gold takes one Inventory slot however much there is (p.23).
+          Misc. Junk is counted in points (p.99; #60). --}}
     <div class="carl-inventory-bar">
       <label class="carl-gold">
         <span class="resource-label">{{localize "CARLRPG.Actor.Gold"}}</span>
         <input type="text" class="carl-w-short" name="system.details.gold" value="{{system.details.gold}}" data-dtype="Number" />
+      </label>
+      <label class="carl-gold carl-junk" data-tooltip-text="{{localize 'CARLRPG.Actor.JunkHint'}}">
+        <span class="resource-label">{{localize "CARLRPG.Actor.Junk"}}</span>
+        <input type="text" class="carl-w-tiny" name="system.details.junk" value="{{system.details.junk}}" data-dtype="Number" />
       </label>
     </div>
     <fieldset class="carl-equipped">
@@ -131,6 +136,35 @@
           <span class="carl-equip-slot-name">{{localize "CARLRPG.Actor.AddAccessory"}}</span>
         </div>
         {{/if}}
+      </div>
+
+      {{!-- The heading, then the Stat and Skill bonuses the tattoos give
+            against their 2 each (p.228) as badges - gold at the limit or past
+            it (shown, never enforced). --}}
+      <div class="resource-label carl-accessories-label carl-tattoos-label" data-tooltip-text="{{localize 'CARLRPG.Actor.TattoosHint'}}">
+        <span class="carl-tattoos-title">{{localize "CARLRPG.Actor.TattoosHeading"}}</span>
+        {{#each equipSlots.tattooBadges as |badge|}}
+        <span class="carl-tattoo-badge{{#if badge.full}} full{{/if}}" data-carl-tattoo-badge="{{badge.kind}}">{{badge.label}}</span>
+        {{/each}}
+      </div>
+      <div class="carl-accessory-slots carl-tattoo-slots">
+        {{#each equipSlots.tattoos as |slot|}}
+        <div class="carl-equip-slot carl-gear-slot filled" data-slot-type="tattoo" data-slot-key="{{slot.index}}"{{#if slot.itemId}} data-item-id="{{slot.itemId}}"{{/if}}{{itemTooltip (lookup @root.namedItemTooltips slot.itemId)}}>
+          {{#if slot.img}}<img src="{{slot.img}}" alt="" />{{else}}<span class="carl-gear-icon" style="mask-image: url('{{@root.config.tattooIcon}}')"></span>{{/if}}
+          <span class="carl-equip-slot-name">{{slot.name}}</span>
+          {{#if slot.itemId}}
+          <a class="item-control carl-slot-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}"><i class="fas fa-edit"></i></a>
+          {{!-- Where on the body (helpers/tattoo-placement.mjs): highlighted
+                while it has none, e.g. one worn before it was asked. --}}
+          <a class="item-control carl-slot-placement{{#unless slot.placed}} unset{{/unless}}" data-action="tattooPlacement" data-tooltip-text="{{slot.placementHint}}" aria-label="{{slot.placementHint}}"><i class="fas fa-location-dot"></i></a>
+          {{/if}}
+          <a class="item-control carl-slot-clear" data-action="clearSlot" data-tooltip-text="{{localize 'CARLRPG.Actor.ClearSlot'}}"><i class="fas fa-times"></i></a>
+        </div>
+        {{/each}}
+        <div class="carl-equip-slot carl-gear-slot" data-slot-type="tattoo" data-slot-key="{{equipSlots.nextTattooIndex}}" data-tooltip-text="{{localize 'CARLRPG.Actor.DropItemHere'}}">
+          <span class="carl-gear-icon" style="mask-image: url('{{@root.config.tattooIcon}}')"></span>
+          <span class="carl-equip-slot-name">{{localize "CARLRPG.Actor.AddAccessory"}}</span>
+        </div>
       </div>
     </fieldset>
   </aside>

@@ -194,9 +194,13 @@ export function offStatNote(statKey, governing = "") {
  *   The result's `statKey` is the Stat picked. A row marked `dexOnly` (Woozy's
  *   "no DEX Mod") shows only while DEX is picked.
  * @param {{choices: {id: string, label: string}[], selected: string|null,
- *   load: (id: string) => Promise<object|null>}} [options.skillPicker]
+ *   load: (id: string) => Promise<object|null>, select?: boolean,
+ *   label?: string, placeholder?: string}} [options.skillPicker]
  *   The Attack! button's Attack Skill choice (CarlDice.chooseAttack), first
- *   in the dialog, as radios. `selected` is drawn picked, with its options
+ *   in the dialog, as radios - or, with `select`, a dropdown for a long list
+ *   (the Untrained Check's, CarlDice.chooseUntrainedCheck), `placeholder`
+ *   first while nothing is picked. `label`: its label's lang key.
+ *   `selected` is drawn picked, with its options
  *   (these same arguments); picking another calls load(id) for its options
  *   and redraws the rest of the dialog for it, calculated afresh. With
  *   nothing selected only the choice shows.
@@ -475,6 +479,8 @@ function rollContext(args, model, { skillPicker, selected }) {
     (!row.dexOnly || statIsDex(args)) &&
     (!row.actionOnly || args.usesAction !== false);
   return {
+    // Unique per dialog, for a label's `for` (two dialogs may be open).
+    idPrefix: `carl-roll-${foundry.utils.randomID()}`,
     // The help icon's tooltip as plain text, for screen readers.
     difficultyHelpText: game.i18n
       .localize("CARLRPG.Dialog.DifficultyPresetHelp")
@@ -516,7 +522,15 @@ function rollContext(args, model, { skillPicker, selected }) {
     statIsDex: statIsDex(args),
     // A "next Action" Disadvantage row only shows while the Check uses one.
     actionShown: args.usesAction !== false,
-    skillPicker: skillPicker ? { choices: skillPicker.choices, selected } : null,
+    skillPicker: skillPicker
+      ? {
+          choices: skillPicker.choices,
+          selected,
+          select: !!skillPicker.select,
+          label: skillPicker.label ?? "CARLRPG.Weapon.AttackSkill",
+          placeholder: skillPicker.placeholder ?? "",
+        }
+      : null,
     // With a picker, nothing else shows until an Attack Skill is picked.
     hideOptions: !!skillPicker && !selected,
   };

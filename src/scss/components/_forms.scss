@@ -303,12 +303,18 @@
     white-space: nowrap;
   }
 
-  // Opposed (dice/opposed.mjs): under a Difficulty field.
+  // Opposed (dice/opposed.mjs): under a Difficulty field. Who and with
+  // what only while it's ticked (Foundry's .form-fields display would
+  // otherwise beat [hidden]).
   .carl-dialog-opposed {
     align-items: center;
 
     .form-fields {
       gap: 6px;
+    }
+
+    .form-fields[hidden] {
+      display: none;
     }
 
     select {

@@ -38,6 +38,7 @@ import { updateCardMessage } from "../helpers/chat-socket.mjs";
 import { ownsUuid } from "../helpers/token-resolution.mjs";
 import { damageTypeLabel } from "../helpers/damage-types.mjs";
 import { formatList } from "../helpers/lists.mjs";
+import { occupantDr } from "../helpers/vehicle-state.mjs";
 
 const FOOTER_TEMPLATE = "systems/carl-rpg/templates/chat/damage-footer.hbs";
 
@@ -164,22 +165,28 @@ function formatDamageDigestLine(actor, result) {
  * @param {Actor} actor
  * @param {Record<string, number>} damageByType
  * @param {boolean} isMagic
- * @param {{noShield?: boolean, armorPiercing?: boolean}} [options]  noShield: a Shield pool can't take
+ * @param {{noShield?: boolean, armorPiercing?: boolean, extraDr?: number}} [options]  noShield: a Shield pool can't take
  *   this hit - a Catcher's caught damage ("You can't use Evade, Shield Block,
  *   and other Skills or Spells to negate damage dealt to you this way",
  *   p.191). The pipeline only lets Shield absorb non-magic damage, so this
  *   runs it as if magic. armorPiercing: only Anti-Piercing gear's DR applies
- *   (damage-pipeline.mjs).
+ *   (damage-pipeline.mjs). extraDr: DR for this hit only (the vehicle the
+ *   target rides, vehicle-state.mjs occupantDr).
  * @returns {Promise<string[]>} GM digest lines.
  */
 export async function applyDamageToActor(
   actor,
   damageByType,
   isMagic,
-  { noShield = false, armorPiercing = false } = {},
+  { noShield = false, armorPiercing = false, extraDr = 0 } = {},
 ) {
-  return (await applyDamageWithResult(actor, damageByType, isMagic, { noShield, armorPiercing }))
-    .lines;
+  return (
+    await applyDamageWithResult(actor, damageByType, isMagic, {
+      noShield,
+      armorPiercing,
+      extraDr,
+    })
+  ).lines;
 }
 
 /**
@@ -289,7 +296,11 @@ export async function onApplyDamage(event, message) {
   const digestLines = [];
   for (const actor of actors.values()) {
     digestLines.push(
-      ...(await applyDamageToActor(actor, damageByType, isMagic, { armorPiercing })),
+      // The vehicle the target rides protects it too (p.73).
+      ...(await applyDamageToActor(actor, damageByType, isMagic, {
+        armorPiercing,
+        extraDr: occupantDr(actor),
+      })),
     );
   }
 

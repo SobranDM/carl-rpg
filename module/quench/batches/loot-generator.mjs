@@ -14,6 +14,7 @@ import {
   magicItemUpdate,
   magicSummaryHtml,
   ownDescription,
+  pickMagicThing,
   rerollEnchantment,
   statBonus,
   uniqueMultiplier,
@@ -155,6 +156,37 @@ export default function register(quench) {
         });
       });
 
+      describe("Base items (0.8.10: more of them, picked by slot)", function () {
+        it("every body slot has a long list, each thing worn somewhere real", function () {
+          const { things } = CONFIG.CARLRPG.magicItemNames;
+          const wear = Object.keys(CONFIG.CARLRPG.wearSlots);
+          for (const slot of ["head", "torso", "arms", "gloves", "legs", "feet"]) {
+            assert.isAtLeast(things.clothing.filter((t) => t.slot === slot).length, 10, slot);
+          }
+          assert.isAtLeast(things.mundane.length, 20);
+          assert.isAtLeast(things.accessory.length, 15);
+          for (const t of [...things.mundane, ...things.clothing, ...things.accessory]) {
+            assert.include(wear, t.slot, t.name);
+            assert.include(["modern", "fantasy", "neutral"], t.flavor, t.name);
+          }
+          const tattoo = things.accessory.find((t) => t.name === "Tattoo");
+          assert.equal(tattoo.slot, "tattoo", "a rolled Tattoo goes in the Tattoos");
+        });
+
+        it("Clothing picks a slot first, so a long list doesn't crowd out a short one", function () {
+          const things = {
+            clothing: [
+              ...Array.from({ length: 30 }, (_, i) => ({ name: `Hat ${i}`, slot: "head" })),
+              { name: "Boots", slot: "feet" },
+            ],
+          };
+          let boots = 0;
+          for (let i = 0; i < 400; i++)
+            if (pickMagicThing("clothing", things).slot === "feet") boots++;
+          assert.isAbove(boots, 140, "about half, not 1 in 31");
+        });
+      });
+
       describe("A percentage Stat's line (p.220)", function () {
         it("says the number and the percentage it came from", function () {
           const dex = game.i18n.localize(CONFIG.CARLRPG.stats.dex);
@@ -234,6 +266,15 @@ export default function register(quench) {
             if (tier.weakMagicChance)
               assert.exists(await lootTable(`${name} Box: Weak Magic`), `${name} Box: Weak Magic`);
           }
+        });
+
+        it("no gold on the First Floor, for any tier (#54)", async function () {
+          for (const tierKey of TIERS) {
+            const loot = await generateLoot(tierKey, { floor: 1 });
+            assert.equal(loot.gold, 0, tierKey);
+          }
+          const second = await generateLoot("silver", { floor: 2 });
+          assert.isAbove(second.gold, 0, "the Second Floor has gold");
         });
 
         it("gold by the tier's formula, a magic item from Silver up, and every entry makes an item", async function () {

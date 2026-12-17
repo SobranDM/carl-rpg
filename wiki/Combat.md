@@ -112,13 +112,14 @@ A crawler's or Pet's Attack takes size into account (p.85). The roll dialog show
 
 ## The Roll Dialog
 
-![An Attack's roll dialog: Queasy, a Held target, and a Woozy target in the Situational table](images/roll-dialog.png)
+![An Attack's roll dialog: Queasy and a Held target in the Situational table](images/roll-dialog.png)
 
 Every roll's dialog lists what changes it in a **Situational** table: Debuffs, a Held target, size, gear and Skill conditions, and the rows that always apply, shown with a lock (an untrained Skill's Disadvantage, a Night Elf's Hide in Shadows at night, and the Nat 20 Evade bonus).
 
 - Each row shows what it does to the roll, the Difficulty, and Advantage or Disadvantage. Green helps you; red hurts you.
 - The **Calculated** row adds up the ticked rows. Advantage and Disadvantage cancel one for one (p.60).
-- **Roll with** starts at the calculated Difficulty, Modifier, and Normal/Advantage/Disadvantage, and what it says is what gets rolled. Ticking a row recalculates it.
+- **Roll with** starts at the calculated Difficulty, Modifier, and Normal/Advantage/Disadvantage, and what it says is what gets rolled. Ticking a row recalculates it. Under the Difficulty, it says where the Difficulty came from, such as "Unopposed: 12".
+- **Opposed** (p.59): Tick it when someone or something stands in the way, then pick who and which of their Stats, or a number such as a Spell Rank or a size class. The Difficulty becomes 10 + their Stat Mod + the Floor.
 - Change any of them by hand and the dialog says **Changed by hand**, as does the chat card.
 - The Difficulty can be changed on any roll, in combat too. The Modifier also takes a formula, like `1d4`.
 - A quick roll (no dialog) uses the calculated values.

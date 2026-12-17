@@ -58,7 +58,7 @@ import { escapeHtml } from "../pdf-import/page-text.mjs";
 import { buildMatcher, normalizeName } from "../pdf-import/compendium-match.mjs";
 import { matchCandidates } from "../pdf-import/importer.mjs";
 import { storyToHtml } from "./rich-text.mjs";
-import { HANDS, WEAR_SLOT_OF_GEAR_SLOT, canWear, isTwoHanded } from "./gear.mjs";
+import { HANDS, WEAR_SLOT_OF_GEAR_SLOT, canWear, isTwoHanded, tattooSlots } from "./gear.mjs";
 import {
   freeSlotFor,
   isItemWorn,
@@ -73,6 +73,7 @@ import { copyData, PACKS, stripCopyFields, systemTable } from "./packs.mjs";
 import { gmUserIds } from "./ownership.mjs";
 import { esc } from "./html.mjs";
 import { formatList } from "./lists.mjs";
+import { gateFromLimitation } from "./advancement-gate.mjs";
 
 const SCOPE = "carl-rpg";
 const FLAG = "crawlerforge";
@@ -433,9 +434,14 @@ function baseDamageOf(attack, stat) {
   return { dice, stat, damageType: CARLRPG.damageTypes[damageType] ? damageType : "" };
 }
 
-/** The Advancement gate a definition asks for. */
+/**
+ * The Advancement gate a definition asks for: its own `advancement`, else
+ * its Limitation's "only increase by magical means" (advancement-gate.mjs).
+ */
 function advancementGateOf(definition) {
-  return definition.advancement?.untilRank === 5 ? "passive-until-5" : "normal";
+  if (definition.advancement?.untilRank === 5) return "passive-until-5";
+  const limitations = typeof definition.limitations === "string" ? definition.limitations : "";
+  return gateFromLimitation(limitations) || "normal";
 }
 
 /**
@@ -503,7 +509,10 @@ export function buildSpellItem(skill, report = null) {
     rank: skill.rank ?? 0,
     isPassive: !!definition.passive,
     governingStat: stat,
-    advancementGate: advancementGateOf(definition),
+    advancementGate: advancementGateOf({
+      ...definition,
+      limitations: spell.limitations ?? definition.limitations,
+    }),
     manaCost: Number.isFinite(mana) ? Math.max(0, mana) : 1,
     range: String(spell.range ?? definition.attack?.range ?? ""),
     duration: String(spell.duration ?? ""),
@@ -906,7 +915,8 @@ export function buildCrawlerForgeActorData(
               description: notes,
               quantity,
               // Where it's worn (docs/gear-slots.md): the export's slot.
-              slots: crawlerforgeSlots(item.slot),
+              // A tattoo goes in the Tattoos, not the Accessories (ruled 2026-12-17).
+              slots: tattooSlots(crawlerforgeSlots(item.slot), item.name),
               twoHanded: item.slot === "hands",
               changes: mapped.changes,
             },
@@ -1154,9 +1164,9 @@ export async function importCrawlerForgeCrawler(exportJson) {
     const movedAccessory = plan.slotType === "accessory" && slot.slotType !== "accessory";
     if (movedGear || movedAccessory) {
       const where =
-        slot.slotType === "accessory"
-          ? CONFIG.CARLRPG.wearSlots.accessory
-          : CONFIG.CARLRPG.gearSlots[slot.slotKey]?.label;
+        slot.slotType === "gear"
+          ? CONFIG.CARLRPG.gearSlots[slot.slotKey]?.label
+          : CONFIG.CARLRPG.wearSlots[slot.slotType];
       report.notes.push({
         key: "Moved",
         data: {

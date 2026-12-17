@@ -11,6 +11,15 @@
     {{#if isMob}}{{localize "CARLRPG.Actor.StatPointsRemaining"}}{{else}}{{localize "CARLRPG.Actor.BankedStatPoints"}}{{/if}}:
     <strong>{{remainingPoints}}</strong>
   </div>
+  {{#if overspent}}
+  <p class="carl-hint carl-spend-stat-points-overspent">{{localize "CARLRPG.SpendStatPoints.Overspent" count=overspent}}</p>
+  {{/if}}
+  {{#if isGM}}
+  <label class="carl-spend-stat-points-free" data-tooltip-text="{{localize 'CARLRPG.SpendStatPoints.FreeEditHint'}}">
+    <input type="checkbox" data-action="toggleFreeEdit" {{checked freeEdit}} />
+    {{localize "CARLRPG.SpendStatPoints.FreeEdit"}}
+  </label>
+  {{/if}}
   <div class="carl-spend-stat-points-grid">
     <div class="carl-spend-stat-points-row carl-spend-stat-points-header">
       <span></span>
@@ -22,11 +31,11 @@
     <div class="carl-spend-stat-points-row">
       <div class="carl-spend-stat-points-buttons">
         <button type="button" data-action="decrementStat" data-key="{{stat.key}}"
-          {{#if stat.atInitial}}disabled{{/if}} data-tooltip-text="{{localize 'CARLRPG.SpendStatPoints.Decrement'}}">
+          {{#if stat.atInitial}}disabled{{/if}} data-tooltip-text="{{#if @root.freeEdit}}{{localize 'CARLRPG.SpendStatPoints.DecrementFree'}}{{else}}{{localize 'CARLRPG.SpendStatPoints.Decrement'}}{{/if}}">
           <i class="fas fa-minus"></i>
         </button>
         <button type="button" data-action="incrementStat" data-key="{{stat.key}}"
-          {{#unless stat.canIncrement}}disabled{{/unless}} data-tooltip-text="{{#if stat.locked}}{{localize 'CARLRPG.Pet.IntLocked'}}{{else}}{{localize 'CARLRPG.SpendStatPoints.Increment'}}{{/if}}">
+          {{#unless stat.canIncrement}}disabled{{/unless}} data-tooltip-text="{{#if stat.locked}}{{localize 'CARLRPG.Pet.IntLocked'}}{{else if @root.freeEdit}}{{localize 'CARLRPG.SpendStatPoints.IncrementFree'}}{{else}}{{localize 'CARLRPG.SpendStatPoints.Increment'}}{{/if}}">
           <i class="fas fa-plus"></i>
         </button>
       </div>

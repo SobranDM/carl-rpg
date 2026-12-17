@@ -1,0 +1,5 @@
+# The Cypress harness is its own pnpm project, apart from the system's root
+# one, so the system's install (and the release workflow) never pulls in
+# Cypress. Cypress downloads its test browser in a postinstall script.
+allowBuilds:
+  cypress: true

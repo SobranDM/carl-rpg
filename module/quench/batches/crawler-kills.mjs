@@ -3,6 +3,7 @@
  * modified by the Level difference (p.170), and the Savage Box (p.88).
  */
 import {
+  addBossStar,
   awardCrawlerKill,
   crawlerKillLevels,
   savageBoxName,
@@ -86,6 +87,39 @@ export default function register(quench) {
           } finally {
             await deleteTestActor(killer);
             await deleteTestActor(victim);
+          }
+        });
+
+        it("the killer gets a skull by their name; golden for a leaderboard victim (p.17)", async function () {
+          const killer = await atLevel("skull killer", 5);
+          const victim = await atLevel("skull victim", 8);
+          try {
+            const kills = () => killer.system.details.kills;
+            assert.deepEqual({ ...kills() }, { skulls: 0, goldSkulls: 0, bosses: 0 }, "none yet");
+            await awardCrawlerKill(killer, victim, { roll: await new Roll("1d6").evaluate() });
+            assert.equal(kills().skulls, 1);
+            assert.equal(kills().goldSkulls, 0);
+            await awardCrawlerKill(killer, victim, {
+              leaderboard: true,
+              roll: await new Roll("1d6").evaluate(),
+            });
+            assert.equal(kills().skulls, 1, "not a white one too");
+            assert.equal(kills().goldSkulls, 1);
+          } finally {
+            await deleteTestActor(killer);
+            await deleteTestActor(victim);
+          }
+        });
+
+        it("Boss Kill gives each crawler picked a Boss star; not a non-Character", async function () {
+          const crawler = await atLevel("star crawler", 5);
+          try {
+            assert.isTrue(await addBossStar(crawler));
+            assert.isTrue(await addBossStar(crawler));
+            assert.equal(crawler.system.details.kills.bosses, 2);
+            assert.isFalse(await addBossStar({ type: "pet" }));
+          } finally {
+            await deleteTestActor(crawler);
           }
         });
 

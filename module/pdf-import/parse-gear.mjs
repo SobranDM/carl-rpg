@@ -11,7 +11,7 @@ import { itemTargetEffects } from "./debuff-text.mjs";
 import { bodySize, escapeHtml, isHeading, joinText, titleCase } from "./page-text.mjs";
 import { changeEntry, toBlocks } from "./shared.mjs";
 import { normalizeDamageType } from "../helpers/damage-types.mjs";
-import { parseGearSlotLine, slotsFromName } from "../helpers/gear-text.mjs";
+import { parseGearSlotLine, slotsFromName, tattooSlots } from "../helpers/gear-text.mjs";
 import { bulletToChanges } from "../helpers/enchantments.mjs";
 
 const SLOT_RE = /^Gear Slot:\s*(.*)$/;
@@ -64,7 +64,7 @@ export { bulletToChanges };
 function gearSlotData(slot, name) {
   const fromLine = parseGearSlotLine(slot);
   const fromName = slotsFromName(name);
-  const slots = fromLine?.slots ?? fromName?.slots ?? [];
+  const slots = tattooSlots(fromLine?.slots ?? fromName?.slots ?? [], name);
   const out = { slots };
   if (fromLine?.twoHanded) out.twoHanded = true;
   if (fromName?.accessoryKind && slots.includes("accessory"))

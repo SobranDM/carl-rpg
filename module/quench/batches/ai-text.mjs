@@ -21,6 +21,11 @@ import {
   swappedIcon,
 } from "../../apps/ai-tooltip-pins.mjs";
 import { blurbFor, findAiTexts, nameKey } from "../../pdf-import/parse-ai-text.mjs";
+import {
+  crawlerAiText,
+  formatCrawlerNumber,
+  killIconsHtml,
+} from "../../helpers/crawler-ai-text.mjs";
 import { textSinceImport } from "../../pdf-import/fingerprint.mjs";
 import { parseMobs } from "../../pdf-import/parse-mobs.mjs";
 import {
@@ -31,6 +36,7 @@ import {
 } from "../../helpers/migration.mjs";
 import {
   createTestCharacter,
+  createTestItem,
   createTestMob,
   deleteTestActor,
   useQuenchTimeout,
@@ -126,6 +132,100 @@ export default function register(quench) {
     (context) => {
       const { describe, it, assert } = context;
 
+      describe("A crawler's AI Text (0.8.10)", function () {
+        useQuenchTimeout(this);
+
+        it("as the novels print it: number and name, Level, Race (Human if none) and Class (Not yet assigned)", async function () {
+          const crawler = await createTestCharacter("ai text crawler", {
+            system: { details: { crawlerNumber: "9077265" }, attributes: { level: { value: 9 } } },
+          });
+          try {
+            const html = crawlerAiText(crawler);
+            const lines = [...new DOMParser().parseFromString(html, "text/html").body.children].map(
+              (p) => p.textContent.trim(),
+            );
+            assert.deepEqual(lines, [
+              `Crawler #9,077,265. “${crawler.name}.”`,
+              "Level 9.",
+              "Race: Human.",
+              "Class: Not yet assigned.",
+            ]);
+            const race = await createTestItem(crawler, "race", "Tigran", { name: "Tigran" });
+            const klass = await createTestItem(crawler, "class", "Swashbuckler", {
+              name: "Swashbuckler",
+            });
+            await crawler.update({
+              "system.race": race.id,
+              "system.class": klass.id,
+              "system.details.crawlerNumber": "",
+            });
+            const named = crawlerAiText(crawler);
+            assert.include(named, "Race: Tigran.");
+            assert.include(named, "Class: Swashbuckler.");
+            assert.notInclude(named, "Crawler #", "no number: just the name");
+            await crawler.update({ "system.details.hideFromAchievements": true });
+            assert.equal(crawlerAiText(crawler), "", "not really a crawler (#18): none");
+          } finally {
+            await deleteTestActor(crawler);
+          }
+        });
+
+        it("kills: a skull each, a large one per ten (Book 2's 13 is one large and three small), golden skulls and Boss stars", function () {
+          const order = (html) =>
+            [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("i")].map((i) =>
+              i.classList.contains("carl-ai-star")
+                ? "star"
+                : `${i.classList.contains("is-large") ? "large" : "small"} ${i.classList.contains("is-gold") ? "gold" : "white"}`,
+            );
+          const count = (html, cls) =>
+            new DOMParser()
+              .parseFromString(html, "text/html")
+              .querySelectorAll(`i.${cls.split(" ").join(".")}`).length;
+          assert.equal(killIconsHtml({}), "", "none");
+          const eva = killIconsHtml({ skulls: 13 });
+          assert.equal(count(eva, "carl-ai-skull is-large"), 1);
+          assert.equal(count(eva, "carl-ai-skull") - count(eva, "carl-ai-skull is-large"), 3);
+          const mixed = killIconsHtml({ skulls: 2, goldSkulls: 1, bosses: 3 });
+          assert.equal(count(mixed, "carl-ai-skull is-gold"), 1);
+          assert.equal(count(mixed, "carl-ai-star"), 3);
+          // Large gold, large white, small gold, small white, stars.
+          assert.deepEqual(order(killIconsHtml({ skulls: 11, goldSkulls: 12, bosses: 1 })), [
+            "large gold",
+            "large white",
+            "small gold",
+            "small gold",
+            "small white",
+            "star",
+          ]);
+          const many = killIconsHtml({ bosses: 40 });
+          assert.equal(count(many, "carl-ai-star"), 1, "past ten: one icon and a count");
+          assert.include(many, "×40");
+          assert.equal(formatCrawlerNumber("4122"), "4,122");
+          assert.equal(formatCrawlerNumber("#7,450b"), "#7,450b", "anything else as typed");
+        });
+
+        it("the Details tab's Kills row edits the three counts", async function () {
+          const crawler = await createTestCharacter("kills sheet");
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            const box = crawler.sheet.element.querySelector(".carl-kills-box");
+            assert.exists(box, "the Kills section");
+            const grid = box.parentElement;
+            assert.equal(grid.firstElementChild, box, "at the very top");
+            const names = [...box.querySelectorAll("input")].map((i) => i.name);
+            assert.deepEqual(names, [
+              "system.details.kills.skulls",
+              "system.details.kills.goldSkulls",
+              "system.details.kills.bosses",
+            ]);
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+      });
+
       describe("Which tokens show it", function () {
         useQuenchTimeout(this);
 
@@ -138,7 +238,11 @@ export default function register(quench) {
             await withSetting("aiTextTooltips", true, () => {
               assert.equal(aiTextOf(fakeToken(mob)), AI);
               assert.equal(aiTextOf(fakeToken(blank)), "", "an empty paragraph is none");
-              assert.equal(aiTextOf(fakeToken(crawler)), "", "only Mobs");
+              assert.equal(
+                aiTextOf(fakeToken(crawler)),
+                crawlerAiText(crawler),
+                "a crawler's is made for them (0.8.10)",
+              );
               assert.equal(aiTextOf(null), "");
             });
             await withSetting("aiTextTooltips", false, () => {

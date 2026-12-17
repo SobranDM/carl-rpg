@@ -9,6 +9,7 @@ The system doesn't ship any rulebook art, maps, or mobs. If you own the PDFs, yo
 - **New to the system?** Start with [Getting Started](Getting-Started).
 - **Making a crawler?** See [Character Creation](Character-Creation).
 - **Running a fight?** See [Combat](Combat).
+- **Driving something?** See [Vehicles](Vehicles).
 - **Handing out loot?** See [Loot Boxes and Achievements](Loot-Boxes-and-Achievements).
 - **Running the game?** The [GM Toolbox](GM-Toolbox) is where most GM actions live.
 

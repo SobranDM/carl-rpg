@@ -29,10 +29,12 @@
     color: var(--carl-text-muted);
   }
 
-  // A Mob's and a Pet's Defenses spread across the box (a Character's sits
-  // to the left, its Resistances pushed right by an auto margin).
+  // A Mob's, a Pet's and a Vehicle's Defenses spread across the box (a
+  // Character's sits to the left, its Resistances pushed right by an auto
+  // margin).
   .carl-mob-defenses,
-  .carl-pet-defenses {
+  .carl-pet-defenses,
+  .carl-vehicle-defenses {
     .carl-defenses-row {
       justify-content: space-between;
     }
@@ -42,8 +44,9 @@
     }
   }
 
-  // A Pet's has no legend (its Rank sits in it too, abilities-pet.hbs).
-  .carl-pet-defenses {
+  // A Pet's and a Vehicle's have no legend (abilities-pet.hbs, vehicle.hbs).
+  .carl-pet-defenses,
+  .carl-vehicle-defenses {
     padding-top: 6px;
   }
 
@@ -71,23 +74,6 @@
   .carl-debuffed-marker {
     font-size: 10px;
     color: var(--carl-danger);
-  }
-
-  .carl-attacks-list {
-    .item-name {
-      flex: 2;
-    }
-    .carl-attack-tohit,
-    .carl-attack-damage,
-    .carl-attack-range {
-      flex: 0 0 70px;
-    }
-    .carl-attack-damage-type {
-      flex: 0 0 100px;
-    }
-    .carl-attack-effect {
-      flex: 3;
-    }
   }
 
   // Table 51's typical main-Attack dice in the Attacks header

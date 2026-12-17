@@ -154,8 +154,23 @@ export default function register(quench) {
                   new Event(el.type === "number" ? "input" : "change", { bubbles: true }),
                 );
               };
+              const whoAndWhat = root.querySelector("[data-carl-opposed-fields]");
               assert.equal(Number(difficulty.value), BASE.value);
+              assert.isTrue(whoAndWhat.hidden, "by whom and with what: only once it's Opposed");
+              assert.exists(whoAndWhat.closest(".carl-roll-with"), "Opposed sits in Roll with");
+              const cell = difficulty.closest(".carl-roll-with-field");
+              assert.exists(
+                difficulty
+                  .closest(".carl-roll-with-fields")
+                  .querySelector(":scope > .carl-dialog-difficulty-basis"),
+                "where the Difficulty came from: under the fields",
+              );
+              assert.equal(
+                cell.querySelector(`label[for="${difficulty.id}"]`)?.htmlFor,
+                difficulty.id,
+              );
               set("opposed", true);
+              assert.isFalse(whoAndWhat.hidden);
               assert.equal(Number(difficulty.value), opposedDifficulty(3, floor), "Goblin's INT");
               set("opposedBy", "b");
               set("opposedStat", "str");
@@ -165,6 +180,7 @@ export default function register(quench) {
               assert.equal(Number(difficulty.value), opposedDifficulty(2, floor), "a number");
               set("opposed", false);
               assert.equal(Number(difficulty.value), BASE.value, "back to the roll's own");
+              assert.isTrue(whoAndWhat.hidden, "hidden again");
               set("opposed", true);
               set("opposedBy", "b");
               set("opposedStat", "con");
