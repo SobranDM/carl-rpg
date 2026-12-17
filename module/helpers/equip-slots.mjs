@@ -1,11 +1,12 @@
 /**
  * Inventory tab's Hotlist and Equipped slots (items-list.hbs). Each slot
  * stores an owned Item's id in a Character's `system.hotlist`,
- * `system.gearSlots.<key>` or `system.accessories`. Older free-text values
+ * `system.gearSlots.<key>`, `system.accessories` or `system.tattoos` (the
+ * two lists: LIST_SLOTS). Older free-text values
  * (typed on the old Hotlist tab, or a CrawlerForge import's item names) are
  * still shown as plain text until something is dropped over them.
  *
- * "Worn" means sitting in a gear slot or an accessory slot: a worn item is
+ * "Worn" means sitting in a gear slot, an accessory or a tattoo slot: a worn item is
  * marked equipped, and unticking its Equipped box takes it back out.
  *
  * Worn gear and the Hotlist are exclusive - "Items in Hotlists do not grant
@@ -26,6 +27,56 @@ import {
   isTwoHanded,
   slotsOf,
 } from "./gear.mjs";
+
+/**
+ * The Doll's lists, by slot type: the Accessories (ten at most, p.99) and
+ * the Tattoos - not Accessories, and with no cap (ruled 2026-12-17,
+ * docs/release-0.8.10.md). `field` is the Character's system key.
+ */
+export const LIST_SLOTS = Object.freeze({
+  accessory: { field: "accessories", max: () => CONFIG.CARLRPG.characterListSlots.accessories },
+  tattoo: { field: "tattoos", max: () => Infinity },
+});
+
+/**
+ * Tattoos "are subject to the same rules as potions: A maximum of 2 Stat
+ * bonuses and a maximum of 2 Skill bonuses" (p.228) - limits of their own,
+ * not shared with potions. Shown against the worn Tattoos, never enforced
+ * (ruled 2026-12-17): dungeon-created tattoos may go past them.
+ */
+export const TATTOO_BONUS_LIMIT = 2;
+
+/**
+ * How many Stat and Skill bonuses these tattoos give: one for each Stat or
+ * Skill Rank change on them.
+ * @param {(Item|null|undefined)[]} items
+ * @returns {{stat: number, skill: number}}
+ */
+export function tattooBonusCounts(items) {
+  const counts = { stat: 0, skill: 0 };
+  for (const item of items) {
+    for (const change of item?.system?.changes ?? []) {
+      if (change.targetType === "stat") counts.stat += 1;
+      else if (change.targetType === "skillRank") counts.skill += 1;
+    }
+  }
+  return counts;
+}
+
+/** A Character's stored list for a list slot type ([] for none). */
+function listOf(actor, slotType) {
+  return actor.system?.[LIST_SLOTS[slotType].field] ?? [];
+}
+
+/** The `system.<list>` updates taking an item id out of every list. */
+function listsWithout(actor, itemId) {
+  return Object.fromEntries(
+    Object.entries(LIST_SLOTS).map(([type, { field }]) => [
+      `system.${field}`,
+      listOf(actor, type).filter((id) => id !== itemId),
+    ]),
+  );
+}
 
 /** A stored value that looks like a Foundry document id, not free text. */
 const ID_PATTERN = /^[a-zA-Z0-9]{16}$/;
@@ -51,8 +102,10 @@ export function resolveSlotValue(actor, value) {
  * @returns {boolean}
  */
 export function isItemWorn(actor, itemId) {
-  const { gearSlots, accessories } = actor.system;
-  return Object.values(gearSlots ?? {}).includes(itemId) || (accessories ?? []).includes(itemId);
+  return (
+    Object.values(actor.system.gearSlots ?? {}).includes(itemId) ||
+    Object.keys(LIST_SLOTS).some((type) => listOf(actor, type).includes(itemId))
+  );
 }
 
 /**
@@ -73,7 +126,7 @@ export function hotlistWithout(actor, itemId) {
  * (an item is only worn once) and out of the Hotlist, and unequip whatever
  * it replaced.
  * @param {Actor} actor
- * @param {{slotType: "gear"|"accessory", slotKey: string}} slot
+ * @param {{slotType: "gear"|"accessory"|"tattoo", slotKey: string}} slot
  *   `slotKey` is the gear slot key, or the list index for an accessory
  *   (an index past the end appends).
  * @param {Item} item  Must already be embedded on `actor`.
@@ -106,7 +159,7 @@ export async function assignItemToSlot(actor, slot, item, { duringSwap = false }
  * nothing otherwise, and a hand holds anything by the doll).
  * @param {Actor} actor
  * @param {Item|object} item  The item, or a probe with its next `system`.
- * @returns {{slotType: "gear"|"accessory", slotKey: string}|null}
+ * @returns {{slotType: "gear"|"accessory"|"tattoo", slotKey: string}|null}
  */
 export function freeSlotFor(actor, item) {
   const gearSlots = actor.system.gearSlots ?? {};
@@ -114,15 +167,11 @@ export function freeSlotFor(actor, item) {
   const free = (key) => !slotHolds(actor, gearSlots[key]);
   const worn = new Set(slotsOf(item));
   for (const wear of Object.keys(CONFIG.CARLRPG.wearSlots).filter((key) => worn.has(key))) {
-    if (wear === "accessory") {
-      const raw = actor.system.accessories ?? [];
-      if (
-        raw.filter((id) => slotHolds(actor, id)).length >=
-        CONFIG.CARLRPG.characterListSlots.accessories
-      )
-        continue;
+    if (wear in LIST_SLOTS) {
+      const raw = listOf(actor, wear);
+      if (raw.filter((id) => slotHolds(actor, id)).length >= LIST_SLOTS[wear].max()) continue;
       // Appended: the index past the stored list, as writeSlot reads it.
-      const slot = { slotType: "accessory", slotKey: String(raw.length) };
+      const slot = { slotType: wear, slotKey: String(raw.length) };
       if (!slotRefusal(actor, slot, item)) return slot;
       continue;
     }
@@ -165,14 +214,23 @@ export async function placeInFreeSlot(actor, { slotType, slotKey }, item) {
       id === item.id ? "" : id,
     ]),
   );
-  let accessories = (actor.system.accessories ?? []).filter(
-    (id) => id !== item.id && resolveSlotValue(actor, id).name,
+  const lists = Object.fromEntries(
+    Object.entries(LIST_SLOTS).map(([type, { field }]) => [
+      type,
+      {
+        field,
+        ids: listOf(actor, type).filter((id) => id !== item.id && resolveSlotValue(actor, id).name),
+      },
+    ]),
   );
   if (slotType === "gear") {
     for (const key of HANDS.includes(slotKey) && isTwoHanded(item) ? HANDS : [slotKey])
       gearSlots[key] = item.id;
-  } else accessories = [...accessories, item.id];
-  await actor.update({ "system.gearSlots": gearSlots, "system.accessories": accessories });
+  } else if (lists[slotType]) lists[slotType].ids.push(item.id);
+  await actor.update({
+    "system.gearSlots": gearSlots,
+    ...Object.fromEntries(Object.values(lists).map(({ field, ids }) => [`system.${field}`, ids])),
+  });
 }
 
 /**
@@ -190,10 +248,7 @@ export async function takeOutOfSlots(actor, item) {
       id === item.id ? "" : id,
     ]),
   );
-  await actor.update({
-    "system.gearSlots": gearSlots,
-    "system.accessories": (actor.system.accessories ?? []).filter((id) => id !== item.id),
-  });
+  await actor.update({ "system.gearSlots": gearSlots, ...listsWithout(actor, item.id) });
 }
 
 /**
@@ -265,7 +320,7 @@ async function retrieve(actor, item, change) {
 
 /**
  * Where an item is worn, as one comparable string: equipped or not, the gear
- * slots holding it, and whether it's an Accessory.
+ * slots holding it, and which list (Accessories, Tattoos) holds it.
  * @param {Actor} actor
  * @param {string} itemId
  * @returns {string}
@@ -275,8 +330,8 @@ export function wornState(actor, itemId) {
   const slots = Object.entries(actor.system.gearSlots ?? {})
     .filter(([, id]) => id === itemId)
     .map(([key]) => key);
-  const accessory = (actor.system.accessories ?? []).includes(itemId);
-  return `${!!item?.system.equipped}|${slots.sort().join(",")}|${accessory}`;
+  const lists = Object.keys(LIST_SLOTS).filter((type) => listOf(actor, type).includes(itemId));
+  return `${!!item?.system.equipped}|${slots.sort().join(",")}|${lists.join(",")}`;
 }
 
 /** assignItemToSlot's writes. */
@@ -286,10 +341,15 @@ async function writeSlot(actor, { slotType, slotKey }, item, duringSwap) {
   const gearSlots = Object.fromEntries(
     Object.entries(system.gearSlots).map(([key, id]) => [key, id === item.id ? "" : id]),
   );
-  const wornAccessories = system.accessories.filter(
-    (id) => resolveSlotValue(actor, id).name,
-  ).length;
-  let accessories = [...system.accessories];
+  const lists = Object.fromEntries(
+    Object.keys(LIST_SLOTS).map((type) => [type, [...listOf(actor, type)]]),
+  );
+  const wornBefore = Object.fromEntries(
+    Object.entries(lists).map(([type, ids]) => [
+      type,
+      ids.filter((id) => resolveSlotValue(actor, id).name).length,
+    ]),
+  );
   const displaced = [];
   let target = -1;
   if (slotType === "gear") {
@@ -313,19 +373,23 @@ async function writeSlot(actor, { slotType, slotKey }, item, duringSwap) {
       displaced.push(gearSlots[slotKey]);
       gearSlots[slotKey] = item.id;
     }
-  } else if (slotType === "accessory") {
-    target = Math.min(Number(slotKey), accessories.length);
-    displaced.push(accessories[target]);
-    accessories[target] = item.id;
+  } else if (slotType in LIST_SLOTS) {
+    const list = lists[slotType];
+    target = Math.min(Number(slotKey), list.length);
+    displaced.push(list[target]);
+    list[target] = item.id;
   } else return;
-  // Also drops blank and deleted-item entries, so they never use up the 10.
-  accessories = accessories.filter(
-    (id, i) => (id !== item.id || i === target) && resolveSlotValue(actor, id).name,
-  );
+  for (const [type, ids] of Object.entries(lists)) {
+    // Also drops blank and deleted-item entries, so they never use up the 10.
+    lists[type] = ids.filter(
+      (id, i) =>
+        (id !== item.id || (type === slotType && i === target)) && resolveSlotValue(actor, id).name,
+    );
+  }
   // The cap only refuses a drop that adds an accessory past it - a list
   // already over (old data) must not block gear-slot drops or swaps.
   const max = CONFIG.CARLRPG.characterListSlots.accessories;
-  if (accessories.length > max && accessories.length > wornAccessories) {
+  if (lists.accessory.length > max && lists.accessory.length > wornBefore.accessory) {
     ui.notifications?.warn(game.i18n.format("CARLRPG.Actor.AccessoriesFull", { max }));
     return;
   }
@@ -333,7 +397,9 @@ async function writeSlot(actor, { slotType, slotKey }, item, duringSwap) {
   const hotlist = hotlistWithout(actor, item.id);
   await actor.update({
     "system.gearSlots": gearSlots,
-    "system.accessories": accessories,
+    ...Object.fromEntries(
+      Object.entries(lists).map(([type, ids]) => [`system.${LIST_SLOTS[type].field}`, ids]),
+    ),
     ...(hotlist ? { "system.hotlist": hotlist } : {}),
   });
 
@@ -367,8 +433,7 @@ export async function unwearItem(actor, item, { duringSwap = false } = {}) {
     const gearSlots = Object.fromEntries(
       Object.entries(actor.system.gearSlots).map(([key, id]) => [key, id === item.id ? "" : id]),
     );
-    const accessories = actor.system.accessories.filter((id) => id !== item.id);
-    await actor.update({ "system.gearSlots": gearSlots, "system.accessories": accessories });
+    await actor.update({ "system.gearSlots": gearSlots, ...listsWithout(actor, item.id) });
     if (item.system.equipped)
       await item.update({ "system.equipped": false }, { carlSwap: duringSwap, carlInAction: true });
   };
@@ -379,7 +444,7 @@ export async function unwearItem(actor, item, { duringSwap = false } = {}) {
  * Empty one slot (its (x) button). A gear/accessory slot's item is
  * unequipped too, unless it's still worn somewhere else.
  * @param {Actor} actor
- * @param {{slotType: "hotlist"|"gear"|"accessory", slotKey: string}} slot
+ * @param {{slotType: "hotlist"|"gear"|"accessory"|"tattoo", slotKey: string}} slot
  * Taking something out of the Hotlist is free; out of a worn slot it's the
  * Retrieve Action in a fight (retrieve).
  * @returns {Promise<void>}
@@ -393,9 +458,9 @@ export async function clearSlot(actor, { slotType, slotKey }) {
     await actor.update({ "system.hotlist": hotlist });
     return;
   }
-  if (!["gear", "accessory"].includes(slotType)) return;
+  if (slotType !== "gear" && !(slotType in LIST_SLOTS)) return;
   const removed =
-    slotType === "gear" ? system.gearSlots[slotKey] : system.accessories[Number(slotKey)];
+    slotType === "gear" ? system.gearSlots[slotKey] : listOf(actor, slotType)[Number(slotKey)];
   const item = removed ? actor.items.get(removed) : null;
   const write = async () => {
     noteGear(actor);
@@ -409,7 +474,9 @@ export async function clearSlot(actor, { slotType, slotKey }) {
     } else {
       const index = Number(slotKey);
       await actor.update({
-        "system.accessories": actor.system.accessories.filter((_, i) => i !== index),
+        [`system.${LIST_SLOTS[slotType].field}`]: listOf(actor, slotType).filter(
+          (_, i) => i !== index,
+        ),
       });
     }
     if (item?.system.equipped && !isItemWorn(actor, item.id))

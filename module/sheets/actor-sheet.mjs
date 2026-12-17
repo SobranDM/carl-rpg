@@ -26,6 +26,8 @@ import {
   clearSlot,
   isItemWorn,
   resolveSlotValue,
+  tattooBonusCounts,
+  TATTOO_BONUS_LIMIT,
   unwearItem,
 } from "../helpers/equip-slots.mjs";
 import CarlDice, { evaluateMobConstant } from "../dice/dice.mjs";
@@ -1247,7 +1249,10 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * helpers/equip-slots.mjs. A drop on a slot wears the item there
    * (_onDropItem); its (x) takes it off (#onClearSlot).
    * @param {object} system The Character's system data.
-   * @returns {{gear: object[], accessories: object[], accessoryCount: number, accessoryMax: number, canAddAccessory: boolean, nextAccessoryIndex: number}}
+   * The Tattoos (not Accessories, no cap; ruled 2026-12-17) count the Stat
+   * and Skill bonuses they give against tattoos' 2 each (p.228) - shown,
+   * never enforced: dungeon-created tattoos may go past it.
+   * @returns {{gear: object[], accessories: object[], accessoryCount: number, accessoryMax: number, canAddAccessory: boolean, nextAccessoryIndex: number, tattoos: object[], nextTattooIndex: number, tattooStatBonuses: number, tattooSkillBonuses: number, tattooBonusMax: number}}
    */
   _buildEquipSlots(system) {
     const accessoryMax = CONFIG.CARLRPG.characterListSlots.accessories;
@@ -1261,6 +1266,11 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     const accessories = system.accessories
       .map((value, i) => ({ index: i, ...resolveSlotValue(this.actor, value) }))
       .filter((slot) => slot.name);
+    const tattooIds = system.tattoos ?? [];
+    const tattoos = tattooIds
+      .map((value, i) => ({ index: i, ...resolveSlotValue(this.actor, value) }))
+      .filter((slot) => slot.name);
+    const counts = tattooBonusCounts(tattoos.map((slot) => this.actor.items.get(slot.itemId)));
     return {
       gear,
       accessories,
@@ -1268,6 +1278,11 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       accessoryMax,
       canAddAccessory: accessories.length < accessoryMax,
       nextAccessoryIndex: system.accessories.length,
+      tattoos,
+      nextTattooIndex: tattooIds.length,
+      tattooStatBonuses: counts.stat,
+      tattooSkillBonuses: counts.skill,
+      tattooBonusMax: TATTOO_BONUS_LIMIT,
     };
   }
 

@@ -280,12 +280,14 @@ async function runRecord(record) {
     case "gear": {
       const actor = fromUuidSync(record.uuid);
       if (!actor) return;
-      const { gearSlots, accessories, hotlist } = record.slots;
+      const { gearSlots, accessories, tattoos, hotlist } = record.slots;
       // Only slots still holding something it owns (or empty) are put back.
       await actor.update(
         {
           "system.gearSlots": gearSlots,
           "system.accessories": accessories,
+          // A record from before 0.8.10 has no Tattoos: left as they are.
+          ...(tattoos ? { "system.tattoos": tattoos } : {}),
           "system.hotlist": hotlist,
         },
         { carlUndo: true },

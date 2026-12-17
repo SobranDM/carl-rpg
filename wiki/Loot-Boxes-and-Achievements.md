@@ -148,3 +148,5 @@ The magic item tables are from the core rulebook. A copy in your world or a worl
 - `Enchanted Mundane Item or Weapon`
 - `Something Unique`
 - `Random Spells`, used for scrolls and spellbooks
+
+A rolled magic item is named "The [thing] of the [adjective] [creator]". The thing comes from a long built-in list for each type: household objects for a Mundane Item, about a dozen things for each body slot for Clothing, and jewellery, patches, belts, cloaks, and tattoos for an Accessory. Clothing picks the body slot first, so every slot is as likely as another. The lists mix modern, fantasy, and neutral things, as the dungeon does in the books. A rolled Tattoo goes in the Tattoos, not the Accessories.

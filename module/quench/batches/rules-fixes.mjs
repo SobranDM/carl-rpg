@@ -2,6 +2,7 @@ import CarlDice, { applyFavoredClassSurcharge, doubleDiceCount } from "../../dic
 import { conditionsAfterRest } from "../../helpers/rest.mjs";
 import { addConditionToActor } from "../../helpers/conditions.mjs";
 import { applyGrindHours, isGrindTarget } from "../../helpers/grinding.mjs";
+import { gateFromLimitation } from "../../helpers/advancement-gate.mjs";
 import { grindSurplusTargets, postGrindSurplusCard } from "../../chat/grind-surplus-card.mjs";
 import {
   createTestCharacter,
@@ -279,6 +280,84 @@ export default function register(quench) {
           } finally {
             await deleteTestActor(actor);
           }
+        });
+
+        it("a Passive Skill gains its Rank with no check when the hours reach it (errata)", async function () {
+          const actor = await createTestCharacter();
+          try {
+            const skill = await createTestItem(actor, "skill", "Acute Ears", {
+              system: { category: "utility", isPassive: true, rank: 3 },
+            });
+            assert.isTrue(isGrindTarget(actor, skill));
+            const before = game.messages.size;
+            const result = await applyGrindHours(actor, skill, 4);
+            assert.isTrue(result.rankedUp);
+            assert.equal(result.surplus, 1);
+            assert.equal(skill.system.rank, 4);
+            assert.equal(skill.getFlag("carl-rpg", "grindHours"), 0);
+            const card = game.messages.contents.at(-1);
+            assert.equal(game.messages.size, before + 1, "one card, no Advancement roll");
+            assert.lengthOf(card.rolls, 0);
+            await card.delete();
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a Skill past its 'magical means' gate, or an Inherent Spell's copy, isn't a target", async function () {
+          const actor = await createTestCharacter();
+          try {
+            const magic = await createTestItem(actor, "skill", "Determine Value", {
+              system: { isPassive: true, rank: 2, advancementGate: "magic-only" },
+            });
+            const below5 = await createTestItem(actor, "skill", "Cockroach", {
+              system: { rank: 4, advancementGate: "passive-until-5" },
+            });
+            const at5 = await createTestItem(actor, "skill", "Dodge", {
+              system: { isPassive: true, rank: 5, advancementGate: "passive-until-5" },
+            });
+            const inherent = await createTestItem(actor, "spell", "Magic Missile", {
+              system: { rank: 3 },
+              flags: { "carl-rpg": { inherentOf: "someGearId" } },
+            });
+            assert.isFalse(isGrindTarget(actor, magic));
+            assert.isTrue(isGrindTarget(actor, below5));
+            assert.isFalse(isGrindTarget(actor, at5));
+            assert.isFalse(isGrindTarget(actor, inherent));
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("reads the gate from a Limitation's 'only increase by magical means'", function () {
+          assert.equal(
+            gateFromLimitation("Ranks in this Skill only increase by magical means."),
+            "magic-only",
+          );
+          assert.equal(
+            gateFromLimitation("Ranks in this Skill only advance by magical means and training."),
+            "magic-only",
+          );
+          assert.equal(
+            gateFromLimitation(
+              "Mark the skill for advancement until you reach Rank 5. After that, Ranks in this Skill only increase by magical means and training.",
+            ),
+            "passive-until-5",
+          );
+          assert.equal(
+            gateFromLimitation(
+              "Former Child Actor Class Only. Rank increases by 1 when descending to a new floor only.",
+            ),
+            "magic-only",
+            "a Rank that rises only by its own rule (ruled 2026-12-17)",
+          );
+          assert.equal(gateFromLimitation("Requires a single-handed melee weapon."), "");
+          assert.equal(
+            gateFromLimitation("Each Rank increases the damage by 1d4, but only against Undead."),
+            "",
+            "a Rank raising something else isn't a gate",
+          );
+          assert.equal(gateFromLimitation(""), "");
         });
 
         it("the surplus card carries the actor's UUID and the hours", async function () {

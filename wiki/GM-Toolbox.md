@@ -33,6 +33,9 @@ Everyone sees the Floor and the time left before it collapses (pp.62-63), on a b
 - **Rest:** A Short Rest (2 hours), Long Rest (8 hours), or Full Day's Rest (30 hours), for only the characters you select. Each shows the book's text for that rest (p.94), and moves the clock forward.
 - **Mend:** Each full hour outside combat or stress gives +1 Health Bar slot and +5 Mana (p.95), and moves the clock forward.
 - **Grind:** Log hours of grinding a Skill. Once enough hours build up, it rolls an Advancement Check. Players will be prompted to apply surplus hours to a new skill. Applies 1d2 levels to the lowest level Crawler, unless there is a tie.
+  - Passive Skills can be ground too (errata). When the hours reach a Passive Skill's Rank, it gains the Rank with no Advancement Check.
+  - A Skill whose Ranks "only increase by magical means" can't be ground, either at all (Determine Value) or past Rank 5 (Dodge, Cockroach). Neither can one that rises only by its own rule, like Character Actor (only on reaching a new floor). This is the Skill's Advancement Gate.
+  - Only a crawler's own Ranks count. A Skill that only gear gives can't be ground.
   - Each hour past 5 automatically makes an Endurance Check. A failed check doesn't count that hour and the crawler gains the Fatigued debuff (p.170).
   - Pick a Neighborhood Map or Borough Field Guide for each crawler to add bonus hours.
 

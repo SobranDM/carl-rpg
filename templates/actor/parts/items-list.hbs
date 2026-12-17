@@ -132,6 +132,26 @@
         </div>
         {{/if}}
       </div>
+
+      <div class="resource-label carl-accessories-label carl-tattoos-label" data-tooltip-text="{{localize 'CARLRPG.Actor.TattoosHint'}}">
+        {{localize "CARLRPG.Actor.TattoosCount" stat=equipSlots.tattooStatBonuses skill=equipSlots.tattooSkillBonuses max=equipSlots.tattooBonusMax}}
+      </div>
+      <div class="carl-accessory-slots carl-tattoo-slots">
+        {{#each equipSlots.tattoos as |slot|}}
+        <div class="carl-equip-slot carl-gear-slot filled" data-slot-type="tattoo" data-slot-key="{{slot.index}}"{{#if slot.itemId}} data-item-id="{{slot.itemId}}"{{/if}}{{itemTooltip (lookup @root.namedItemTooltips slot.itemId)}}>
+          {{#if slot.img}}<img src="{{slot.img}}" alt="" />{{else}}<span class="carl-gear-icon" style="mask-image: url('{{@root.config.tattooIcon}}')"></span>{{/if}}
+          <span class="carl-equip-slot-name">{{slot.name}}</span>
+          {{#if slot.itemId}}
+          <a class="item-control carl-slot-edit" data-action="editItem" data-tooltip-text="{{localize 'DOCUMENT.Update' type='Item'}}"><i class="fas fa-edit"></i></a>
+          {{/if}}
+          <a class="item-control carl-slot-clear" data-action="clearSlot" data-tooltip-text="{{localize 'CARLRPG.Actor.ClearSlot'}}"><i class="fas fa-times"></i></a>
+        </div>
+        {{/each}}
+        <div class="carl-equip-slot carl-gear-slot" data-slot-type="tattoo" data-slot-key="{{equipSlots.nextTattooIndex}}" data-tooltip-text="{{localize 'CARLRPG.Actor.DropItemHere'}}">
+          <span class="carl-gear-icon" style="mask-image: url('{{@root.config.tattooIcon}}')"></span>
+          <span class="carl-equip-slot-name">{{localize "CARLRPG.Actor.AddAccessory"}}</span>
+        </div>
+      </div>
     </fieldset>
   </aside>
   {{/if}}

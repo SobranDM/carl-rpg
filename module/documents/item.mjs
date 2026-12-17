@@ -333,7 +333,7 @@ export class CarlRPGItem extends Item {
   /**
    * Its slots, Two-handed or Belt/Cape changed while it's worn on a
    * Character (docs/gear-slots.md): out of any doll slot it no longer fits,
-   * a second Belt or Cape out of the Accessories, and a now two-handed item
+   * a second Belt or Cape out of the Accessories, a non-Tattoo out of the Tattoos, and a now two-handed item
    * in a hand takes the other hand - or comes off if that's full. Taken off
    * everywhere, it's unequipped in this same update.
    * @param {object} changed
@@ -368,11 +368,19 @@ export class CarlRPGItem extends Item {
       if (!fitsSlot(probe, { slotType: "accessory", slotKey: "0" }) || clash)
         accessories = accessories.filter((id) => id !== this.id);
     }
+    let tattoos = actor.system.tattoos ?? [];
+    if (tattoos.includes(this.id) && !fitsSlot(probe, { slotType: "tattoo", slotKey: "0" }))
+      tattoos = tattoos.filter((id) => id !== this.id);
     const moved =
       JSON.stringify(gearSlots) !== JSON.stringify(actor.system.gearSlots) ||
-      accessories.length !== (actor.system.accessories ?? []).length;
+      accessories.length !== (actor.system.accessories ?? []).length ||
+      tattoos.length !== (actor.system.tattoos ?? []).length;
     if (!moved) return;
-    await actor.update({ "system.gearSlots": gearSlots, "system.accessories": accessories });
+    await actor.update({
+      "system.gearSlots": gearSlots,
+      "system.accessories": accessories,
+      "system.tattoos": tattoos,
+    });
     if (!isItemWorn(actor, this.id)) {
       foundry.utils.setProperty(changed, "system.equipped", false);
       // Not a Retrieve: the sheet edit took it off.

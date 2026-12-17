@@ -404,6 +404,21 @@ export async function generateMagicDraft(
 }
 
 /**
+ * The thing a rolled magic item is (CONFIG.CARLRPG.magicItemNames.things):
+ * for Clothing a body slot first, then a thing worn there, so a long list
+ * of hats doesn't crowd out the boots; anything else straight from its list.
+ * @param {string} itemType  "mundane", "clothing" or "accessory".
+ * @param {Record<string, {name: string, slot: string}[]>} things
+ * @returns {{name: string, slot: string, accessoryKind?: string}}
+ */
+export function pickMagicThing(itemType, things) {
+  const list = things[itemType] ?? things.mundane;
+  if (itemType !== "clothing") return pickFrom(list);
+  const slot = pickFrom([...new Set(list.map((t) => t.slot))]);
+  return pickFrom(list.filter((t) => t.slot === slot));
+}
+
+/**
  * How powerful a Something Unique is (p.220): "Stop rolling when you roll
  * 'Something Unique'... extra powerful for each roll you missed out on" -
  * this roll and every one skipped. On the first of a Platinum item's three
@@ -479,7 +494,7 @@ export async function autofillMagicDraft(draft, { recipient = null, floor = curr
   }
   if (!draft.name || !draft.slots?.length) {
     const names = CONFIG.CARLRPG.magicItemNames;
-    const thing = pickFrom(names.things[draft.itemType] ?? names.things.mundane);
+    const thing = pickMagicThing(draft.itemType, names.things);
     draft.slots = draft.slots?.length ? draft.slots : [thing.slot];
     draft.accessoryKind ||= thing.accessoryKind ?? "";
     draft.name ||= magicItemName(draft.tierKey, thing.name);

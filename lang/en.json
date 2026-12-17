@@ -159,6 +159,14 @@
         "Title": "Inherent Spells",
         "Body": "Gear now has an Inherent Spell field, cast from the From Items list under Spells while the item is worn or held. These rolled magic items had theirs filled in from what the Loot Generator rolled (nothing else on them changed):"
       },
+      "AdvancementGates": {
+        "Title": "Skills Only Raised by Magical Means",
+        "Body": "Passive Skills can now be ground (the grinding errata), except where a Skill's Ranks \"only increase by magical means.\" These copies say so in their Limitation (or, like Character Actor, rise only by a rule of their own), so each was given the Advancement Gate that keeps it from advancing by use (nothing else on them changed):"
+      },
+      "Tattoos": {
+        "Title": "Tattoos Have Their Own Section",
+        "Body": "Tattoos aren't Accessories any more: the Equipment Doll has a Tattoos section of its own, and tattoos don't use Accessory slots. These items are named as tattoos, so each now goes in the Tattoos (one worn as an Accessory moved there, still worn). If one is only named like a tattoo, set its Worn on back to Accessory:"
+      },
       "HeldLight": {
         "Title": "Torches and Lanterns Give Light",
         "Body": "A held Torch or Lantern now lights its holder's token, and so does the Torch Spell while it's switched on. These copies were given the compendium's Light (and the Torch Spell its Switched On and Off box); nothing else on them changed:"
@@ -928,6 +936,8 @@
       "Hotlist": "Hotlist",
       "GearSlots": "Gear Slots / Tattoos / Patches",
       "AccessoriesCount": "Accessories · {count} of {max}",
+      "TattoosCount": "Tattoos · Stat bonuses {stat} of {max} · Skill bonuses {skill} of {max}",
+      "TattoosHint": "Tattoos aren't Accessories and don't use their slots. A crawler's tattoos may give 2 Stat bonuses and 2 Skill bonuses in all, apart from potions (p.228); dungeon-created tattoos can go past that, so it isn't enforced.",
       "AddAccessory": "Add",
       "ClearSlot": "Clear slot",
       "AccessoriesFull": "You can wear up to {max} Accessories.",
@@ -1384,7 +1394,8 @@
       "gloves": "Gloves",
       "legs": "Legs",
       "feet": "Feet",
-      "accessory": "Accessory"
+      "accessory": "Accessory",
+      "tattoo": "Tattoo"
     },
     "AccessoryKind": {
       "other": "Other",
@@ -2072,8 +2083,8 @@
     },
     "AdvancementGate": {
       "Normal": "Normal",
-      "PassiveUntil5": "Passive (marks until Rank 5)",
-      "MagicOnly": "Magic/Training Only"
+      "PassiveUntil5": "Not by Use from Rank 5",
+      "MagicOnly": "Not by Use"
     },
     "CastingKeyword": {
       "Attack": "Attack",
@@ -2452,8 +2463,10 @@
       "PickPrompt": "Which of {name}'s Skills gets the {hours} hour(s)?",
       "ApplyConfirm": "Apply",
       "TargetOption": "{name} (Rank {rank}, {accrued}/{rank} hours)",
-      "NoTargets": "{name} has no Skill that can take grinding hours right now. A Skill needs Rank 1 or more, must be below its Rank cap, and must be able to advance through use (not a Passive Spell).",
-      "NoTargetsLevelOnly": "{name} has no Skill that can take grinding hours right now, so their hours only count toward their next Level. A Skill needs Rank 1 or more, must be below its Rank cap, and must be able to advance through use (not a Passive Spell).",
+      "NoTargets": "{name} has no Skill that can take grinding hours right now. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
+      "NoTargetsLevelOnly": "{name} has no Skill that can take grinding hours right now, so their hours only count toward their next Level. A Skill needs 1 or more Ranks of its own (not from gear), must be below its Rank cap, and must be able to advance through use (not a Passive Spell, and not past its Advancement Gate).",
+      "PassiveSubtitle": "Rank {rank}",
+      "PassiveRankUp": "{name}'s grinding hours have reached {skill}'s Rank. A Passive Skill gains the Rank with no Advancement Check: {skill} is now Rank {rank}.",
       "ActorGone": "The grinding character no longer exists.",
       "LevelTitle": "Level from Grinding",
       "LevelBody": "{name}'s grinding hours have reached their Level: they gain a Level (now Level {level}).",

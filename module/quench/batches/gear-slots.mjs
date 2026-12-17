@@ -6,20 +6,24 @@
  */
 import {
   fitsSlot,
+  givesBonuses,
   guessGearSlots,
   isShield,
   isTwoHanded,
   parseGearSlotLine,
   slotsFromName,
   slotsOf,
+  tattooSlots,
 } from "../../helpers/gear.mjs";
-import { assignItemToSlot, clearSlot } from "../../helpers/equip-slots.mjs";
+import { assignItemToSlot, clearSlot, tattooBonusCounts } from "../../helpers/equip-slots.mjs";
 import { placeInHotlist, swapForAttack } from "../../helpers/hotlist.mjs";
 import { attackReadiness } from "../../helpers/weapons.mjs";
 import {
   announceRemovedGear,
   gearSlotUpdate,
   inferActorGear,
+  tattooListUpdate,
+  tattooSlotUpdate,
   unequipMisfits,
   whisperUnplacedGear,
 } from "../../helpers/migration.mjs";
@@ -96,7 +100,11 @@ export default function register(quench) {
           const two = parseGearSlotLine("Hand/Holding (requires two hands)");
           assert.deepEqual(two.slots, ["held"]);
           assert.isTrue(two.twoHanded);
-          assert.sameMembers(parseGearSlotLine("Any").slots, Object.keys(CONFIG.CARLRPG.wearSlots));
+          assert.sameMembers(
+            parseGearSlotLine("Any").slots,
+            Object.keys(CONFIG.CARLRPG.wearSlots).filter((key) => key !== "tattoo"),
+            "every slot but a Tattoo's",
+          );
           assert.isNull(parseGearSlotLine("Whatever you like"));
         });
 
@@ -109,6 +117,35 @@ export default function register(quench) {
           assert.equal(belt.accessoryKind, "belt");
           assert.equal(slotsFromName("Moth-Eaten Cloak").accessoryKind, "cape");
           assert.isNull(slotsFromName("Mysterious Thing"));
+        });
+
+        it("a tattoo by name is a Tattoo, even over a printed Accessory slot", function () {
+          assert.deepEqual(slotsFromName("Tough Guy Tattoo").slots, ["tattoo"]);
+          assert.deepEqual(tattooSlots(["accessory"], "Tough Guy Tattoo"), ["tattoo"]);
+          assert.deepEqual(tattooSlots(["accessory"], "Ring of Power"), ["accessory"]);
+          assert.deepEqual(tattooSlots(["head"], "Tattoo of the Smug Gnome"), ["head"]);
+          assert.deepEqual(
+            tattooSlots(["accessory", "head"], "Tattoo of the Smug Gnome"),
+            ["tattoo", "head"],
+            "only the Accessory becomes Tattoo; other slots stay",
+          );
+          assert.deepEqual(
+            tattooSlotUpdate({
+              id: "a",
+              type: "item",
+              name: "Tattoo of the Smug Gnome",
+              system: { slots: ["accessory"] },
+            }),
+            { _id: "a", "system.slots": ["tattoo"], "system.accessoryKind": "" },
+          );
+          assert.isNull(
+            tattooSlotUpdate({
+              id: "b",
+              type: "item",
+              name: "Ring",
+              system: { slots: ["accessory"] },
+            }),
+          );
         });
 
         it('guesses in order: the "Gear Slot:" line, the name, a Weapon Skill, where it\'s worn', function () {
@@ -435,6 +472,71 @@ export default function register(quench) {
           }
         });
 
+        it("Tattoos have their own list: no Accessory slot, no cap, worn and cleared", async function () {
+          const actor = await createTestCharacter("tattoos");
+          try {
+            const tattoo = await gearOn(actor, "Tattoo of the Smug Gnome", ["tattoo"], {
+              changes: [
+                { targetType: "stat", target: "str", mode: "add", value: "2" },
+                { targetType: "skillRank", target: "Dodge", mode: "add", value: "1" },
+              ],
+            });
+            const ring = await gearOn(actor, "Ring", ["accessory"]);
+            await assignItemToSlot(actor, { slotType: "accessory", slotKey: "0" }, tattoo);
+            assert.notInclude(actor.system.accessories, tattoo.id, "not an Accessory");
+            await assignItemToSlot(actor, { slotType: "tattoo", slotKey: "0" }, ring);
+            assert.notInclude(actor.system.tattoos, ring.id, "a Ring isn't a Tattoo");
+            await assignItemToSlot(actor, { slotType: "tattoo", slotKey: "0" }, tattoo);
+            assert.deepEqual(actor.system.tattoos, [tattoo.id]);
+            assert.isTrue(tattoo.system.equipped);
+            assert.deepEqual(tattooBonusCounts([tattoo]), { stat: 1, skill: 1 });
+            await assignItemToSlot(actor, { slotType: "accessory", slotKey: "0" }, ring);
+            assert.deepEqual(
+              actor.system.tattoos,
+              [tattoo.id],
+              "an Accessory leaves the Tattoos be",
+            );
+            await clearSlot(actor, { slotType: "tattoo", slotKey: "0" });
+            assert.deepEqual(actor.system.tattoos, []);
+            assert.isFalse(tattoo.system.equipped);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("the 0.8.10 migration moves a tattoo worn as an Accessory to the Tattoos, still worn", async function () {
+          const actor = await createTestCharacter("tattoo migration");
+          try {
+            const tattoo = await gearOn(actor, "Tough Guy Tattoo", ["accessory"], {
+              equipped: true,
+              changes: [{ targetType: "stat", target: "con", mode: "add", value: "3" }],
+            });
+            const ring = await gearOn(actor, "Ring", ["accessory"], { equipped: true });
+            await actor.update({ "system.accessories": [ring.id, tattoo.id] });
+            const update = tattooSlotUpdate(tattoo);
+            await actor.updateEmbeddedDocuments("Item", [update], { carlMigration: true });
+            await actor.update(tattooListUpdate(actor, [tattoo.id]), { carlMigration: true });
+            const stored = game.actors.get(actor.id);
+            assert.deepEqual(stored._source.system.accessories, [ring.id]);
+            assert.deepEqual(stored._source.system.tattoos, [tattoo.id]);
+            const moved = stored.items.get(tattoo.id);
+            assert.deepEqual(moved._source.system.slots, ["tattoo"]);
+            assert.isTrue(moved.system.equipped);
+            assert.isTrue(givesBonuses(moved), "its +3 CON still applies");
+            assert.isNull(
+              tattooListUpdate(stored, [tattoo.id]),
+              "nothing to move once it's out of the Accessories",
+            );
+            assert.deepEqual(
+              tattooSlotUpdate(stored.items.get(ring.id)),
+              null,
+              "a Ring isn't made a Tattoo, so it never reaches the list update",
+            );
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
         it("both hands are one slot type for DR: two shields, the better counts", async function () {
           const actor = await createTestCharacter("shields");
           try {
@@ -576,6 +678,26 @@ export default function register(quench) {
             assert.isTrue(actor.items.get(club.id).system.equipped);
             assert.equal(actor.system.gearSlots.offHand, torch.id, "anything held stays held");
             assert.isTrue(actor.items.get(torch.id).system.equipped);
+          } finally {
+            await deleteTestActor(actor);
+          }
+        });
+
+        it("a tattoo worn as an Accessory moves to the Tattoos, still worn, not taken off (0.8.10)", async function () {
+          const actor = await createTestCharacter("migrate tattoo");
+          try {
+            const tattoo = await gearOn(actor, "Tough Guy Tattoo", [], { equipped: true });
+            const trinket = await gearOn(actor, "Odd Trinket", [], { equipped: true });
+            // Worn as before 0.7.0: both in the Accessories, no slots yet.
+            await actor.update({ "system.accessories": [tattoo.id, trinket.id] });
+            await inferActorGear(actor);
+            assert.deepEqual(actor.items.get(tattoo.id).system.slots, ["tattoo"], "by name");
+            const off = await unequipMisfits(actor);
+            assert.notInclude(off, tattoo.name, "not reported as taken off");
+            assert.include(actor.system.tattoos, tattoo.id, "in the Tattoos");
+            assert.notInclude(actor.system.accessories, tattoo.id, "out of the Accessories");
+            assert.include(actor.system.accessories, trinket.id, "the trinket stays");
+            assert.isTrue(actor.items.get(tattoo.id).system.equipped, "still worn");
           } finally {
             await deleteTestActor(actor);
           }
@@ -736,6 +858,36 @@ export default function register(quench) {
             "Plain Clothes",
           ])
             assert.exists(by(name), name);
+        });
+
+        it("a Bronze box's Weak Magic table is many +1 DR armor pieces, over every armor slot (0.8.10)", async function () {
+          const tables = await docs("carl-rpg.roll-tables");
+          const table = tables.find((t) => t.name === "Bronze Box: Weak Magic");
+          assert.exists(table);
+          const rows = [...table.results];
+          assert.isAtLeast(rows.length, 40, "widened from the book's three");
+          assert.equal(table.formula, `1d${rows.length}`, "every row can come up");
+          const covered = new Set();
+          for (const row of rows) {
+            const item = await fromUuid(row.documentUuid);
+            assert.exists(item, row.name);
+            const dr = item.system.changes.filter((c) => c.target === "dr");
+            assert.deepEqual(
+              dr.map((c) => c.value),
+              ["1"],
+              `${item.name}: +1 DR only`,
+            );
+            assert.lengthOf(item.system.changes, 1, `${item.name}: nothing but the DR`);
+            const slots = slotsOf(item);
+            assert.lengthOf(slots, 1, item.name);
+            assert.notInclude(["accessory", "tattoo"], slots[0], `${item.name} is armor`);
+            if (slots[0] === "held") assert.isTrue(isShield(item), `${item.name} is a Shield`);
+            covered.add(slots[0]);
+          }
+          assert.sameMembers(
+            [...covered],
+            ["head", "torso", "arms", "gloves", "legs", "feet", "held"],
+          );
         });
       });
     },

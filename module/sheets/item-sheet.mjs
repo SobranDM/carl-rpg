@@ -707,7 +707,9 @@ export class CarlRPGItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       });
     // Where it's worn: "Head", "Held · Two-handed", "Belt".
     const worn = slotsOf(item).filter((s) => !(s === "held" && weaponSkill));
-    if (worn.length && worn.length < Object.keys(CONFIG.CARLRPG.wearSlots).length) {
+    // "Any" is every slot but a Tattoo's (gear-text.mjs parseGearSlotLine).
+    const anyCount = Object.keys(CONFIG.CARLRPG.wearSlots).filter((k) => k !== "tattoo").length;
+    if (worn.length && worn.length < anyCount) {
       const names = worn.map((s) =>
         s === "accessory" && sys.accessoryKind
           ? t(CONFIG.CARLRPG.accessoryKinds[sys.accessoryKind])

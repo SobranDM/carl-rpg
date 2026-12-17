@@ -56,6 +56,7 @@ import {
   isTwoHanded,
   isWeapon,
   slotsFromName,
+  tattooSlots,
 } from "./gear.mjs";
 import { freeSlotFor, isItemWorn, placeInFreeSlot } from "./equip-slots.mjs";
 import { PACKS, withUnlockedPack } from "./packs.mjs";
@@ -65,6 +66,7 @@ import { esc } from "./html.mjs";
 import { unlinkedTokenActors } from "./token-resolution.mjs";
 import { migrateGearSkills } from "./gear-skills.mjs";
 import { formatList } from "./lists.mjs";
+import { gateFromLimitation } from "./advancement-gate.mjs";
 
 const SCOPE = "carl-rpg";
 export const MIGRATION_SETTING = "completedMigrations";
@@ -118,6 +120,12 @@ export const HELD_LIGHT_MIGRATION_ID = "0.8.6-held-light";
 
 /** Skills from gear (helpers/gear-skills.mjs): copies for gear already worn. */
 export const GEAR_SKILLS_MIGRATION_ID = "0.8.7-gear-skills";
+
+/** 0.8.10: Advancement Gates from each Skill's "magical means" Limitation (migrateAdvancementGates). */
+export const ADVANCEMENT_GATES_MIGRATION_ID = "0.8.10-advancement-gates";
+
+/** 0.8.10: tattoos out of the Accessories, into the Doll's Tattoos (migrateTattoos). */
+export const TATTOOS_MIGRATION_ID = "0.8.10-tattoos";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -1795,9 +1803,17 @@ export async function unequipMisfits(actor) {
       }
     }
     const kinds = new Set();
+    // A tattoo worn as an Accessory moves to the Tattoos, still worn
+    // (0.8.10: tattoos are not Accessories; migrateTattoos does the same
+    // for one whose slots still say Accessory).
+    const tattoos = [...(sys.tattoos ?? [])];
     const accessories = (sys.accessories ?? []).filter((id) => {
       const item = actor.items.get(id);
       if (!item) return true;
+      if (fitsSlot(item, { slotType: "tattoo", slotKey: "0" })) {
+        if (!tattoos.includes(id)) tattoos.push(id);
+        return false;
+      }
       if (!fitsSlot(item, { slotType: "accessory", slotKey: "0" })) {
         if (isConsumable(item)) quietlyCleared = true;
         else off.add(item.id);
@@ -1811,7 +1827,9 @@ export async function unequipMisfits(actor) {
       if (kind) kinds.add(kind);
       return true;
     });
-    if (off.size || quietlyCleared)
+    const movedTattoos = tattoos.length !== (sys.tattoos ?? []).length;
+    if (movedTattoos) update["system.tattoos"] = tattoos;
+    if (off.size || quietlyCleared || movedTattoos)
       Object.assign(update, { "system.gearSlots": gearSlots, "system.accessories": accessories });
     else if (JSON.stringify(gearSlots) !== JSON.stringify(sys.gearSlots))
       update["system.gearSlots"] = gearSlots;
@@ -2778,6 +2796,147 @@ async function migrateHeldLight({ fail = NO_FAIL } = {}) {
 }
 
 /* -------------------------------------------------- */
+/*  0.8.10: Advancement Gates from Limitations        */
+/* -------------------------------------------------- */
+
+/**
+ * The grinding errata (ruled 2026-12-17, docs/release-0.8.10.md) lets
+ * Passive Skills be ground unless "Ranks in this Skill only increase by
+ * magical means" - and only Dodge had that as its Advancement Gate. Every
+ * Skill-like copy still at Normal whose Limitation (or description) says so gets the gate
+ * (helpers/advancement-gate.mjs): Magic/Training Only, or from Rank 5 for
+ * "until you reach Rank 5" (Cockroach). The GM gets a whispered list.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateAdvancementGates({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  const SKILL_LIKE = new Set(["skill", "spell", "damageEffect"]);
+  await forEachItemHolder(
+    async (label, items, write) => {
+      try {
+        const updates = [];
+        for (const item of items) {
+          if (!SKILL_LIKE.has(item.type) || item.system?.advancementGate !== "normal") continue;
+          // The Limitation; a CrawlerForge import has none and keeps its
+          // Limitation in the description, so read that only then.
+          const limitation = String(item.system.limitations ?? "").trim();
+          const gate = gateFromLimitation(limitation || item.system.description);
+          if (gate) updates.push({ _id: item.id, "system.advancementGate": gate });
+        }
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: formatList(names.map(esc)),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.8.10 migration: couldn't update the items of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.8.10", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("AdvancementGates", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
+/*  0.8.10: Tattoos are not Accessories               */
+/* -------------------------------------------------- */
+
+/**
+ * A tattoo's slot update: Accessory gear whose name says it's a tattoo
+ * ("Tattoo of the Smug Gnome", "Tough Guy Tattoo") is worn as a Tattoo
+ * instead (gear-text.mjs tattooSlots). null for anything else.
+ * @param {Item} item
+ * @returns {object|null}
+ */
+export function tattooSlotUpdate(item) {
+  if (item?.type !== "item" || isConsumable(item)) return null;
+  const slots = item.system?.slots ?? [];
+  if (!slots.includes("accessory")) return null;
+  const next = tattooSlots(slots, item.name);
+  if (!next.includes("tattoo")) return null;
+  return { _id: item.id, "system.slots": next, "system.accessoryKind": "" };
+}
+
+/**
+ * A Character's Accessories and Tattoos once these items became Tattoos:
+ * any worn as an Accessory moves to the end of the Tattoos. null when none
+ * was (or the actor has no Accessories).
+ * @param {Actor|null} actor
+ * @param {Iterable<string>} itemIds  The items made Tattoos.
+ * @returns {object|null}
+ */
+export function tattooListUpdate(actor, itemIds) {
+  const moved = new Set(itemIds);
+  const accessories = actor?.system?.accessories;
+  if (!Array.isArray(accessories) || !accessories.some((id) => moved.has(id))) return null;
+  return {
+    "system.accessories": accessories.filter((id) => !moved.has(id)),
+    "system.tattoos": [
+      ...(actor.system.tattoos ?? []),
+      ...accessories.filter((id) => moved.has(id)),
+    ],
+  };
+}
+
+/**
+ * Tattoos aren't Accessories (ruled 2026-12-17, docs/release-0.8.10.md):
+ * each tattoo (tattooSlotUpdate) is made a Tattoo, and on a Character one
+ * worn as an Accessory moves to the Doll's Tattoos, still worn. Actors,
+ * unlinked tokens, the Items directory and world compendiums. The GM gets
+ * a whispered list, to put back anything only named like a tattoo.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateTattoos({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  await forEachItemHolder(
+    async (label, items, write, actor) => {
+      try {
+        const updates = [...items].map(tattooSlotUpdate).filter(Boolean);
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const lists = tattooListUpdate(actor, written);
+        if (lists) await actor.update(lists, { render: false, carlMigration: true });
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: formatList(names.map(esc)),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.8.10 migration: couldn't move the tattoos of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.8.10", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("Tattoos", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
 /*  The list                                          */
 /* -------------------------------------------------- */
 
@@ -2817,6 +2976,8 @@ export const MIGRATIONS = [
   { id: INHERENT_SPELLS_MIGRATION_ID, version: "0.8.6", run: migrateInherentSpells },
   { id: HELD_LIGHT_MIGRATION_ID, version: "0.8.6", run: migrateHeldLight },
   { id: GEAR_SKILLS_MIGRATION_ID, version: "0.8.7", run: migrateGearSkills },
+  { id: ADVANCEMENT_GATES_MIGRATION_ID, version: "0.8.10", run: migrateAdvancementGates },
+  { id: TATTOOS_MIGRATION_ID, version: "0.8.10", run: migrateTattoos },
 ];
 
 /**

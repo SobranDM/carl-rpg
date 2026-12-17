@@ -16,11 +16,17 @@
  * "Gear Slot:" line (parseGearSlotLine).
  */
 import { slugifySkillName } from "./modifiers.mjs";
-import { parseGearSlotLine, slotsFromName } from "./gear-text.mjs";
+import { parseGearSlotLine, slotsFromName, tattooSlots } from "./gear-text.mjs";
 
 // The text readers live in gear-text.mjs (no Foundry globals, for the PDF
 // parsers); re-exported here for everything else.
-export { SLOT_NAME_TERMS, WEAR_SLOT_KEYS, parseGearSlotLine, slotsFromName } from "./gear-text.mjs";
+export {
+  SLOT_NAME_TERMS,
+  WEAR_SLOT_KEYS,
+  parseGearSlotLine,
+  slotsFromName,
+  tattooSlots,
+} from "./gear-text.mjs";
 
 /** A doll slot (CONFIG.CARLRPG.gearSlots key) -> where-worn key. */
 export const WEAR_SLOT_OF_GEAR_SLOT = Object.freeze({
@@ -99,7 +105,7 @@ export function accessoryKindOf(item) {
 /**
  * Does it fit this Equipment Doll slot?
  * @param {Item} item
- * @param {{slotType: "gear"|"accessory", slotKey: string}} slot
+ * @param {{slotType: "gear"|"accessory"|"tattoo", slotKey: string}} slot
  * @returns {boolean}
  */
 export function fitsSlot(item, { slotType, slotKey }) {
@@ -109,6 +115,7 @@ export function fitsSlot(item, { slotType, slotKey }) {
   if (slotType === "gear" && HANDS.includes(slotKey)) return true;
   const slots = slotsOf(item);
   if (slotType === "accessory") return slots.includes("accessory");
+  if (slotType === "tattoo") return slots.includes("tattoo");
   if (slotType === "gear") return slots.includes(WEAR_SLOT_OF_GEAR_SLOT[slotKey]);
   return false;
 }
@@ -158,7 +165,7 @@ export function isWeaponFor(item, skill) {
  * The slot type an equipped item's DR counts in (docs/gear-slots.md): DR
  * stacks across slot types, but within one only the best piece counts (a
  * second pair of gloves adds nothing, p.225). Both hands are one type
- * (Held). Accessories stack with each other (null: no group).
+ * (Held). Accessories and Tattoos stack with each other (null: no group).
  *  - On a Character, the doll slot it's worn in;
  *  - equipped with no doll slot (a Pet, a Mob, the Equipped box), its
  *    first slot that isn't Accessory.
@@ -172,8 +179,9 @@ export function drGroupOf(item, actorSystem) {
     const key = Object.keys(gearSlots).find((k) => gearSlots[k] === item.id);
     if (key) return WEAR_SLOT_OF_GEAR_SLOT[key] ?? key;
     if ((actorSystem.accessories ?? []).includes(item.id)) return null;
+    if ((actorSystem.tattoos ?? []).includes(item.id)) return null;
   }
-  return slotsOf(item).find((s) => s !== "accessory") ?? null;
+  return slotsOf(item).find((s) => s !== "accessory" && s !== "tattoo") ?? null;
 }
 
 /**
@@ -196,7 +204,7 @@ export function guessGearSlots(item, { wornIn = null } = {}) {
   const kind = fromName?.accessoryKind ?? "";
   if (fromLine)
     return {
-      slots: fromLine.slots,
+      slots: tattooSlots(fromLine.slots, item.name),
       twoHanded: fromLine.twoHanded || twoHandedText,
       accessoryKind: kind,
       from: "line",

@@ -2,7 +2,7 @@
   "_id": "9P5G4fKz5SyotbWd",
   "name": "Bronze Box: Weak Magic",
   "img": "icons/svg/d20-grey.svg",
-  "description": "<p>Rolled by the loot generator for a Bronze box (module/helpers/loot.mjs; Loot, pp.215-219). A row's name can set a quantity - \"Torch ×10\", \"Bandages (1d6)\" - and the rows named \"Spell Scroll\", \"Spellbook\" or \"Magic Item\" roll a random Spell (Table 27) or a magic item. Edit a copy in the world's Roll Tables to change what a box holds.</p><p>A Bronze box's \"weak magical item\" (p.216): a random piece of armor with +1 Damage Resistance.</p>",
+  "description": "<p>Rolled by the loot generator for a Bronze box (module/helpers/loot.mjs; Loot, pp.215-219). A row's name can set a quantity - \"Torch ×10\", \"Bandages (1d6)\" - and the rows named \"Spell Scroll\", \"Spellbook\" or \"Magic Item\" roll a random Spell (Table 27) or a magic item. Edit a copy in the world's Roll Tables to change what a box holds.</p><p>A Bronze box's \"weak magical item\" (p.216): a random piece of armor with +1 Damage Resistance. One row per piece, spread over every armor slot (Head, Torso, Arms, Gloves, Legs, Feet, and a Shield), with Modern, Fantasy and Neutral pieces in about equal parts (0.8.10).</p>",
   "results": [
     {
       "_id": "UT2Nn1QpquaC2Ya0",
@@ -84,9 +84,1278 @@
         "exportSource": null
       },
       "_key": "!tables.results!9P5G4fKz5SyotbWd.CycoFCuHLbckL8kv"
+    },
+    {
+      "_id": "WOV1vvUxs0L3DlfR",
+      "type": "document",
+      "name": "Football Helmet",
+      "img": "icons/equipment/head/helmet-motorcycle-white.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.OZIE5WiJbJrCusV5",
+      "weight": 1,
+      "range": [
+        4,
+        4
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.WOV1vvUxs0L3DlfR"
+    },
+    {
+      "_id": "LK9uxnD1GxSrR5jO",
+      "type": "document",
+      "name": "Bike Helmet",
+      "img": "icons/equipment/head/helmet-motorcycle-red.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.gJGGT4qlSkdk1hFa",
+      "weight": 1,
+      "range": [
+        5,
+        5
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.LK9uxnD1GxSrR5jO"
+    },
+    {
+      "_id": "hebp5UJzieGa4S3x",
+      "type": "document",
+      "name": "Hard Hat",
+      "img": "icons/equipment/head/helmet-hardhat.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.OWapPeSNnEJvZiWq",
+      "weight": 1,
+      "range": [
+        6,
+        6
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.hebp5UJzieGa4S3x"
+    },
+    {
+      "_id": "U8S1cqyvCARXXPgj",
+      "type": "document",
+      "name": "Army Surplus Helmet",
+      "img": "icons/equipment/head/helmet-military-green.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.2DjPADtQ9YZWUMJN",
+      "weight": 1,
+      "range": [
+        7,
+        7
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.U8S1cqyvCARXXPgj"
+    },
+    {
+      "_id": "Ed28BNAYef5Wj7Y7",
+      "type": "document",
+      "name": "Leather Cap",
+      "img": "icons/equipment/head/helm-rounded-reinforced-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.64NK2vT1dN8VmeOi",
+      "weight": 1,
+      "range": [
+        8,
+        8
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.Ed28BNAYef5Wj7Y7"
+    },
+    {
+      "_id": "tZr167Wg3j3gdFUt",
+      "type": "document",
+      "name": "Iron Kettle Helm",
+      "img": "icons/equipment/head/helm-kettle-worn.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.dggmzKy2p7QbBHIZ",
+      "weight": 1,
+      "range": [
+        9,
+        9
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.tZr167Wg3j3gdFUt"
+    },
+    {
+      "_id": "vMexTpqxlOzNuuvM",
+      "type": "document",
+      "name": "Mail Coif",
+      "img": "icons/equipment/head/hood-chain-worn.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.Jd4oVHFXg6xTUw1L",
+      "weight": 1,
+      "range": [
+        10,
+        10
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.vMexTpqxlOzNuuvM"
+    },
+    {
+      "_id": "vb2HPlFzdeRDPGrA",
+      "type": "document",
+      "name": "Fur Trapper Hat",
+      "img": "icons/equipment/head/hat-fur-raccoon.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.u5eX6uHf7q03KO1l",
+      "weight": 1,
+      "range": [
+        11,
+        11
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.vb2HPlFzdeRDPGrA"
+    },
+    {
+      "_id": "HaSq33m0sxmKaC9Q",
+      "type": "document",
+      "name": "Colander Helmet",
+      "img": "icons/equipment/head/cap-steel.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.pBShmpprxQyxGQB5",
+      "weight": 1,
+      "range": [
+        12,
+        12
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.HaSq33m0sxmKaC9Q"
+    },
+    {
+      "_id": "cZmw80tMJ2NERx8E",
+      "type": "document",
+      "name": "Motorcycle Jacket",
+      "img": "icons/equipment/chest/jacket-motorcycle-leather-black.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.TV9cGBVrJ7BsclwS",
+      "weight": 1,
+      "range": [
+        13,
+        13
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.cZmw80tMJ2NERx8E"
+    },
+    {
+      "_id": "0raH3yxeltRl5JqD",
+      "type": "document",
+      "name": "Expired Kevlar Vest",
+      "img": "icons/equipment/chest/vest-bulletproof-body-armor.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.IXBkwQW0ZKetjtCy",
+      "weight": 1,
+      "range": [
+        14,
+        14
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.0raH3yxeltRl5JqD"
+    },
+    {
+      "_id": "6SQBmGcINEPs01Cb",
+      "type": "document",
+      "name": "Catcher's Chest Protector",
+      "img": "icons/equipment/chest/vest-improvised-plated-medium.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.zt0UTB0L8IPIzzow",
+      "weight": 1,
+      "range": [
+        15,
+        15
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.6SQBmGcINEPs01Cb"
+    },
+    {
+      "_id": "ZUgmDqWDda8SDqg3",
+      "type": "document",
+      "name": "Padded Gambeson",
+      "img": "icons/equipment/chest/breastplate-quilted-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.jJ6alLIIpU7r5ycT",
+      "weight": 1,
+      "range": [
+        16,
+        16
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.ZUgmDqWDda8SDqg3"
+    },
+    {
+      "_id": "BVB2tO0AhBlIcvBY",
+      "type": "document",
+      "name": "Boiled Leather Jerkin",
+      "img": "icons/equipment/chest/vest-reinforced-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.Wou4uWPaNKFC1GWt",
+      "weight": 1,
+      "range": [
+        17,
+        17
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.BVB2tO0AhBlIcvBY"
+    },
+    {
+      "_id": "gFvJ65uoqLTeHXzd",
+      "type": "document",
+      "name": "Studded Leather Vest",
+      "img": "icons/equipment/chest/breastplate-layered-leather-studded-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.vwjnuhMyxM7p7gzS",
+      "weight": 1,
+      "range": [
+        18,
+        18
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.gFvJ65uoqLTeHXzd"
+    },
+    {
+      "_id": "PGPYcsePkMTmyxJL",
+      "type": "document",
+      "name": "Sheepskin Coat",
+      "img": "icons/equipment/chest/coat-trench-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.LUcjE8r4bCsXAUkv",
+      "weight": 1,
+      "range": [
+        19,
+        19
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.PGPYcsePkMTmyxJL"
+    },
+    {
+      "_id": "XIugbx2Y7LDSofai",
+      "type": "document",
+      "name": "Blacksmith's Apron",
+      "img": "icons/equipment/chest/vest-leather-improvised.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.y929xmkd2oDWQ64p",
+      "weight": 1,
+      "range": [
+        20,
+        20
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.XIugbx2Y7LDSofai"
+    },
+    {
+      "_id": "emYou1OFBlr1EFYV",
+      "type": "document",
+      "name": "Skateboard Elbow Pads",
+      "img": "icons/equipment/wrist/riot-bracers.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.IPnL1J9QKjPYG4Jl",
+      "weight": 1,
+      "range": [
+        21,
+        21
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.emYou1OFBlr1EFYV"
+    },
+    {
+      "_id": "Zym2h4SYuu7itLMk",
+      "type": "document",
+      "name": "Football Shoulder Pads",
+      "img": "icons/equipment/shoulder/riot-pauldron.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.aFlisLrIyI5cWTec",
+      "weight": 1,
+      "range": [
+        22,
+        22
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.Zym2h4SYuu7itLMk"
+    },
+    {
+      "_id": "KMS893ne4E116TBU",
+      "type": "document",
+      "name": "Leather Bracers",
+      "img": "icons/equipment/wrist/bracer-simple-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.RHZgNrJ6AfjdUuQk",
+      "weight": 1,
+      "range": [
+        23,
+        23
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.KMS893ne4E116TBU"
+    },
+    {
+      "_id": "2OsyoAFzQKZPo0Uk",
+      "type": "document",
+      "name": "Rusty Pauldron",
+      "img": "icons/equipment/shoulder/pauldron-rounded-steel.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.oJxPBLeOyYHdgmsL",
+      "weight": 1,
+      "range": [
+        24,
+        24
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.2OsyoAFzQKZPo0Uk"
+    },
+    {
+      "_id": "mea8RNsXZwNlraKN",
+      "type": "document",
+      "name": "Quilted Sleeves",
+      "img": "icons/equipment/wrist/bracer-quilted-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.KKM1P3YhanDOjFnV",
+      "weight": 1,
+      "range": [
+        25,
+        25
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.mea8RNsXZwNlraKN"
+    },
+    {
+      "_id": "FctRsVZeh0ZKJCyg",
+      "type": "document",
+      "name": "Padded Arm Guards",
+      "img": "icons/equipment/wrist/bracer-padded-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.bXukYXx32CCqvSpv",
+      "weight": 1,
+      "range": [
+        26,
+        26
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.FctRsVZeh0ZKJCyg"
+    },
+    {
+      "_id": "80LSPBtqLsURKUan",
+      "type": "document",
+      "name": "Welding Gloves",
+      "img": "icons/equipment/hand/glove-protective-vinyl.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.uYIGI37CrzMAOeZa",
+      "weight": 1,
+      "range": [
+        27,
+        27
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.80LSPBtqLsURKUan"
+    },
+    {
+      "_id": "kexFJLZ2QTl5bxHt",
+      "type": "document",
+      "name": "Motorcycle Gloves",
+      "img": "icons/equipment/hand/gloves-motorcycle-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.cGwtSA8CXw085V6i",
+      "weight": 1,
+      "range": [
+        28,
+        28
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.kexFJLZ2QTl5bxHt"
+    },
+    {
+      "_id": "mENTlOuWy5zBLZRs",
+      "type": "document",
+      "name": "Leather Gauntlets",
+      "img": "icons/equipment/hand/gauntlet-simple-leather-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.Ko8jHXLgf7JweYjr",
+      "weight": 1,
+      "range": [
+        29,
+        29
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.mENTlOuWy5zBLZRs"
+    },
+    {
+      "_id": "3GvdoHfusu4Hf2zv",
+      "type": "document",
+      "name": "Mail Mittens",
+      "img": "icons/equipment/hand/glove-reticulated-steel.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.YFEZ1PPLh15AoHb4",
+      "weight": 1,
+      "range": [
+        30,
+        30
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.3GvdoHfusu4Hf2zv"
+    },
+    {
+      "_id": "ewa6gFwjTl6n1oFL",
+      "type": "document",
+      "name": "Oven Mitts",
+      "img": "icons/equipment/hand/glove-frayed-cloth-white.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.OgZOD3PDMA08MMpJ",
+      "weight": 1,
+      "range": [
+        31,
+        31
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.ewa6gFwjTl6n1oFL"
+    },
+    {
+      "_id": "T8IHTa2f6A6MQI2v",
+      "type": "document",
+      "name": "Thick Leather Gloves",
+      "img": "icons/equipment/hand/glove-armored-leather-worn-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.Ir8QnrbZjFTQOPj1",
+      "weight": 1,
+      "range": [
+        32,
+        32
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.T8IHTa2f6A6MQI2v"
+    },
+    {
+      "_id": "OWWR22PkQ5Qtc08J",
+      "type": "document",
+      "name": "Motocross Pants",
+      "img": "icons/equipment/leg/riot-legs.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.x3MWhO2FsEuV7HAJ",
+      "weight": 1,
+      "range": [
+        33,
+        33
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.OWWR22PkQ5Qtc08J"
+    },
+    {
+      "_id": "imCcIcijw7ndjJkS",
+      "type": "document",
+      "name": "Shin Guards",
+      "img": "icons/equipment/leg/riot-legs-padded.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.D33ss1X6q9GQLKCN",
+      "weight": 1,
+      "range": [
+        34,
+        34
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.imCcIcijw7ndjJkS"
+    },
+    {
+      "_id": "IZKFmERjjtimg3g9",
+      "type": "document",
+      "name": "Leather Greaves",
+      "img": "icons/equipment/leg/cuisses-leather-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.TqM6nhc1uAG1TTE6",
+      "weight": 1,
+      "range": [
+        35,
+        35
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.IZKFmERjjtimg3g9"
+    },
+    {
+      "_id": "dhyot3Vg1IvMUWg3",
+      "type": "document",
+      "name": "Padded Chausses",
+      "img": "icons/equipment/leg/cuisses-leather-padded-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.cuavSEwsnIyUm9H4",
+      "weight": 1,
+      "range": [
+        36,
+        36
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.dhyot3Vg1IvMUWg3"
+    },
+    {
+      "_id": "yKYbuvFTJS2pE8am",
+      "type": "document",
+      "name": "Studded Tasset",
+      "img": "icons/equipment/leg/tasset-fur-studded-leather.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.tsvARcZSQ4VS6vhF",
+      "weight": 1,
+      "range": [
+        37,
+        37
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.yKYbuvFTJS2pE8am"
+    },
+    {
+      "_id": "y4Xa6svqSm4WLsEx",
+      "type": "document",
+      "name": "Leather Chaps",
+      "img": "icons/equipment/leg/pants-leather-tasset-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.YwYooloyHXcohkGh",
+      "weight": 1,
+      "range": [
+        38,
+        38
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.y4Xa6svqSm4WLsEx"
+    },
+    {
+      "_id": "lMMJMfFoybqr9eQf",
+      "type": "document",
+      "name": "Canvas Overalls",
+      "img": "icons/equipment/body/armor-coveralls.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.L1zcK1XIiF1gq3vU",
+      "weight": 1,
+      "range": [
+        39,
+        39
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.lMMJMfFoybqr9eQf"
+    },
+    {
+      "_id": "9LGRIRktbjtcFoFX",
+      "type": "document",
+      "name": "Steel-Toe Boots",
+      "img": "icons/equipment/feet/boots-modern-military.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.ZQEqWhBOWPis3f7f",
+      "weight": 1,
+      "range": [
+        40,
+        40
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.9LGRIRktbjtcFoFX"
+    },
+    {
+      "_id": "enNPEA1pJqalBvLT",
+      "type": "document",
+      "name": "Rubber Galoshes",
+      "img": "icons/equipment/feet/boots-galosh-white.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.CSDs5iM4W1D4pnA5",
+      "weight": 1,
+      "range": [
+        41,
+        41
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.enNPEA1pJqalBvLT"
+    },
+    {
+      "_id": "tRugoKJ68rYcV49f",
+      "type": "document",
+      "name": "Iron-Shod Boots",
+      "img": "icons/equipment/feet/boots-plated-light.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.qlnwBcURepXqgV0i",
+      "weight": 1,
+      "range": [
+        42,
+        42
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.tRugoKJ68rYcV49f"
+    },
+    {
+      "_id": "ESK3fqmv3feJfYxq",
+      "type": "document",
+      "name": "Rusty Sabatons",
+      "img": "icons/equipment/feet/boots-plate-steel.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.jGPGKGWO2jODDTSB",
+      "weight": 1,
+      "range": [
+        43,
+        43
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.ESK3fqmv3feJfYxq"
+    },
+    {
+      "_id": "NR2QddeXFp1IFtwN",
+      "type": "document",
+      "name": "Fur-Lined Boots",
+      "img": "icons/equipment/feet/boots-leather-furred.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.3LdqX90AzpURathO",
+      "weight": 1,
+      "range": [
+        44,
+        44
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.NR2QddeXFp1IFtwN"
+    },
+    {
+      "_id": "I9sVmhBDGc09L0LL",
+      "type": "document",
+      "name": "Hiking Boots",
+      "img": "icons/equipment/feet/boots-hiking.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.qrG1UP8RFiyYqsha",
+      "weight": 1,
+      "range": [
+        45,
+        45
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.I9sVmhBDGc09L0LL"
+    },
+    {
+      "_id": "Uw3rCBNiJmzDvnos",
+      "type": "document",
+      "name": "Riot Shield",
+      "img": "icons/equipment/shield/Scutum-steel-worn.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.QzYDGB6OeRS8WGaZ",
+      "weight": 1,
+      "range": [
+        46,
+        46
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.Uw3rCBNiJmzDvnos"
+    },
+    {
+      "_id": "LX64imjY6Ac3DRm1",
+      "type": "document",
+      "name": "Stop Sign Shield",
+      "img": "icons/equipment/shield/heater-steel-worn.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.iks3tapYHK55TWu9",
+      "weight": 1,
+      "range": [
+        47,
+        47
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.LX64imjY6Ac3DRm1"
+    },
+    {
+      "_id": "extl4LLtTijjEpkx",
+      "type": "document",
+      "name": "Wooden Buckler",
+      "img": "icons/equipment/shield/buckler-wooden-boss.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.K6yPZhGBFkdnZF91",
+      "weight": 1,
+      "range": [
+        48,
+        48
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.extl4LLtTijjEpkx"
+    },
+    {
+      "_id": "kI8Zvwg7JO2mDc7d",
+      "type": "document",
+      "name": "Round Shield",
+      "img": "icons/equipment/shield/round-wooden-boss-steel-brown.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.VIh7JyuvoSRJQdi3",
+      "weight": 1,
+      "range": [
+        49,
+        49
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.kI8Zvwg7JO2mDc7d"
+    },
+    {
+      "_id": "xCviV1e3Wu6uPKYt",
+      "type": "document",
+      "name": "Cutting Board Shield",
+      "img": "icons/equipment/shield/buckler-wooden-round-hole.webp",
+      "description": "",
+      "documentUuid": "Compendium.carl-rpg.gear.Item.ySQLBN4gyRIPpRNB",
+      "weight": 1,
+      "range": [
+        50,
+        50
+      ],
+      "drawn": false,
+      "flags": {},
+      "_stats": {
+        "coreVersion": "14.367",
+        "systemId": null,
+        "systemVersion": null,
+        "createdTime": null,
+        "modifiedTime": null,
+        "lastModifiedBy": null,
+        "compendiumSource": null,
+        "duplicateSource": null,
+        "exportSource": null
+      },
+      "_key": "!tables.results!9P5G4fKz5SyotbWd.xCviV1e3Wu6uPKYt"
     }
   ],
-  "formula": "1d3",
+  "formula": "1d50",
   "replacement": true,
   "displayRoll": true,
   "folder": "w1Jo7BYmYZFJADyA",

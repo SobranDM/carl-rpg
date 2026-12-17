@@ -15,7 +15,14 @@ export const WEAR_SLOT_KEYS = Object.freeze([
   "legs",
   "feet",
   "accessory",
+  "tattoo",
 ]);
+
+/**
+ * What the book's "Any" covers: every place gear is worn, but not a Tattoo
+ * (inked on, not worn; ruled 2026-12-17, docs/release-0.8.10.md).
+ */
+const ANY_SLOT_KEYS = Object.freeze(WEAR_SLOT_KEYS.filter((key) => key !== "tattoo"));
 
 /** The book's "Gear Slot:" words -> where-worn keys. */
 const SLOT_WORDS = {
@@ -27,6 +34,7 @@ const SLOT_WORDS = {
   gloves: ["gloves", "glove"],
   held: ["hand", "hands", "holding"],
   accessory: ["accessory", "accessories"],
+  tattoo: ["tattoo", "tattoos"],
 };
 
 /**
@@ -39,7 +47,7 @@ export function parseGearSlotLine(text) {
   const s = String(text ?? "").toLowerCase();
   if (!s.trim()) return null;
   const twoHanded = /two[- ]hand|requires two hands|both hands/.test(s);
-  if (/\bany\b/.test(s)) return { slots: [...WEAR_SLOT_KEYS], twoHanded };
+  if (/\bany\b/.test(s)) return { slots: [...ANY_SLOT_KEYS], twoHanded };
   const words = s.match(/[a-z]+/g) ?? [];
   const slots = Object.entries(SLOT_WORDS)
     .filter(([, names]) => names.some((n) => words.includes(n)))
@@ -96,7 +104,6 @@ export const SLOT_NAME_TERMS = Object.freeze({
     "belt",
     "cape",
     "cloak",
-    "tattoo",
     "patch",
     "piercing",
     "earring",
@@ -106,6 +113,7 @@ export const SLOT_NAME_TERMS = Object.freeze({
     "badge",
     "amulet",
   ],
+  tattoo: ["tattoo"],
 });
 
 /** Accessory kinds by name. */
@@ -137,4 +145,22 @@ export function slotsFromName(name) {
     return { slots, accessoryKind };
   }
   return null;
+}
+
+/**
+ * Where gear goes once a name naming a Tattoo is taken into account: a
+ * Tattoo goes in the Tattoos, even where the book prints "Gear Slot:
+ * Accessory" (the Tough Guy Tattoo; ruled 2026-12-17, docs/release-0.8.10.md:
+ * tattoos are not Accessories): no slot, or Accessory, becomes Tattoo.
+ * Other slots are left as they are.
+ * @param {string[]} slots  Where it goes by its "Gear Slot:" line or name.
+ * @param {string} name
+ * @returns {string[]}
+ */
+export function tattooSlots(slots, name) {
+  const list = [...(slots ?? [])];
+  if (!slotsFromName(name)?.slots.includes("tattoo")) return list;
+  if (!list.length) return ["tattoo"];
+  if (!list.includes("accessory")) return list;
+  return [...new Set(list.map((s) => (s === "accessory" ? "tattoo" : s)))];
 }

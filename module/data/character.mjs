@@ -96,6 +96,9 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
       Object.fromEntries(Object.keys(CONFIG.CARLRPG.gearSlots).map((key) => [key, text()])),
     );
     schema.accessories = textList();
+    // The Doll's Tattoos (ruled 2026-12-17, docs/release-0.8.10.md): not
+    // Accessories, and no cap. Each entry is an owned Item id.
+    schema.tattoos = textList();
 
     // The Details tab's free-form notes (details.hbs): rich text boxes like
     // Biography. They were once fixed slot lists and a four-part Story -

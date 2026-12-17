@@ -15,30 +15,52 @@
  *
  * Accrued hours live in the item's `grindHours` flag between grinds ("They
  * may accumulate from one day or even one floor to the next").
+ *
+ * Errata (ruled 2026-12-17, docs/release-0.8.10.md): Passive Skills can be
+ * ground too, unless their "only increase by magical means" limitation (the
+ * Advancement Gate) covers the Rank they're at. Only an innate Rank counts
+ * (the Skill's own Rank, Race and Class grants included; not gear), and a
+ * Passive Skill gains its Rank at once, with no Advancement Check.
  */
 import CarlDice from "../dice/dice.mjs";
 import { skillRankCap } from "./modifiers.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
+import { isInherentCopy } from "./inherent-copy.mjs";
 
 const SCOPE = "carl-rpg";
 const GRINDABLE_TYPES = new Set(["skill", "spell", "damageEffect"]);
 
 /**
  * Whether grinding hours may go into this item: a Skill/Spell/Damage Effect
- * the actor has at least Rank 1 in, below its Rank cap, that can advance
- * through use (CarlDice.isAdvancedByUse - not a Passive Spell or a
- * "magic-only" Skill).
+ * the actor has at least Rank 1 in of its own (`system.rank`: Race and
+ * Class grants are in it, gear bonuses aren't - a Skill only gear gives is
+ * a Rank 0 copy), below its Rank cap, that can advance through use
+ * (CarlDice.isAdvancedByUse - not a Passive Spell, and not past its
+ * Advancement Gate). An Inherent Spell's copy has an item's fixed Rank
+ * (p.220), so it isn't one.
  * @param {Actor} actor
  * @param {Item} item
  * @returns {boolean}
  */
 export function isGrindTarget(actor, item) {
   if (!item || !GRINDABLE_TYPES.has(item.type)) return false;
+  if (isInherentCopy(item)) return false;
   const rank = item.system.rank ?? 0;
   if (rank < 1) return false;
   const cap = skillRankCap(actor.system, item.name);
   if (rank >= cap) return false;
   return CarlDice.isAdvancedByUse(item);
+}
+
+/**
+ * Whether a grind target gains its Rank without an Advancement Check: a
+ * Passive Skill (the errata, ruled 2026-12-17). Passive Damage Effects and
+ * Spells still roll.
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export function ranksUpWithoutCheck(item) {
+  return item?.type === "skill" && !!item.system?.isPassive;
 }
 
 /**
@@ -64,12 +86,15 @@ export function grindTargetOptions(items) {
 /**
  * Put grinding hours into one Skill. Below its Rank threshold the hours are
  * just stored; at the threshold the stored hours reset, the Advancement
- * Check is rolled (with Debuff penalties), and any hours beyond the
- * threshold are returned as surplus for another Skill.
+ * Check is rolled (with Debuff penalties) - or a Passive Skill simply gains
+ * the Rank (ranksUpWithoutCheck) - and any hours beyond the threshold are
+ * returned as surplus for another Skill.
  * @param {Actor} actor
  * @param {Item} item
  * @param {number} hours
- * @returns {Promise<{rolled: boolean, accrued: number, surplus: number}>}
+ * @returns {Promise<{rolled: boolean, rankedUp: boolean, accrued: number, surplus: number}>}
+ *   `rolled`: the threshold was reached (a check rolled, or a Passive Skill's
+ *   Rank gained); `rankedUp`: the Rank rose.
  */
 export async function applyGrindHours(actor, item, hours) {
   const rank = item.system.rank ?? 0;
@@ -81,19 +106,51 @@ export async function applyGrindHours(actor, item, hours) {
     ui.notifications.info(
       game.i18n.format("CARLRPG.Toolbox.GrindProgress", { name: item.name, accrued, rank }),
     );
-    return { rolled: false, accrued, surplus: 0 };
+    return { rolled: false, rankedUp: false, accrued, surplus: 0 };
   }
 
   await item.setFlag(SCOPE, "grindHours", 0);
+  if (ranksUpWithoutCheck(item)) {
+    const rankedUp = await rankUpPassive(actor, item);
+    return { rolled: true, rankedUp, accrued: rank, surplus: accrued - rank };
+  }
   ui.notifications.info(
     game.i18n.format("CARLRPG.Toolbox.GrindThresholdReached", { name: item.name }),
   );
-  await CarlDice.rollAdvancementCheck(actor, item, {
+  const check = await CarlDice.rollAdvancementCheck(actor, item, {
     debuffs: true,
     floorBonus: false,
     clearMark: false,
   });
-  return { rolled: true, accrued: rank, surplus: accrued - rank };
+  return { rolled: true, rankedUp: !!check?.success, accrued: rank, surplus: accrued - rank };
+}
+
+/**
+ * A Passive Skill's grinding hours reached its Rank: it gains a Rank, up to
+ * its cap, with a card saying so (no Advancement Check, ruled 2026-12-17).
+ * @param {Actor} actor
+ * @param {Item} item
+ * @returns {Promise<boolean>}  Whether the Rank rose.
+ */
+async function rankUpPassive(actor, item) {
+  const rank = item.system.rank ?? 0;
+  const cap = skillRankCap(actor.system, item.name);
+  if (rank >= cap) return false;
+  const newRank = rank + 1;
+  await item.update({ "system.rank": newRank });
+  await createCardMessage({
+    title: game.i18n.format("CARLRPG.Roll.AdvancementTitle", { name: item.name }),
+    subtitle: game.i18n.format("CARLRPG.Grind.PassiveSubtitle", { rank: newRank }),
+    body: `<p>${game.i18n.format("CARLRPG.Grind.PassiveRankUp", {
+      name: foundry.utils.escapeHTML(actor.name),
+      skill: foundry.utils.escapeHTML(item.name),
+      rank: newRank,
+    })}</p>`,
+    img: item.img,
+    badge: { label: "+1", type: "hit" },
+    actor,
+  });
+  return true;
 }
 
 /** The safe grinding length (p.170): past it, each hour needs an Endurance Check. */

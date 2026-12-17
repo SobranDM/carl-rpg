@@ -1,0 +1,8 @@
+# fvtt-types (editor autocomplete only) depends on git-hosted forks of pixi.js
+# and @pixi/particle-emitter, which pnpm 11 blocks by default. pnpm has no
+# per-package exception, so the check is off for this repo only (2026-12-17).
+blockExoticSubdeps: false
+
+allowBuilds:
+  "@parcel/watcher": true
+  classic-level: true
