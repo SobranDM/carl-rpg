@@ -3050,7 +3050,13 @@ export default class CarlDice {
     attack,
     { skipDialog = false, area = null, kept = null, cooldown: asked = null } = {},
   ) {
-    const targets = area ? area.targets : Array.from(game.user.targets ?? []);
+    // A ram never hits the vehicle doing the ramming, however it was started
+    // (the vehicle sheet's Ram, the Declare HUD).
+    const targets = area
+      ? area.targets
+      : Array.from(game.user.targets ?? []).filter(
+          (t) => !attack.ram || t.actor?.uuid !== attack.ram.vehicleUuid,
+        );
     // The first target shapes the dialog (its Held, a vehicle's rows); in an
     // area nobody was picked, so each row uses its own defaults.
     const target = area ? null : (targets[0] ?? null);
@@ -3190,7 +3196,9 @@ export default class CarlDice {
       const priorCooldown = attackItem
         ? (foundry.utils.getProperty(attackItem, COOLDOWN_PATH) ?? null)
         : null;
-      const startedCooldown = await startCooldown(attackItem);
+      // A vehicle's weapon (attack.sourceItem) is the Mob's to use: its
+      // fight and its Action.
+      const startedCooldown = await startCooldown(attackItem, { by: actor });
       const declaration = await recordDeclaration(declaring, {
         mobUuid: token?.uuid ?? actor.uuid,
         tokenId: token?.id ?? null,
@@ -3357,7 +3365,7 @@ export default class CarlDice {
       actor,
     });
     if (message && kept) kept.value = true;
-    if (message && targetUuids.length) await startCooldown(attackItem);
+    if (message && targetUuids.length) await startCooldown(attackItem, { by: actor });
     return message;
   }
 

@@ -1232,6 +1232,122 @@ export default function register(quench) {
           }
         });
 
+        it("a Mob crew's shot starts the weapon's per-round cooldown in the Mob's fight; undoing the Mob's Attack takes it back", async function () {
+          const mob = await createTestMob("cooldown crew");
+          const pc = await createTestCharacter("cooldown target");
+          const v = await drivenVehicle(mob);
+          const combat = await combatOf(mob, pc);
+          try {
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Round Gun", { stat: "str", cooldown: "Once per round." }),
+            ]);
+            await combat.startCombat();
+            await withFakeTargets([{ actor: pc }], () =>
+              CarlDice.rollMobAttack(mob, null, {
+                attack: vehicleWeaponAttack(mob, v, gun.id),
+                skipDialog: true,
+              }),
+            );
+            assert.lengthOf(declaredAttacks(combat), 1, "declared");
+            const state = activeCooldown(v.items.get(gun.id));
+            assert.exists(state, "cooling down, though the vehicle isn't in the fight");
+            assert.equal(state.combatId, combat.id, "counted in the Mob's fight");
+            const combatantId = combat.combatants.find((c) => c.actor === mob).id;
+            const [spent] = actionRecord(combat, combatantId).spent;
+            await undoAction(combat, combatantId, spent.id);
+            await waitFor(() => !activeCooldown(v.items.get(gun.id)), {
+              message: "the cooldown is still there",
+            });
+          } finally {
+            await deleteTestCombat(combat);
+            for (const x of [v, mob, pc]) await deleteTestActor(x);
+          }
+        });
+
+        it("a declared Mob ram that hits two vehicles: both vehicles' occupants take their share", async function () {
+          const mob = await createTestMob("two-car rammer");
+          const pc = await createTestCharacter("two-car bystander");
+          const first = await createTestCharacter("first car rider");
+          const second = await createTestCharacter("second car rider");
+          const v = await drivenVehicle(mob, { system: { size: 4, move: 50 } });
+          const car1 = await createTestVehicle("first rammed car", { system: { size: 4, dr: 0 } });
+          const car2 = await createTestVehicle("second rammed car", { system: { size: 4, dr: 0 } });
+          const combat = await combatOf(mob, pc);
+          const isOurs = (m) =>
+            [
+              m.getFlag("carl-rpg", "reaction"),
+              m.getFlag("carl-rpg", "reactionDamage"),
+              m.getFlag("carl-rpg", "phaseNotice"),
+            ].some((f) => f?.combatId === combat.id);
+          try {
+            await addPassengers(car1, first);
+            await addPassengers(car2, second);
+            const before = { first: first.system.hb.value, second: second.system.hb.value };
+            await combat.startCombat();
+            await withSetting("currentFloor", 1, () =>
+              withFakeTargets([{ actor: car1 }, { actor: car2 }], () =>
+                CarlDice.rollMobAttack(mob, null, {
+                  attack: { ...vehicleRamAttack(mob, v, "20"), toHit: "40" },
+                  skipDialog: true,
+                }),
+              ),
+            );
+            assert.lengthOf(declaredAttacks(combat), 1, "declared");
+            // 20 to each car (5 of its 10 slots: it doesn't blow up and throw
+            // its rider clear), so 10 to each rider.
+            await waitFor(() =>
+              game.messages.some(
+                (m) => m.getFlag("carl-rpg", "phaseNotice")?.combatId === combat.id,
+              ),
+            );
+            await combat.nextTurn();
+            const card = reactionCardFor(combat);
+            const damage = await postDamageCard(combat, card.getFlag("carl-rpg", "reaction"));
+            const rows = () =>
+              Object.values(
+                game.messages.get(damage.id).getFlag("carl-rpg", "reactionDamage").rows,
+              );
+            await rollAllDamage(damage);
+            await waitFor(() => rows().every((r) => r.result), { message: "not rolled" });
+            assert.lengthOf(rows(), 2, "a row per rammed car");
+            assert.isBelow(first.system.hb.value, before.first, "the car it was aimed at first");
+            assert.isBelow(second.system.hb.value, before.second, "the other car's rider too");
+          } finally {
+            for (const m of game.messages.filter(isOurs)) await m.delete();
+            await deleteTestCombat(combat);
+            for (const x of [v, car1, car2, mob, pc, first, second]) await deleteTestActor(x);
+          }
+        });
+
+        it("a Mob driver's ram never hits its own vehicle, even when the GM has it targeted", async function () {
+          await withSetting("currentFloor", 1, async () => {
+            const mob = await createTestMob("self-ram driver");
+            const pc = await createTestCharacter("self-ram target");
+            const v = await drivenVehicle(mob, { system: { size: 4, move: 50 } });
+            let message = null;
+            try {
+              message = await withFakeTargets([{ actor: v }, { actor: pc }], () =>
+                rollRam(v, { skipDialog: true }),
+              );
+              assert.exists(message, "rammed");
+              const rows = Object.values(message.flags["carl-rpg"].targetRows);
+              const targets = rows.filter((r) => r.role === "target");
+              assert.deepEqual(
+                targets.map((r) => r.uuid),
+                [pc.uuid],
+                "only the crawler it was aimed at",
+              );
+              assert.isTrue(
+                rows.filter((r) => r.uuid === v.uuid).every((r) => r.role === "recoil"),
+                "the rammer only takes its recoil",
+              );
+            } finally {
+              await message?.delete();
+              for (const x of [v, mob, pc]) await deleteTestActor(x);
+            }
+          });
+        });
+
         it("an occupant hit by an Attack has the vehicle's DR too (p.73)", async function () {
           const mob = await createTestMob("dr attacker");
           const driver = await createTestCharacter("dr driver");

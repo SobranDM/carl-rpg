@@ -35,7 +35,7 @@ import { RollParts } from "../dice/roll-parts.mjs";
 import { createCardMessage } from "../chat/chat-card.mjs";
 import { applyDamageWithResult } from "../chat/damage-card.mjs";
 import { occupantDr } from "./vehicle-state.mjs";
-import { applyRamAftermath } from "./vehicle-ram.mjs";
+import { applyRamAftermath, occupantsShare } from "./vehicle-ram.mjs";
 import { blockedDamage } from "./damage-pipeline.mjs";
 import { blockReduction, damageShield, shieldLossFor } from "./shield-block.mjs";
 import { landDebuffs } from "./land-debuffs.mjs";
@@ -449,8 +449,10 @@ export function rollAttackOnCard(message, attackId) {
         });
         // A Mob's ram that connected with the target it was aimed at: the
         // rammer's recoil, and the occupants' share (helpers/vehicle-ram.mjs).
+        // Any other vehicle it hit: its occupants' share, as on the card.
         if (attack.ram && row.rowId === "t0")
           row.result.extra.push(...(await applyRamAftermath(attack.ram, actor, rolled.total, raw)));
+        else if (attack.ram) row.result.extra.push(...(await occupantsShare(actor, raw)));
       }
       // Its Debuffs, each by its trigger (not on an Evade; not for a
       // Catcher at Rank 15).

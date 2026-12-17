@@ -297,18 +297,21 @@ export async function applyRamAftermath(ram, primary, raw, taken) {
     }),
   );
   lines.push(...(await occupantsShare(rammer, recoil)));
-  if (isVehicle(primary)) lines.push(...(await occupantsShare(primary, taken)));
+  lines.push(...(await occupantsShare(primary, taken)));
   return lines;
 }
 
 /**
  * "Occupants take half the damage their vehicle takes, reduced by their own
- * Damage Resistance and the vehicle's" (p.73), applied at once.
+ * Damage Resistance and the vehicle's" (p.73), applied at once. Also each
+ * other vehicle a declared ram hits (helpers/reaction-resolve.mjs); none for
+ * a target that isn't a vehicle.
  * @param {Actor} vehicle
  * @param {number} taken  What the vehicle took, before DR.
  * @returns {Promise<string[]>}
  */
-async function occupantsShare(vehicle, taken) {
+export async function occupantsShare(vehicle, taken) {
+  if (!isVehicle(vehicle)) return [];
   const share = Math.max(
     0,
     Math.floor(taken / 2) - (vehicle.system.drEffective ?? vehicle.system.dr ?? 0),
