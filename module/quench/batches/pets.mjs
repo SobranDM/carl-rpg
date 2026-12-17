@@ -270,6 +270,37 @@ export default function register(quench) {
           }
         });
 
+        it("a GM's Change Freely lowers and raises Stats with no points spent or refunded (#58)", async function () {
+          const pet = await createTestPet("free edit", { system: { bankedStatPoints: 0 } });
+          const dialog = new CarlSpendStatPointsDialog(pet);
+          const button = (action, key) =>
+            dialog.element.querySelector(`[data-action="${action}"][data-key="${key}"]`);
+          try {
+            await dialog.render({ force: true });
+            await waitFor(() => dialog.rendered);
+            const str = pet.system.stats.str.value;
+            assert.isTrue(button("decrementStat", "str").disabled, "no points spent: no -");
+            dialog.element.querySelector('[data-action="toggleFreeEdit"]').click();
+            await waitFor(() => !button("decrementStat", "str").disabled, {
+              message: "Change Freely didn't unlock -",
+            });
+            button("decrementStat", "str").click();
+            await waitFor(() => pet.system.stats.str.value === str - 1, {
+              message: "STR never fell",
+            });
+            assert.equal(pet.system.bankedStatPoints, 0, "nothing refunded");
+            await waitFor(() => !button("incrementStat", "int").disabled);
+            button("incrementStat", "int").click();
+            await waitFor(() => pet.system.stats.int.value === 2, {
+              message: "a GM raises a Pet's INT freely",
+            });
+            assert.equal(pet.system.bankedStatPoints, 0, "nothing spent");
+          } finally {
+            await dialog.close();
+            await deleteTestActor(pet);
+          }
+        });
+
         it("a Pet dies at 0 HB: no Dying", async function () {
           const pet = await createTestPet("zero");
           try {

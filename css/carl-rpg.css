@@ -3224,6 +3224,13 @@
 .carl-rpg .carl-spend-stat-points-banked strong {
   color: var(--carl-accent);
 }
+.carl-rpg .carl-spend-stat-points-free {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+}
 .carl-rpg .carl-spend-stat-points-grid {
   display: flex;
   flex-direction: column;
@@ -3487,6 +3494,7 @@
 .carl-rpg .carl-inventory-bar {
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
   margin-bottom: 4px;
 }
 .carl-rpg .carl-gold {

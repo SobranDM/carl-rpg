@@ -141,7 +141,8 @@ function pickFrom(list) {
  * @param {string} tierKey  A key into CONFIG.CARLRPG.lootBoxTiers.
  * @param {{recipient?: Actor|null, floor?: number, theme?: string}} [options]
  *   recipient: whose box it is - a magic item's percentage Stat and Skill
- *   are worked out for them (autofillMagicDraft). theme: the box's
+ *   are worked out for them (autofillMagicDraft). floor: on the First
+ *   Floor a box holds no gold (#54). theme: the box's
  *   (reward-text.mjs boxTheme of its title), "" for none.
  * @returns {Promise<{tierKey: string, theme: string, gold: number, entries: object[]}|null>}
  *   Null for an unknown tier.
@@ -166,7 +167,9 @@ export async function generateLoot(
       if (entry) entries.push(entry);
     }
   };
-  const gold = await rollTotal(tier.gold);
+  // No gold on the First Floor, the same as its Mobs (p.22; ruled
+  // 2026-12-17 for boxes, #54).
+  const gold = Number(floor) <= 1 ? 0 : await rollTotal(tier.gold);
   const mundane = await rollTotal(tier.mundane);
   for (let i = 0; i < mundane; i++) {
     // A weak magic item instead of the mundane one, not as well.

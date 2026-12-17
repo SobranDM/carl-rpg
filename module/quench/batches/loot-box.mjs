@@ -21,6 +21,7 @@ import {
   deleteTestActor,
   useQuenchTimeout,
   waitFor,
+  withSetting,
 } from "../helpers.mjs";
 
 async function createTestLootBox(system = {}) {
@@ -106,7 +107,8 @@ export default function register(quench) {
         it("rolls its size in boxes' worth at its tier, gold and all", async function () {
           const box = await createTestLootBox({ tier: "gold", crawlers: 2 });
           try {
-            const draft = await rollChestContents(box);
+            // Past the First Floor, where boxes hold no gold (#54).
+            const draft = await withSetting("currentFloor", 3, () => rollChestContents(box));
             assert.equal(draft.tierKey, "gold");
             assert.isAtLeast(draft.gold, 2000, "two Gold boxes' gold (1d6×1000 each)");
             assert.lengthOf(

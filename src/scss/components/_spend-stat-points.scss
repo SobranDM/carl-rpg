@@ -15,6 +15,15 @@
     }
   }
 
+  // A GM's Change Freely checkbox (#58).
+  .carl-spend-stat-points-free {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+
   .carl-spend-stat-points-grid {
     display: flex;
     flex-direction: column;

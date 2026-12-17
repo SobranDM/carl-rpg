@@ -268,6 +268,15 @@ export default function register(quench) {
           }
         });
 
+        it("no gold on the First Floor, for any tier (#54)", async function () {
+          for (const tierKey of TIERS) {
+            const loot = await generateLoot(tierKey, { floor: 1 });
+            assert.equal(loot.gold, 0, tierKey);
+          }
+          const second = await generateLoot("silver", { floor: 2 });
+          assert.isAbove(second.gold, 0, "the Second Floor has gold");
+        });
+
         it("gold by the tier's formula, a magic item from Silver up, and every entry makes an item", async function () {
           for (const tierKey of TIERS) {
             const loot = await generateLoot(tierKey, { floor: 3 });

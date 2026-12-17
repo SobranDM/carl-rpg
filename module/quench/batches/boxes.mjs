@@ -13,6 +13,7 @@ import {
   deleteTestActor,
   useQuenchTimeout,
   waitFor,
+  withSetting,
 } from "../helpers.mjs";
 
 /**
@@ -187,7 +188,8 @@ export default function register(quench) {
           try {
             const before = goldOf(actor);
             const box = await giveBox(actor, { tierKey: "silver" });
-            const result = await openBox(box);
+            // Past the First Floor, where boxes hold no gold (#54).
+            const result = await withSetting("currentFloor", 3, () => openBox(box));
             assert.exists(result, "the box tables are there");
             assert.isTrue(result.gold >= 100 && result.gold <= 1000, String(result.gold));
             assert.equal(goldOf(actor), before + result.gold);

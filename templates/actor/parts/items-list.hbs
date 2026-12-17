@@ -87,11 +87,16 @@
 
   {{#if equipSlots}}
   <aside class="carl-equip-panel">
-    {{!-- Gold takes one Inventory slot however much there is (p.23). --}}
+    {{!-- Gold takes one Inventory slot however much there is (p.23).
+          Misc. Junk is counted in points (p.99; #60). --}}
     <div class="carl-inventory-bar">
       <label class="carl-gold">
         <span class="resource-label">{{localize "CARLRPG.Actor.Gold"}}</span>
         <input type="text" class="carl-w-short" name="system.details.gold" value="{{system.details.gold}}" data-dtype="Number" />
+      </label>
+      <label class="carl-gold carl-junk" data-tooltip-text="{{localize 'CARLRPG.Actor.JunkHint'}}">
+        <span class="resource-label">{{localize "CARLRPG.Actor.Junk"}}</span>
+        <input type="text" class="carl-w-tiny" name="system.details.junk" value="{{system.details.junk}}" data-dtype="Number" />
       </label>
     </div>
     <fieldset class="carl-equipped">

@@ -904,6 +904,8 @@
       "AiFavor": "AI Favor",
       "AiFavorHint": "Spend 1 to reroll a d20 (not a Nat 1) or, once per round, take an extra non-Attack Action (p.61).",
       "Gold": "Gold",
+      "Junk": "Junk",
+      "JunkHint": "Misc. Junk, in points (p.99). Spend 1 to find an everyday item you need, use it for crafting, or sell it to a merchant for 1 gold each.",
       "GrindLevelHours": "Level Grind",
       "GrindHoursLabel": "Hours",
       "StatPointsRemaining": "Stat Points Remaining",
@@ -1937,7 +1939,11 @@
       "Unmodified": "Base",
       "Modified": "Effective",
       "Increment": "Spend a point to increase this Stat by 1",
-      "Decrement": "Refund a point, decreasing this Stat by 1"
+      "Decrement": "Refund a point, decreasing this Stat by 1",
+      "FreeEdit": "Change Freely (GM)",
+      "FreeEditHint": "Change Stats without spending or refunding points, to fix a mistake or build a Mob by hand.",
+      "IncrementFree": "Increase this Stat by 1 (no point spent)",
+      "DecrementFree": "Decrease this Stat by 1 (no point refunded)"
     },
     "Warning": {
       "DebuffBlocksAction": "{name} has {debuff} and can't do that. Remove the Debuff to roll anyway.",

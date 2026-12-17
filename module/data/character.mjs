@@ -77,6 +77,9 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
       step: new fields.NumberField({ ...requiredInteger, initial: 10, min: 0 }),
       // Gold takes one Inventory slot however much there is (p.23).
       gold: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
+      // Misc. Junk, counted in points (p.99): spend one to find an everyday
+      // item, use it in crafting, or sell it for 1 gold each (#60).
+      junk: new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 }),
       size: new fields.NumberField({
         ...requiredInteger,
         initial: 4,

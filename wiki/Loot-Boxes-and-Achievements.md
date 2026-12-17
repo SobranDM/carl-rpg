@@ -45,7 +45,7 @@ Loot boxes live in the crawler's Inventory, behind a **Show Loot Boxes** button 
 
 ### What's Inside
 
-The rules are a little unclear on _exactly_ what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold.
+The rules are a little unclear on _exactly_ what should be inside a loot box. It gives ideas, but I had to make some decisions to flesh this out a bit based on the novels, what is given in the rulebook, and a little developer fiat. If you don't agree with some of my decisions, the tables used to generate loot boxes can be customized to your liking. See [Using Your Own Tables](#using-your-own-tables) below. By default, a loot box contains: one headline item, a consumable or two, and gold. Boxes opened on the First Floor have no gold, the same as First-Floor Mobs.
 
 - **Bronze:** a mundane item, swapped for a weak magic item about a third of the time.
 - **Silver and up:** a magic item, with bonuses in its tier's range.

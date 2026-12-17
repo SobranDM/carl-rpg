@@ -17,6 +17,10 @@
  * render pattern - this is a live, repeatable editor, not a one-shot prompt
  * (so it doesn't use carl-dialog.mjs's showCarlDialog, which is for
  * collect-once forms).
+ *
+ * A GM can tick Change Freely (#58): +/- then change a Stat by 1 with no
+ * points spent or refunded and no session floor, down to the Stat's
+ * lowest - to fix a mistake or build a Mob by hand.
  */
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ApplicationV2 } = foundry.applications.api;
@@ -35,9 +39,26 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
     // Snapshot each Stat's value as it stood when the dialog opened - the
     // decrement button only undoes points spent THIS session, it's never a
     // general way to lower a Stat below where it already was.
+    this.#snapshotStats();
+    /** A GM's Change Freely (#58): +/- cost and refund nothing. */
+    this.freeEdit = false;
+  }
+
+  /** Each Stat's value now: the floor the - button undoes spending to. */
+  #snapshotStats() {
     this.initialStats = Object.fromEntries(
-      Object.entries(actor.system.stats ?? {}).map(([key, stat]) => [key, stat.value]),
+      Object.entries(this.actor.system.stats ?? {}).map(([key, stat]) => [key, stat.value]),
     );
+  }
+
+  /**
+   * The lowest a Stat can go: its schema's minimum (1 for a Character or
+   * a Pet, 0 for a Mob).
+   * @param {string} key
+   * @returns {number}
+   */
+  #statMin(key) {
+    return this.actor.system.schema?.getField?.(`stats.${key}.value`)?.min ?? 0;
   }
 
   /**
@@ -74,6 +95,7 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
     actions: {
       incrementStat: CarlSpendStatPointsDialog.#onIncrementStat,
       decrementStat: CarlSpendStatPointsDialog.#onDecrementStat,
+      toggleFreeEdit: CarlSpendStatPointsDialog.#onToggleFreeEdit,
     },
   };
 
@@ -89,17 +111,22 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
 
   /** @override */
   async _prepareContext(options) {
+    const free = this.freeEdit && game.user.isGM;
     const stats = Object.entries(this.actor.system.stats ?? {}).map(([key, stat]) => ({
       key,
       label: stat.label,
       value: stat.value,
       effective: stat.effective,
-      atInitial: stat.value <= (this.initialStats[key] ?? stat.value),
-      locked: this.#isLocked(key),
-      canIncrement: this.#remainingPoints() > 0 && !this.#isLocked(key),
+      atInitial: free
+        ? stat.value <= this.#statMin(key)
+        : stat.value <= (this.initialStats[key] ?? stat.value),
+      locked: !free && this.#isLocked(key),
+      canIncrement: free || (this.#remainingPoints() > 0 && !this.#isLocked(key)),
     }));
     const sys = this.actor.system;
     return {
+      isGM: game.user.isGM,
+      freeEdit: free,
       isMob: this.isMob,
       isPet: this.isPet,
       remainingPoints: this.#remainingPoints(),
@@ -114,10 +141,23 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
     };
   }
 
+  static async #onToggleFreeEdit(event, target) {
+    if (!game.user.isGM) return;
+    this.freeEdit = !!target.checked;
+    // What's changed freely isn't a point to refund afterwards.
+    this.#snapshotStats();
+    this.render();
+  }
+
   static async #onIncrementStat(event, target) {
     const key = target.dataset.key;
-    if (this.#remainingPoints() <= 0 || this.#isLocked(key)) return;
     const current = this.actor.system.stats[key]?.value ?? 0;
+    if (this.freeEdit && game.user.isGM) {
+      await this.actor.update({ [`system.stats.${key}.value`]: current + 1 });
+      this.render();
+      return;
+    }
+    if (this.#remainingPoints() <= 0 || this.#isLocked(key)) return;
     const updates = { [`system.stats.${key}.value`]: current + 1 };
     // A Character's "remaining" is a stored pool that must be decremented
     // alongside the Stat; a Mob's is derived fresh from Level/Tier/current
@@ -132,6 +172,12 @@ export default class CarlSpendStatPointsDialog extends HandlebarsApplicationMixi
   static async #onDecrementStat(event, target) {
     const key = target.dataset.key;
     const current = this.actor.system.stats[key]?.value ?? 0;
+    if (this.freeEdit && game.user.isGM) {
+      if (current <= this.#statMin(key)) return;
+      await this.actor.update({ [`system.stats.${key}.value`]: current - 1 });
+      this.render();
+      return;
+    }
     // Never below this Stat's value when the dialog opened - decrement only
     // undoes points spent this session, see constructor's initialStats.
     if (current <= (this.initialStats[key] ?? 1)) return;
