@@ -248,7 +248,9 @@ export function registerVehicleHooks() {
  * when a vehicle's token moves, the tokens of everyone aboard on the same
  * scene move by as much. Done once, by the active GM, and through walls and
  * difficult terrain (they're inside the vehicle). Their own moves don't
- * carry the vehicle, and a ride-along move doesn't start another.
+ * carry the vehicle, and a ride-along move doesn't start another. A rider
+ * moved in the same update (dragged along with the vehicle) has already
+ * moved, so it's left where it went.
  * @param {TokenDocument} token
  * @param {{origin: {x: number, y: number}, destination: {x: number, y: number}}} movement
  * @param {object} operation
@@ -261,8 +263,16 @@ function rideAlong(token, movement, operation) {
   const dy = (movement?.destination?.y ?? 0) - (movement?.origin?.y ?? 0);
   if (!dx && !dy) return;
   const aboard = new Set(vehicle.system.occupants.map((o) => o.uuid));
+  const movedWith = new Set(
+    (operation?.updates ?? []).filter((u) => "x" in u || "y" in u).map((u) => u._id),
+  );
   const riders = token.parent.tokens.filter(
-    (t) => t !== token && t.actor && !isVehicle(t.actor) && aboard.has(t.actor.uuid),
+    (t) =>
+      t !== token &&
+      !movedWith.has(t.id) &&
+      t.actor &&
+      !isVehicle(t.actor) &&
+      aboard.has(t.actor.uuid),
   );
   if (!riders.length) return;
   const through = { method: "api", constrainOptions: { ignoreWalls: true, ignoreCost: true } };

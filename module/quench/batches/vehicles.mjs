@@ -29,12 +29,13 @@ import {
 import { applyRamAftermath, ramFormula, rollRam } from "../../helpers/vehicle-ram.mjs";
 import CarlDice from "../../dice/dice.mjs";
 import { declaredAttacks } from "../../helpers/declarations.mjs";
-import { actionRecord } from "../../helpers/actions.mjs";
+import { actionRecord, undoAction } from "../../helpers/actions.mjs";
+import { nearMissOnVehicle } from "../../helpers/reaction-state.mjs";
 import { migrateVehicleWeapons } from "../../helpers/migration.mjs";
 import { reactionCardFor } from "../../chat/reaction-card.mjs";
 import { postDamageCard, rollAllDamage } from "../../helpers/reaction-resolve.mjs";
-import { vehicleWeaponAttack } from "../../helpers/mob-attacks.mjs";
-import { applyRow } from "../../chat/attack-targets-card.mjs";
+import { vehicleRamAttack, vehicleWeaponAttack } from "../../helpers/mob-attacks.mjs";
+import { applyRow, evadeRow } from "../../chat/attack-targets-card.mjs";
 import { activeRows, childRowId } from "../../helpers/attack-targets.mjs";
 import {
   buildWeaponFire,
@@ -1310,6 +1311,15 @@ export default function register(quench) {
             });
             assert.equal(scene.tokens.get(rider.id).y, 300);
             assert.equal(scene.tokens.get(bystander.id).x, 500, "an unlinked copy isn't aboard");
+
+            // Dragged together: the rider has moved already, and isn't moved again.
+            await scene.updateEmbeddedDocuments("Token", [
+              { _id: car.id, x: 600 },
+              { _id: rider.id, x: 700 },
+            ]);
+            await settle(300);
+            assert.equal(scene.tokens.get(car.id).x, 600);
+            assert.equal(scene.tokens.get(rider.id).x, 700, "moved once, with the drag");
           } finally {
             await scene.delete();
             await deleteTestActor(v);
@@ -1347,6 +1357,89 @@ export default function register(quench) {
             assert.isNull(again, "still cooling down: asked, and declined");
           } finally {
             await message?.delete();
+            for (const x of [v, gunner, target]) await deleteTestActor(x);
+          }
+        });
+
+        it("a ram hits what it's aimed at: a seated crawler's Near Miss doesn't move it onto their vehicle", async function () {
+          const hit = { evade: { degree: "nearMissFail", success: false } };
+          assert.isTrue(
+            nearMissOnVehicle({}, hit, true),
+            "an Attack's Near Miss lands on the vehicle",
+          );
+          assert.isFalse(
+            nearMissOnVehicle({ ram: { vehicleUuid: "x" } }, hit, true),
+            "a ram's doesn't (phased fights)",
+          );
+
+          const mob = await createTestMob("redirect rammer");
+          const pc = await createTestCharacter("seated rammed");
+          const v = await drivenVehicle(mob, { system: { size: 4, move: 50 } });
+          const ride = await createTestVehicle("rammed ride", { system: { move: 0 } });
+          let message = null;
+          try {
+            await ride.update({
+              "system.occupants": [{ uuid: pc.uuid, role: "passenger", name: pc.name }],
+              "system.parked": true,
+            });
+            const evadeTotal = (
+              await withPinnedDice(PIN_D20_MID, () =>
+                CarlDice.rollEvadeCheck(pc, {
+                  difficulty: 0,
+                  skipDialog: true,
+                  post: false,
+                  isAction: false,
+                }),
+              )
+            ).total;
+            // A to-hit 1 over the pinned Evade: a Near Miss Fail.
+            const attack = {
+              ...vehicleRamAttack(mob, v, ramFormula(v)),
+              toHit: String(evadeTotal + 1),
+            };
+            message = await withFakeTargets([{ actor: pc }], () =>
+              CarlDice.rollMobAttack(mob, null, { attack, skipDialog: true }),
+            );
+            assert.exists(message);
+            await withPinnedDice(PIN_D20_MID, () => evadeRow(message, "t0", { skipDialog: true }));
+            await settle();
+            const row = game.messages.get(message.id).flags["carl-rpg"].targetRows.t0;
+            assert.equal(row.checks.evade.degree, "nearMissFail");
+            assert.isNull(row.redirectUuid, "the ram stays on the crawler");
+          } finally {
+            await message?.delete();
+            for (const x of [v, ride, mob, pc]) await deleteTestActor(x);
+          }
+        });
+
+        it("undoing a gunner's Attack takes their weapon's cooldown back", async function () {
+          const gunner = await crawlerWithSkill("undo gunner", "Aiming", 3, "dex");
+          const target = await createTestMob("undo target");
+          const v = await drivenVehicle(gunner);
+          const combat = await combatOf(target, gunner);
+          let message = null;
+          try {
+            const [gun] = await v.createEmbeddedDocuments("Item", [
+              weaponData("Undo Gun", { skill: "Aiming", cooldown: "5 minutes" }),
+            ]);
+            await combat.startCombat();
+            message = await withFakeTargets([{ actor: target }], () =>
+              withPinnedDice(PIN_D20_MID, () => fireVehicleWeapon(v, gun.id, { skipDialog: true })),
+            );
+            assert.exists(message, "fired");
+            const combatantId = combat.combatants.find((c) => c.actor === gunner).id;
+            const spent = actionRecord(combat, combatantId).spent;
+            assert.lengthOf(spent, 1, "one Attack Action");
+            assert.equal(spent[0].kind, "attack");
+            assert.exists(activeCooldown(v.items.get(gun.id)), "cooling down");
+            await undoAction(combat, combatantId, spent[0].id);
+            await waitFor(() => !activeCooldown(v.items.get(gun.id)), {
+              message: "the cooldown is still there",
+            });
+            assert.lengthOf(actionRecord(combat, combatantId).spent, 0);
+          } finally {
+            if (message && game.messages.get(message.id)) await message.delete();
+            await deleteTestCombat(combat);
             for (const x of [v, gunner, target]) await deleteTestActor(x);
           }
         });

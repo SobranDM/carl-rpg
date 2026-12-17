@@ -129,11 +129,12 @@ export function rowInjuryFight(row) {
  * @param {{isArea: boolean, target: {actor: Actor}|null}} context
  * @returns {object}
  */
-function rowSummary(row, checks, { isArea, target }) {
+function rowSummary(row, checks, { isArea, ram = false, target }) {
   const deciding = checks.evade ?? (checks.free?.success ? checks.free : null);
-  // Not an Area Attack: the vehicle is caught in it on its own row.
+  // Not an Area Attack: the vehicle is caught in it on its own row. Not a
+  // ram either: it hits what it was aimed at.
   const seat =
-    deciding && !deciding.success && deciding.degree === "nearMissFail" && !isArea && target
+    deciding && !deciding.success && deciding.degree === "nearMissFail" && !isArea && !ram && target
       ? vehicleSeatOf(target.actor)
       : null;
   const summary = {
@@ -187,7 +188,11 @@ export async function recordRowEvade(attack, row, target, result, { free }) {
     fight: fightStamp(target.actor),
   };
   const checks = { ...(row.checks ?? {}), [which]: check };
-  const summary = rowSummary(row, checks, { isArea: !!attack.flags[SCOPE].isArea, target });
+  const summary = rowSummary(row, checks, {
+    isArea: !!attack.flags[SCOPE].isArea,
+    ram: !!attack.flags[SCOPE].ram,
+    target,
+  });
   await moveAdvantage(
     attack,
     target,
@@ -222,7 +227,11 @@ export async function recordRowBlock(attack, row, target, result, { shield, rank
     rank,
   };
   const checks = { ...(row.checks ?? {}), block: check };
-  const summary = rowSummary(row, checks, { isArea: !!attack.flags[SCOPE].isArea, target });
+  const summary = rowSummary(row, checks, {
+    isArea: !!attack.flags[SCOPE].isArea,
+    ram: !!attack.flags[SCOPE].ram,
+    target,
+  });
   await updateCardMessage(attack, {
     flags: { [SCOPE]: { targetRows: { [row.id]: { checks: { block: check }, ...summary } } } },
   });
@@ -322,7 +331,11 @@ export async function reviseRow(attack, rowId, which, { interventions = [], rero
   check.interventions = interventions;
   gradeCheck(check);
   const checks = { ...row.checks, [which]: check };
-  const summary = rowSummary(row, checks, { isArea: !!attack.flags[SCOPE].isArea, target });
+  const summary = rowSummary(row, checks, {
+    isArea: !!attack.flags[SCOPE].isArea,
+    ram: !!attack.flags[SCOPE].ram,
+    target,
+  });
   return {
     write: async () => {
       await moveAdvantage(attack, target, before, summary.evade?.degree ?? null);
@@ -358,6 +371,7 @@ export async function clearRowEvade(attack, rowId, checkId, which = "evade") {
   const checks = { ...row.checks, [which]: null };
   const summary = rowSummary(which === "evade" ? { ...row, freeUsed: false } : row, checks, {
     isArea: !!attack.flags[SCOPE].isArea,
+    ram: !!attack.flags[SCOPE].ram,
     target,
   });
   const { ForcedDeletion } = foundry.data.operators;

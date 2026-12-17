@@ -24,7 +24,10 @@ import { findOwnedSkillLike } from "./race-class-grants.mjs";
 import { vehicleOccupants } from "./vehicle-state.mjs";
 import { mobAttacksOf, resolveMobAttack, vehicleWeaponAttack } from "./mob-attacks.mjs";
 import { cancelButton, showCarlDialog } from "../apps/carl-dialog.mjs";
-import { passCooldown, startCooldown } from "./cooldowns.mjs";
+import { COOLDOWN_PATH, cooldownToStart, passCooldown, tracksCooldown } from "./cooldowns.mjs";
+import { fightOf } from "./fights.mjs";
+import { noteUndo, takeAction } from "./actions.mjs";
+import { askGM, registerAskHandler } from "./chat-socket.mjs";
 
 /**
  * A vehicle's built-in weapons, in their sheet order.
@@ -119,9 +122,14 @@ export function buildWeaponFire(vehicle, ref, gunner) {
  * @returns {Actor[]}
  */
 export function gunnersFor(vehicle) {
+  return gunnersAboard(vehicle).filter((a) => game.user.isGM || a.isOwner);
+}
+
+/** The crawlers and Pets aboard, whoever owns them. */
+function gunnersAboard(vehicle) {
   return vehicleOccupants(vehicle)
     .map((o) => o.actor)
-    .filter((a) => a && rollsLikeCrawler(a) && (game.user.isGM || a.isOwner));
+    .filter((a) => a && rollsLikeCrawler(a));
 }
 
 /**
@@ -148,21 +156,83 @@ export async function fireVehicleWeapon(vehicle, ref, { gunner = null, skipDialo
   if (!shooter) return null;
   const fire = buildWeaponFire(vehicle, ref, shooter);
   if (!fire) return null;
-  // The weapon's own cooldown, asked and started here: the roll is cast
-  // from a stand-in Skill, which has none (startCooldown writes it only for
-  // the vehicle's owner).
+  // The weapon's own cooldown: asked here, and started as part of the
+  // gunner's Attack (the roll is cast from a stand-in Skill, which has none)
+  // - so undoing the Attack takes it back too.
   const weapon = resolveMobAttack(vehicle, ref);
   const pass = await passCooldown(weapon);
   if (!pass.ok) return null;
-  const message = await CarlDice.rollAttack(shooter, fire.item, {
-    skipDialog,
-    castAs: fire.castAs,
-    // Used early: the card says so.
-    cooldownAsked: pass,
-  });
-  if (message) await startCooldown(weapon);
-  return message;
+  return takeAction(
+    shooter,
+    "attack",
+    game.i18n.format("CARLRPG.Actions.Label.Attack", { name: fire.item.name }),
+    async (ctx) => {
+      const message = await CarlDice.rollAttack(shooter, fire.item, {
+        skipDialog,
+        castAs: fire.castAs,
+        // Used early: the card says so.
+        cooldownAsked: pass,
+        within: ctx,
+      });
+      if (message) await startWeaponCooldown(vehicle, weapon, shooter);
+      return message;
+    },
+  );
 }
+
+const START_COOLDOWN = "vehicleWeaponCooldown";
+
+/**
+ * Start a built-in weapon's cooldown for the gunner who fired it: counted in
+ * the gunner's fight (a vehicle is never in one), noted for undoing their
+ * Attack, and written by the GM when the gunner's player doesn't own the
+ * vehicle.
+ * @param {Actor} vehicle
+ * @param {Item} weapon
+ * @param {Actor} gunner
+ * @returns {Promise<void>}
+ */
+async function startWeaponCooldown(vehicle, weapon, gunner) {
+  if (!tracksCooldown(weapon)) return;
+  const state = cooldownToStart(weapon, { fight: fightOf(gunner) });
+  const prior = foundry.utils.getProperty(weapon, COOLDOWN_PATH) ?? null;
+  if (!state && !prior) return;
+  noteUndo(gunner, {
+    t: "cooldown",
+    uuid: weapon.uuid,
+    path: COOLDOWN_PATH,
+    prior,
+    id: state?.id ?? null,
+  });
+  if (weapon.isOwner) await weapon.update({ [COOLDOWN_PATH]: state });
+  else
+    await askGM(START_COOLDOWN, {
+      vehicleUuid: vehicle.uuid,
+      weaponId: weapon.id,
+      gunnerUuid: gunner.uuid,
+      state,
+    });
+}
+
+/**
+ * The GM's side: write it only for a gunner aboard that the asker owns, on
+ * one of that vehicle's weapons.
+ * @param {{vehicleUuid: string, weaponId: string, gunnerUuid: string, state: object|null}} data
+ * @param {User} user
+ * @returns {Promise<boolean>}
+ */
+async function startWeaponCooldownNow({ vehicleUuid, weaponId, gunnerUuid, state } = {}, user) {
+  const vehicle = fromUuidSync(vehicleUuid ?? "");
+  const weapon = vehicle?.items?.get(weaponId ?? "");
+  const gunner = fromUuidSync(gunnerUuid ?? "");
+  if (!weapon || !tracksCooldown(weapon) || !gunner?.testUserPermission(user, "OWNER"))
+    return false;
+  if (!gunnersAboard(vehicle).includes(gunner)) return false;
+  await weapon.update({ [COOLDOWN_PATH]: state ?? null });
+  return true;
+}
+
+registerAskHandler(START_COOLDOWN, startWeaponCooldownNow);
 
 /**
  * GM: a Mob aboard fires one built-in weapon at the user's targets, as its

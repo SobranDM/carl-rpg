@@ -202,13 +202,16 @@ export function hitBlockable(state, hit, { magicOk = false } = {}) {
  * (p.72): a single-target Attack whose deciding Evade was a Near Miss Fail,
  * on someone `seated` - the Reaction card goes by the vehicle the row was
  * resolved with, Resolution by where they sit at Lock (reaction-resolve.mjs).
+ * Never a ram: it hits what it was aimed at (docs/release-0.8.10.md).
  * @param {object} attack  The hit's Attack.
  * @param {object} hit
  * @param {boolean} seated
  * @returns {boolean}
  */
 export function nearMissOnVehicle(attack, hit, seated) {
-  return !!seated && !attack?.isArea && decidingEvade(hit)?.degree === "nearMissFail";
+  return (
+    !!seated && !attack?.isArea && !attack?.ram && decidingEvade(hit)?.degree === "nearMissFail"
+  );
 }
 
 /**
