@@ -9,6 +9,8 @@
  *    put on, that takes a Mob to 0 HB adds it to Mob Kills (a Boss to
  *    Important Kills); a Pet's, a Mob's or nobody's kill is no one's.
  *  - Spells' AI Favor field and the 0.9.0 migration's update.
+ *  - 0.9.1: sorting Mob Kills on the sheet by when added, name, or kills
+ *    (only the view; the stored list keeps the order the Mobs were added).
  */
 import CarlDice from "../../dice/dice.mjs";
 import { applyDamageWithResult } from "../../chat/damage-card.mjs";
@@ -25,6 +27,7 @@ import {
   creditKillingBlow,
   debuffApplier,
   mobKillName,
+  sortedMobKills,
 } from "../../helpers/mob-kills.mjs";
 import { addConditionToActor, buildConditionEntry } from "../../helpers/conditions.mjs";
 import { landDebuffs } from "../../helpers/land-debuffs.mjs";
@@ -40,6 +43,7 @@ import {
   deleteTestCombat,
   PIN_D20_MID,
   settle,
+  waitFor,
   withPinnedDice,
   withSetting,
 } from "../helpers.mjs";
@@ -738,6 +742,195 @@ export default function register(quench) {
             assert.deepEqual(game.actors.get(crawler.id).system.mobKills, [
               { name: "Goblin", count: 5 },
             ]);
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+      });
+
+      describe("Sorting Mob Kills (0.9.1)", function () {
+        const stored = [
+          { name: "goblin", count: 2 },
+          { name: "Rat 10", count: 5 },
+          { name: "Bugbear", count: 5 },
+          { name: "", count: 1 },
+          { name: "Rat 2", count: 1 },
+        ];
+        const order = (sort) => sortedMobKills(stored, sort).map((k) => k.index);
+
+        it("added: as stored, each row keeping its stored index", function () {
+          assert.deepEqual(order("added"), [0, 1, 2, 4, 3]);
+          assert.deepEqual(sortedMobKills(stored, "name")[0], {
+            name: "Bugbear",
+            count: 5,
+            index: 2,
+          });
+        });
+
+        it("name: alphabetical, case ignored, numbers in order", function () {
+          assert.deepEqual(order("name"), [2, 0, 4, 1, 3]);
+        });
+
+        it("kills: most first, then by name", function () {
+          assert.deepEqual(order("count"), [2, 1, 0, 4, 3]);
+        });
+
+        it("a line with no name yet stays at the bottom, and anything else is as added", function () {
+          for (const sort of ["added", "name", "count"]) assert.equal(order(sort).at(-1), 3);
+          assert.deepEqual(order("bogus"), order("added"));
+          assert.deepEqual(sortedMobKills(undefined, "name"), []);
+        });
+
+        /** The sheet's Mob Kills rows, top to bottom, by name. */
+        const shownNames = (sheet) =>
+          [...sheet.element.querySelectorAll(".carl-mob-kill .carl-mob-kill-name")].map(
+            (el) => el.value ?? el.textContent,
+          );
+        const clickSort = async (sheet, sort) => {
+          sheet.element.querySelector(`.carl-mob-kill-sort[data-sort="${sort}"]`).click();
+          await waitFor(
+            () =>
+              sheet.element
+                .querySelector(`.carl-mob-kill-sort[data-sort="${sort}"]`)
+                ?.getAttribute("aria-pressed") === "true",
+            { message: `the ${sort} button never lit` },
+          );
+        };
+
+        it("one line has no sort buttons; more have three, Added lit", async function () {
+          const crawler = await createTestCharacter("mob kill sorts", {
+            system: { mobKills: [{ name: "Goblin", count: 2 }] },
+          });
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            assert.notExists(crawler.sheet.element.querySelector(".carl-mob-kill-sorts"));
+            await crawler.update({
+              "system.mobKills": addMobKill(crawler.system.toObject().mobKills, "Rat"),
+            });
+            await waitFor(() => !!crawler.sheet.element.querySelector(".carl-mob-kill-sorts"));
+            const buttons = [...crawler.sheet.element.querySelectorAll(".carl-mob-kill-sort")];
+            assert.deepEqual(
+              buttons.map((b) => b.dataset.sort),
+              ["added", "name", "count"],
+            );
+            assert.deepEqual(
+              buttons.map((b) => b.getAttribute("aria-pressed")),
+              ["true", "false", "false"],
+            );
+            const box = crawler.sheet.element.querySelector(".carl-mob-kills-box");
+            assert.ok(
+              box
+                .querySelector(".carl-mob-kill-sorts")
+                .compareDocumentPosition(box.querySelector(".carl-mob-kills")) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+              "above the list",
+            );
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+
+        it("sorted by name, the GM's edit and delete change the right Mob", async function () {
+          const crawler = await createTestCharacter("mob kill sorted edits", {
+            system: {
+              mobKills: [
+                { name: "Rat", count: 1 },
+                { name: "Goblin", count: 2 },
+                { name: "Bugbear", count: 3 },
+              ],
+            },
+          });
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            await clickSort(crawler.sheet, "name");
+            assert.deepEqual(shownNames(crawler.sheet), ["Bugbear", "Goblin", "Rat"]);
+            const rows = crawler.sheet.element.querySelectorAll(".carl-mob-kill");
+            // The top row is Bugbear, stored last.
+            const count = rows[0].querySelector('input[name$=".count"]');
+            assert.equal(count.name, "system.mobKills.2.count");
+            count.value = "7";
+            await crawler.sheet.submit();
+            assert.deepEqual(game.actors.get(crawler.id).system.mobKills, [
+              { name: "Rat", count: 1 },
+              { name: "Goblin", count: 2 },
+              { name: "Bugbear", count: 7 },
+            ]);
+            await waitFor(() => shownNames(crawler.sheet).length === 3);
+            // Delete the middle row, Goblin (stored 2nd).
+            crawler.sheet.element
+              .querySelectorAll(".carl-mob-kill")[1]
+              .querySelector('[data-action="deleteArrayItem"]')
+              .click();
+            await waitFor(() => crawler.system.mobKills.length === 2, {
+              message: "the delete never landed",
+            });
+            assert.deepEqual(
+              crawler.system.mobKills.map((k) => k.name),
+              ["Rat", "Bugbear"],
+            );
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+
+        it("a kill recorded while sorted is stored last, and Added shows it last", async function () {
+          const crawler = await createTestCharacter("mob kill sorted kill", {
+            system: {
+              mobKills: [
+                { name: "Rat", count: 1 },
+                { name: "Goblin", count: 4 },
+              ],
+            },
+          });
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            await clickSort(crawler.sheet, "count");
+            assert.deepEqual(shownNames(crawler.sheet), ["Goblin", "Rat"]);
+            await crawler.update({
+              "system.mobKills": addMobKill(crawler.system.toObject().mobKills, "Apeman"),
+            });
+            await waitFor(() => shownNames(crawler.sheet).length === 3);
+            assert.deepEqual(shownNames(crawler.sheet), ["Goblin", "Apeman", "Rat"]);
+            assert.deepEqual(
+              crawler.system.mobKills.map((k) => k.name),
+              ["Rat", "Goblin", "Apeman"],
+              "stored in the order added",
+            );
+            await clickSort(crawler.sheet, "added");
+            assert.deepEqual(shownNames(crawler.sheet), ["Rat", "Goblin", "Apeman"]);
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+
+        it("on a sheet the user can only look at, sorting still works", async function () {
+          const crawler = await createTestCharacter("mob kill read-only", {
+            system: {
+              mobKills: [
+                { name: "Rat", count: 1 },
+                { name: "Goblin", count: 4 },
+              ],
+            },
+          });
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            // As Foundry leaves a sheet the user can't edit: the form's
+            // controls off, this box's fieldset with them (a GM can always edit).
+            crawler.sheet._toggleDisabled(true);
+            assert.isTrue(
+              crawler.sheet.element.querySelector(".carl-mob-kills-box").disabled,
+              "the box is switched off",
+            );
+            await clickSort(crawler.sheet, "name");
+            assert.deepEqual(shownNames(crawler.sheet), ["Goblin", "Rat"]);
           } finally {
             await crawler.sheet.close();
             await deleteTestActor(crawler);
