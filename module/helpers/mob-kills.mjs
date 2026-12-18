@@ -63,10 +63,12 @@ export const MOB_KILL_SORTS = ["added", "name", "count"];
  * stored list stays in the order the Mobs were first killed (a new one goes
  * last), which is what "added" shows, so each row keeps its stored `index`
  * for the GM's inputs and delete.
- *  - "name": alphabetical (case ignored, "Goblin 2" before "Goblin 10").
+ *  - "name": alphabetical (case and outer spaces ignored, "Goblin 2"
+ *    before "Goblin 10").
  *  - "count": most kills first, then by name.
- * Ties keep the stored order. A line with no name yet (just added by the GM)
- * stays at the bottom in every order.
+ * Ties keep the stored order. Sorted by name or kills, a line with no name
+ * (just added, or being retyped by the GM) goes to the bottom; "added"
+ * leaves every line where it is stored.
  * @param {Array<{name: string, count: number}>} list
  * @param {string} sort  One of MOB_KILL_SORTS; anything else is "added".
  * @returns {Array<{name: string, count: number, index: number}>}
@@ -78,14 +80,13 @@ export function sortedMobKills(list, sort) {
     index,
   }));
   const byName = (a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+    a.name.trim().localeCompare(b.name.trim(), undefined, { numeric: true, sensitivity: "base" });
   const order = {
     name: byName,
     count: (a, b) => b.count - a.count || byName(a, b),
   }[sort];
-  return rows.sort(
-    (a, b) => !a.name.trim() - !b.name.trim() || (order ? order(a, b) : 0) || a.index - b.index,
-  );
+  if (!order) return rows;
+  return rows.sort((a, b) => !a.name.trim() - !b.name.trim() || order(a, b) || a.index - b.index);
 }
 
 /**

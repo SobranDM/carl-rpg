@@ -295,7 +295,8 @@
 
     // Mob Kills (0.9.0): a Mob's name and its count per line, in two columns
     // across the tab; inputs and a trash icon for the GM. Sort buttons
-    // (0.9.1) sit above the list, the chosen one lit.
+    // (0.9.1) sit above the list, the chosen one lit. The list fills down the
+    // left column, then the right, so a sorted list reads top to bottom.
     .carl-mob-kills-box {
       .carl-mob-kill-sorts {
         display: flex;
@@ -336,23 +337,23 @@
       }
 
       .carl-mob-kills {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        columns: 2;
         column-gap: $padding-md;
-        row-gap: 2px;
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
       .carl-list-empty {
-        grid-column: 1 / -1;
+        column-span: all;
       }
 
       .carl-mob-kill {
         display: flex;
         align-items: center;
         gap: 6px;
+        margin-bottom: 2px;
+        break-inside: avoid;
 
         .carl-mob-kill-name {
           flex: 1 1 auto;
