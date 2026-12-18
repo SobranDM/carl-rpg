@@ -26,6 +26,7 @@ import {
   formatCrawlerNumber,
   killIconsHtml,
 } from "../../helpers/crawler-ai-text.mjs";
+import { petAiText, vehicleAiText } from "../../helpers/companion-ai-text.mjs";
 import { textSinceImport } from "../../pdf-import/fingerprint.mjs";
 import { parseMobs } from "../../pdf-import/parse-mobs.mjs";
 import {
@@ -38,6 +39,8 @@ import {
   createTestCharacter,
   createTestItem,
   createTestMob,
+  createTestPet,
+  createTestVehicle,
   deleteTestActor,
   useQuenchTimeout,
   withSetting,
@@ -222,6 +225,121 @@ export default function register(quench) {
           } finally {
             await crawler.sheet.close();
             await deleteTestActor(crawler);
+          }
+        });
+      });
+
+      describe("A Pet's and a Vehicle's AI Text (0.9.1)", function () {
+        useQuenchTimeout(this);
+
+        /** The made lines' text, then whatever follows them. */
+        const linesOf = (html) =>
+          [...new DOMParser().parseFromString(html, "text/html").body.children].map((p) =>
+            p.textContent.trim(),
+          );
+
+        it("a Pet: name, species and Level, then whose pet it is, then its own AI Text", async function () {
+          const owner = await createTestCharacter("pet owner");
+          const pet = await createTestPet("ai pet", {
+            system: {
+              ownerId: owner.id,
+              creatureType: "Mongoliensis",
+              attributes: { level: { value: 3 } },
+              aiText: "<p>Quench says rawr.</p>",
+            },
+          });
+          try {
+            assert.instanceOf(pet.system.schema.fields.aiText, foundry.data.fields.HTMLField);
+            assert.deepEqual(linesOf(petAiText(pet)), [
+              `${pet.name}. Mongoliensis. Level 3.`,
+              `This is a pet of Crawler ${owner.name}.`,
+              "Quench says rawr.",
+            ]);
+          } finally {
+            await deleteTestActor(pet);
+            await deleteTestActor(owner);
+          }
+        });
+
+        it("a Pet with no owner (or one since deleted) isn't bonded; no species, no species part", async function () {
+          const pet = await createTestPet("ai stray", {
+            system: { ownerId: "nobodyhere123456", attributes: { level: { value: 1 } } },
+          });
+          try {
+            assert.deepEqual(linesOf(petAiText(pet)), [
+              `${pet.name}. Level 1.`,
+              "This pet is not bonded with a crawler.",
+            ]);
+            await pet.update({ "system.ownerId": "", "system.aiText": "<p> </p>" });
+            assert.lengthOf(linesOf(petAiText(pet)), 2, "an empty paragraph adds nothing");
+          } finally {
+            await deleteTestActor(pet);
+          }
+        });
+
+        it("a Vehicle: its model, its own name, then Contraption; one name when they're the same", async function () {
+          const vehicle = await createTestVehicle("ai vehicle", {
+            system: { model: "Goblin Murder Dozer.", aiText: "<p>Quench says beep.</p>" },
+          });
+          try {
+            assert.instanceOf(vehicle.system.schema.fields.aiText, foundry.data.fields.HTMLField);
+            assert.deepEqual(linesOf(vehicleAiText(vehicle)), [
+              `Goblin Murder Dozer. ${vehicle.name}. Contraption.`,
+              "Quench says beep.",
+            ]);
+            await vehicle.update({ name: "goblin murder dozer" });
+            assert.deepEqual(linesOf(vehicleAiText(vehicle)), [
+              "goblin murder dozer. Contraption.",
+              "Quench says beep.",
+            ]);
+            await vehicle.update({ "system.model": "" });
+            assert.equal(linesOf(vehicleAiText(vehicle))[0], "goblin murder dozer. Contraption.");
+          } finally {
+            await deleteTestActor(vehicle);
+          }
+        });
+
+        it("their tokens show it, and only while the GM's setting is on", async function () {
+          const pet = await createTestPet("ai pet token");
+          const vehicle = await createTestVehicle("ai vehicle token");
+          try {
+            await withSetting("aiTextTooltips", true, () => {
+              assert.equal(aiTextOf(fakeToken(pet)), petAiText(pet));
+              assert.equal(aiTextOf(fakeToken(vehicle)), vehicleAiText(vehicle));
+            });
+            await withSetting("aiTextTooltips", false, () => {
+              assert.equal(aiTextOf(fakeToken(pet)), "");
+              assert.equal(aiTextOf(fakeToken(vehicle)), "");
+            });
+          } finally {
+            await deleteTestActor(pet);
+            await deleteTestActor(vehicle);
+          }
+        });
+
+        it("an AI Text box below the Biography, which saves", async function () {
+          const pet = await createTestPet("ai pet sheet");
+          const vehicle = await createTestVehicle("ai vehicle sheet");
+          try {
+            for (const actor of [pet, vehicle]) {
+              await actor.sheet.render({ force: true });
+              await actor.sheet.changeTab("description", "primary");
+              const tab = actor.sheet.element.querySelector('.tab[data-tab="description"]');
+              const editors = [...tab.querySelectorAll("prose-mirror")].map((e) => e.name);
+              assert.deepEqual(editors, ["system.biography", "system.aiText"], actor.type);
+              assert.exists(
+                tab.querySelector(".carl-ai-text-label[data-tooltip-text]"),
+                `${actor.type}: a hint on what it's shown under`,
+              );
+              await actor.sheet.close();
+              await actor.update({ "system.aiText": "<p>Quench flavor.</p>" });
+              await withSetting("aiTextTooltips", true, () =>
+                assert.include(aiTextOf(fakeToken(actor)), "Quench flavor.", actor.type),
+              );
+            }
+          } finally {
+            await deleteTestActor(pet);
+            await deleteTestActor(vehicle);
           }
         });
       });

@@ -516,10 +516,21 @@ export default function register(quench) {
           const pet = await Actor.create({
             name: `Quench xss ${foundry.utils.randomID()}`,
             type: "pet",
-            system: { biography: evil },
+            system: { biography: evil, aiText: evil },
+          });
+          const vehicle = await Actor.create({
+            name: `Quench xss ${foundry.utils.randomID()}`,
+            type: "vehicle",
+            system: { aiText: evil },
           });
           try {
-            for (const stored of [item._source.system.description, pet._source.system.biography]) {
+            for (const stored of [
+              item._source.system.description,
+              pet._source.system.biography,
+              // AI Text shows on hover to everyone (0.9.1).
+              pet._source.system.aiText,
+              vehicle._source.system.aiText,
+            ]) {
               assert.include(stored, "<p>kept</p>");
               assert.notInclude(stored, "<script");
               assert.notInclude(stored, "onerror");
@@ -527,6 +538,7 @@ export default function register(quench) {
           } finally {
             await item.delete();
             await deleteTestActor(pet);
+            await deleteTestActor(vehicle);
           }
         });
       });
