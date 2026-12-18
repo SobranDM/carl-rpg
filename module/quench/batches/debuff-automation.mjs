@@ -385,6 +385,36 @@ export default function register(quench) {
           }
         });
 
+        it("Blood Trail doesn't tick on a dead Mob", async function () {
+          const mob = await createTestMob("corpse", { system: { hb: { value: 0 } } });
+          try {
+            await addConditionToActor(mob, "bloodTrail");
+            const result = await processActorRoundEnd(mob);
+            assert.lengthOf(result.rolls, 0, "nothing rolled");
+            assert.lengthOf(result.lines, 0, "nothing on the card");
+            assert.equal(mob.system.hb.value, 0);
+            assert.include(keys(mob), "bloodTrail", "left on, as it was");
+          } finally {
+            await deleteTestActor(mob);
+          }
+        });
+
+        it("a Mob a Debuff kills takes nothing more from the next one that round", async function () {
+          // CON 1 -> 1 per HB slot: Blood Trail's 1d6 + Floor takes the last one.
+          const mob = await createTestMob("last slot", {
+            system: { hb: { value: 1 }, stats: { con: { value: 1 } } },
+          });
+          try {
+            await addConditionToActor(mob, "bloodTrail");
+            await addConditionToActor(mob, "poisoned");
+            const result = await withSetting("currentFloor", 1, () => processActorRoundEnd(mob));
+            assert.equal(mob.system.hb.value, 0);
+            assert.lengthOf(result.rolls, 1, "only Blood Trail rolled");
+          } finally {
+            await deleteTestActor(mob);
+          }
+        });
+
         it("CarlRPGCombat ticks durations when a real round ends (Combat#_onEndRound)", async function () {
           const actor = await createTestCharacter();
           let combat;
