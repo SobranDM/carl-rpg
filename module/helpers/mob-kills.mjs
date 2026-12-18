@@ -14,6 +14,8 @@
  *  - Only a crawler's kill counts. A Pet's isn't credited to anyone, nor is a
  *    Mob's, a vehicle explosion's, or a GM's own HB edit. Healing a dead Mob
  *    and killing it again counts again. The GM can edit the lines.
+ *  - Anyone can sort the list on the sheet, by name or kills (0.9.1,
+ *    sortedMobKills); the stored list keeps the order the Mobs were added.
  * Out of a fight too: a kill is a kill. (AI Favor only counts the attacks
  * made in a fight - helpers/attack-tally.mjs.)
  */
@@ -51,6 +53,40 @@ export function addMobKill(list, name) {
   if (found) found.count += 1;
   else kills.push({ name: wanted, count: 1 });
   return kills;
+}
+
+/** How the Details tab can order Mob Kills (0.9.1); "added" is the stored order. */
+export const MOB_KILL_SORTS = ["added", "name", "count"];
+
+/**
+ * Mob Kills in the order the sheet shows them. Only the view is sorted: the
+ * stored list stays in the order the Mobs were first killed (a new one goes
+ * last), which is what "added" shows, so each row keeps its stored `index`
+ * for the GM's inputs and delete.
+ *  - "name": alphabetical (case and outer spaces ignored, "Goblin 2"
+ *    before "Goblin 10").
+ *  - "count": most kills first, then by name.
+ * Ties keep the stored order. Sorted by name or kills, a line with no name
+ * (just added, or being retyped by the GM) goes to the bottom; "added"
+ * leaves every line where it is stored.
+ * @param {Array<{name: string, count: number}>} list
+ * @param {string} sort  One of MOB_KILL_SORTS; anything else is "added".
+ * @returns {Array<{name: string, count: number, index: number}>}
+ */
+export function sortedMobKills(list, sort) {
+  const rows = (list ?? []).map((k, index) => ({
+    name: String(k?.name ?? ""),
+    count: Number(k?.count) || 0,
+    index,
+  }));
+  const byName = (a, b) =>
+    a.name.trim().localeCompare(b.name.trim(), undefined, { numeric: true, sensitivity: "base" });
+  const order = {
+    name: byName,
+    count: (a, b) => b.count - a.count || byName(a, b),
+  }[sort];
+  if (!order) return rows;
+  return rows.sort((a, b) => !a.name.trim() - !b.name.trim() || order(a, b) || a.index - b.index);
 }
 
 /**

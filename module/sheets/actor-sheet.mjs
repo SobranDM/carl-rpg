@@ -72,6 +72,7 @@ import { petOwner } from "../helpers/pets.mjs";
 import { commandPet, describePetCommand, petFight } from "../helpers/pet-command.mjs";
 import { showCarlDialog } from "../apps/carl-dialog.mjs";
 import { PERMANENT_POTION_LIMIT } from "../helpers/consumables.mjs";
+import { MOB_KILL_SORTS, sortedMobKills } from "../helpers/mob-kills.mjs";
 import {
   boonAvailable,
   deityBenefitApplies,
@@ -225,6 +226,7 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
       clearSlot: CarlRPGActorSheet.#onClearSlot,
       tattooPlacement: CarlRPGActorSheet.#onTattooPlacement,
       sortList: CarlRPGActorSheet.#onSortList,
+      sortMobKills: CarlRPGActorSheet.#onSortMobKills,
       commandPet: CarlRPGActorSheet.#onCommandPet,
       openPetOwner: CarlRPGActorSheet.#onOpenPetOwner,
       drivingCheck: CarlRPGActorSheet.#onDrivingCheck,
@@ -423,6 +425,14 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
    * @type {Object<string, {key: string, dir: 1|-1}>}
    */
   #listSort = {};
+
+  /**
+   * How the Details tab orders Mob Kills (helpers/mob-kills.mjs
+   * sortedMobKills): a view preference like #listSort, kept by this
+   * client's sheet (Foundry reuses it when reopened) until the page reloads.
+   * @type {"added"|"name"|"count"}
+   */
+  #mobKillSort = "added";
 
   /** The Inventory's unopened loot boxes are shown (Show Loot Boxes). */
   #showBoxes = false;
@@ -669,7 +679,15 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
 
     const enrich = (html) => enrichDescription(html, actor, { rollData: context.rollData });
     context.biographyHTML = await enrich(actor.system.biography);
-    if (context.isMob) context.aiTextHTML = await enrich(actor.system.aiText);
+    // A Mob's AI Text box, and a Pet's or Vehicle's flavor under the lines
+    // made from its sheet (0.9.1, helpers/companion-ai-text.mjs).
+    context.hasAiText = context.isMob || context.isPet || context.isVehicle;
+    if (context.hasAiText) context.aiTextHTML = await enrich(actor.system.aiText);
+    context.aiTextHint = context.isPet
+      ? "CARLRPG.AiText.Pet.Hint"
+      : context.isVehicle
+        ? "CARLRPG.AiText.Vehicle.Hint"
+        : "";
     const descriptions = await itemDescriptions(actor.items);
     // Under a gear item's tooltip: the Spell it holds
     // (helpers/inherent-spells.mjs) and its cooldown (helpers/cooldowns.mjs).
@@ -776,6 +794,21 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     context.killBoxes = await build([
       { field: "importantKills", label: "CARLRPG.Actor.ImportantKills", wide: true },
     ]);
+    // Mob Kills in the chosen order, each row with its stored index (0.9.1).
+    context.mobKills = sortedMobKills(sys.mobKills, this.#mobKillSort);
+    context.mobKillSorts =
+      context.mobKills.length > 1
+        ? [
+            { sort: "added", icon: "fa-clock-rotate-left" },
+            { sort: "name", icon: "fa-arrow-down-a-z" },
+            { sort: "count", icon: "fa-arrow-down-wide-short" },
+          ].map((b) => ({
+            ...b,
+            label: `CARLRPG.Actor.MobKills.Sort.${b.sort}`,
+            hint: `CARLRPG.Actor.MobKills.Sort.${b.sort}Hint`,
+            active: b.sort === this.#mobKillSort,
+          }))
+        : [];
   }
 
   /**
@@ -1682,6 +1715,19 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
     if (current?.key !== sortKey) this.#listSort[list] = { key: sortKey, dir: 1 };
     else if (current.dir === 1) current.dir = -1;
     else delete this.#listSort[list];
+    return this.render();
+  }
+
+  /**
+   * A Mob Kills sort button: show the list in that order (only the view;
+   * the stored list keeps the order the Mobs were added).
+   * @private
+   */
+  static #onSortMobKills(event, target) {
+    event.preventDefault();
+    const { sort } = target.dataset;
+    if (!MOB_KILL_SORTS.includes(sort) || sort === this.#mobKillSort) return;
+    this.#mobKillSort = sort;
     return this.render();
   }
 

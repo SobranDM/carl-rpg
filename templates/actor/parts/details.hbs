@@ -153,18 +153,32 @@
 
     {{!-- Mobs this crawler landed the killing blow on, a line per Mob with
           its count (0.9.0, helpers/mob-kills.mjs); a Boss goes in Important
-          Kills instead. Only the GM edits them (grinding kills, fixes). --}}
+          Kills instead. Only the GM edits them (grinding kills, fixes).
+          Anyone can sort them (0.9.1): only the view is sorted, so each row
+          keeps its stored index for the inputs and delete. The sort controls
+          are links, not buttons: a sheet the user can only look at disables
+          this fieldset, and with it every button inside. --}}
     <fieldset class="carl-details-box wide carl-mob-kills-box">
       <legend data-tooltip-text="{{localize 'CARLRPG.Actor.MobKills.Hint'}}">{{localize "CARLRPG.Actor.MobKills.Title"}}</legend>
+      {{#if mobKillSorts.length}}
+      <div class="carl-mob-kill-sorts">
+        {{#each mobKillSorts as |button|}}
+        <a class="carl-mob-kill-sort{{#if button.active}} is-on{{/if}}" role="button" data-action="sortMobKills"
+          data-sort="{{button.sort}}" aria-pressed="{{#if button.active}}true{{else}}false{{/if}}"
+          data-tooltip-text="{{localize button.hint}}">
+          <i class="fas {{button.icon}}"></i>{{localize button.label}}</a>
+        {{/each}}
+      </div>
+      {{/if}}
       <ol class="carl-mob-kills">
-        {{#each system.mobKills as |kill index|}}
+        {{#each mobKills as |kill|}}
         <li class="carl-mob-kill">
           {{#if @root.isGM}}
-          <input type="text" class="carl-mob-kill-name" name="system.mobKills.{{index}}.name" value="{{kill.name}}"
+          <input type="text" class="carl-mob-kill-name" name="system.mobKills.{{kill.index}}.name" value="{{kill.name}}"
             aria-label="{{localize 'CARLRPG.Actor.MobKills.Name'}}" />
-          <input type="text" class="carl-w-tiny" name="system.mobKills.{{index}}.count" value="{{kill.count}}" data-dtype="Number"
+          <input type="text" class="carl-w-tiny" name="system.mobKills.{{kill.index}}.count" value="{{kill.count}}" data-dtype="Number"
             aria-label="{{localize 'CARLRPG.Actor.MobKills.Count'}}" />
-          <a class="item-control" data-action="deleteArrayItem" data-path="system.mobKills" data-index="{{index}}"
+          <a class="item-control" data-action="deleteArrayItem" data-path="system.mobKills" data-index="{{kill.index}}"
             data-tooltip-text="{{localize 'CARLRPG.Actor.MobKills.Remove'}}">
             <i class="fas fa-trash"></i>
           </a>

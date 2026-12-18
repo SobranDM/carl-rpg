@@ -57,10 +57,10 @@
         "htmlFields": ["description"]
       },
       "pet": {
-        "htmlFields": ["biography"]
+        "htmlFields": ["biography", "aiText"]
       },
       "vehicle": {
-        "htmlFields": ["biography"]
+        "htmlFields": ["biography", "aiText"]
       }
     },
     "Item": {

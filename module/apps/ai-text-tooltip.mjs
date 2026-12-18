@@ -1,5 +1,6 @@
 import { enrichDescription } from "../helpers/rich-text.mjs";
 import { crawlerAiText } from "../helpers/crawler-ai-text.mjs";
+import { petAiText, vehicleAiText } from "../helpers/companion-ai-text.mjs";
 
 const SCOPE = "carl-rpg";
 const SETTING = "aiTextTooltips";
@@ -12,7 +13,8 @@ const ROOM_PX = 380;
 
 /**
  * A Mob's AI Text (system.aiText) - or, since 0.8.10, the HUD's line on a
- * crawler (helpers/crawler-ai-text.mjs) - beside its token while it's hovered
+ * crawler (helpers/crawler-ai-text.mjs), and since 0.9.1 on a Pet or a
+ * Vehicle (helpers/companion-ai-text.mjs) - beside its token while it's hovered
  * (ruled 2026-11-21): Foundry's own tooltip, "AI" in its upper left, after
  * the usual tooltip delay; to the token's right, or its left by the screen's
  * edge. Anyone who can hover the token sees it - the AI tells a crawler
@@ -91,7 +93,7 @@ export function aiTextOf(placeable) {
 
 /**
  * What a token or pin shows, and the document its links and secrets are
- * read against: the Mob or crawler, or the pin's page.
+ * read against: the Mob, crawler, Pet or Vehicle, or the pin's page.
  * @param {Token|Note|null} placeable
  * @returns {{html: string, doc: foundry.abstract.Document}|null}
  */
@@ -104,8 +106,9 @@ function aiTextSource(placeable) {
     return page && hasText(html) ? { html, doc: page } : null;
   }
   const actor = placeable?.actor;
-  if (actor?.type === "character") {
-    const html = crawlerAiText(actor);
+  const made = { character: crawlerAiText, pet: petAiText, vehicle: vehicleAiText }[actor?.type];
+  if (made) {
+    const html = made(actor);
     return html ? { html, doc: actor } : null;
   }
   if (actor?.type !== "mob") return null;

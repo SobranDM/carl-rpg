@@ -50,6 +50,9 @@ export default class CarlRPGVehicle extends CarlRPGActorBase {
     const schema = super.defineSchema();
 
     schema.model = new fields.StringField({ required: true, blank: true, initial: "" });
+    // The System AI's flavor text, under the line it makes from the sheet
+    // (helpers/companion-ai-text.mjs): shown when its token is hovered.
+    schema.aiText = new fields.HTMLField({ required: true, blank: true });
     schema.size = new fields.NumberField({
       ...requiredInteger,
       initial: 5,

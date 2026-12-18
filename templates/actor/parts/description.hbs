@@ -1,6 +1,6 @@
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="description">
-  {{!-- Mobs and Pets: Biography only. A Character's version of this tab is
-        its Details tab (details.hbs). --}}
+  {{!-- Mobs, Pets, and Vehicles: Biography (a Mob's Notes), then AI Text. A
+        Character's version of this tab is its Details tab (details.hbs). --}}
   {{!-- The editor itself has no border/background while inactive (Foundry
         core only shows its rendered content, no chrome, until hovered) - a
         heading here is the only visual signal this section exists at all,
@@ -10,10 +10,13 @@
   <prose-mirror name="system.biography" toggled value="{{actor.system.biography}}" data-document-uuid="{{actor.uuid}}" {{#unless editable}}disabled{{/unless}}>
     {{{biographyHTML}}}
   </prose-mirror>
-  {{#if isMob}}
+  {{#if hasAiText}}
   {{!-- What the System AI tells crawlers (system.aiText): also shown when
-        its token is hovered (module/apps/ai-text-tooltip.mjs). --}}
-  <label class="resource-label carl-ai-text-label">{{localize "CARLRPG.AiText.Label"}}</label>
+        its token is hovered (module/apps/ai-text-tooltip.mjs). A Pet's or
+        Vehicle's (0.9.1) is its flavor, under the lines made from its sheet
+        (helpers/companion-ai-text.mjs). --}}
+  <label class="resource-label carl-ai-text-label"
+    {{#if aiTextHint}}data-tooltip-text="{{localize aiTextHint}}"{{/if}}>{{localize "CARLRPG.AiText.Label"}}</label>
   <prose-mirror name="system.aiText" toggled value="{{actor.system.aiText}}" data-document-uuid="{{actor.uuid}}" {{#unless editable}}disabled{{/unless}}>
     {{{aiTextHTML}}}
   </prose-mirror>

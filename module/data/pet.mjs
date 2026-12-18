@@ -90,6 +90,9 @@ export default class CarlRPGPet extends CarlRPGActorBase {
       choices: Object.keys(CONFIG.CARLRPG.sizes).map(Number),
     });
     schema.creatureType = new fields.StringField({ required: true, blank: true, initial: "" });
+    // The System AI's flavor text, under the lines it makes from the sheet
+    // (helpers/companion-ai-text.mjs): shown when its token is hovered.
+    schema.aiText = new fields.HTMLField({ required: true, blank: true });
     // "Speed 20+S" (p.231) - Move plus Step, as a crawler's.
     schema.move = new fields.NumberField({ ...requiredInteger, initial: 20, min: 0 });
     schema.step = new fields.NumberField({ ...requiredInteger, initial: 10, min: 0 });
