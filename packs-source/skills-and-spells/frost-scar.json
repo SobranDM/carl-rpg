@@ -76,6 +76,7 @@
     "range": "Melee",
     "duration": "",
     "cooldown": "",
+    "aiFavor": 1,
     "castingKeywords": [
       "attack"
     ],

@@ -135,6 +135,7 @@ import { applyFavoredClassSurcharge, effectiveManaCost } from "../helpers/mana-c
 import { dayNightAdvantage } from "../helpers/day-night.mjs";
 import { sizeAttackRows, sizeDamageBonus, sizeNote } from "../helpers/size-advantage.mjs";
 import { buildOpposedChoice, hardestTarget, opposedNote } from "./opposed.mjs";
+import { attackUseStamp } from "../helpers/attack-tally.mjs";
 
 /**
  * Net Advantage/Disadvantage don't stack (Playing the Game, p. 60): an
@@ -2648,6 +2649,11 @@ export default class CarlDice {
         castAs: castAs ? { spellData: castAs.spellData, rank: castAs.rank } : null,
       }),
     );
+
+    // A crawler's Attack in a fight counts toward their most-used attack
+    // (helpers/attack-tally.mjs): its AI Favor at the end of the combat.
+    const attackUse = attackUseStamp(actor, skillItem, { damageEffect: !!damageEffectItem });
+    if (attackUse) flags.attackUse = attackUse;
 
     const perRowDegrees = targetRowList.length > 1 && !isArea;
     const message = await createRollMessage({

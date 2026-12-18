@@ -15,6 +15,7 @@ import { updateCardMessage } from "../helpers/chat-socket.mjs";
 import { isImmuneToAllDamage } from "../helpers/damage-pipeline.mjs";
 import { takesConditions } from "../helpers/actor-kinds.mjs";
 import { ownsUuid } from "../helpers/token-resolution.mjs";
+import { debuffApplier } from "../helpers/mob-kills.mjs";
 
 const FOOTER_TEMPLATE = "systems/carl-rpg/templates/chat/target-effects-footer.hbs";
 
@@ -100,6 +101,8 @@ export async function onApplyTargetEffects(event, message) {
       const added = await addConditionToActor(actor, te.debuffKey, {
         stacks: te.stacks,
         source: te.sourceLabel,
+        // Who put it on: its damage is theirs (helpers/mob-kills.mjs).
+        sourceUuid: debuffApplier(message.getFlag("carl-rpg", "attackerUuid")),
         label: te.label,
       });
       // Not added (no GM answering): the button stays, to try again.

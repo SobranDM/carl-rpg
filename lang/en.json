@@ -163,6 +163,10 @@
         "Title": "Skills Only Raised by Magical Means",
         "Body": "Passive Skills can now be ground (the grinding errata), except where a Skill's Ranks \"only increase by magical means.\" These copies say so in their Limitation (or, like Character Actor, rise only by a rule of their own), so each was given the Advancement Gate that keeps it from advancing by use (nothing else on them changed):"
       },
+      "AiFavor": {
+        "Title": "AI Favor for Wimpy Attacks",
+        "Body": "At the end of a fight, crawlers now gain the AI Favor of the wimpy attack they used most. These Skills and Spells print an AI Favor rating in their text, so it was put in their AI Favor field (nothing else on them changed):"
+      },
       "Tattoos": {
         "Title": "Tattoos Have Their Own Section",
         "Body": "Tattoos aren't Accessories any more: the Equipment Doll has a Tattoos section of its own, and tattoos don't use Accessory slots. These items are named as tattoos, so each now goes in the Tattoos (one worn as an Accessory moved there, still worn). If one is only named like a tattoo, set its Worn on back to Accessory:"
@@ -1017,6 +1021,15 @@
         "goldSkullsHint": "Golden Skulls: one for each leaderboard (top ten) crawler this crawler has killed (p.17).",
         "bosses": "Boss Stars",
         "bossesHint": "Boss Stars: one for each Boss this crawler has killed (p.17)."
+      },
+      "MobKills": {
+        "Title": "Mob Kills",
+        "Hint": "The Mobs this crawler landed the killing blow on, counted. Damage from a Debuff counts for whoever put it on. A Boss is added to Important Things I've Killed instead. Only the GM can edit these.",
+        "Name": "Mob",
+        "Count": "Kills",
+        "Add": "Add a Mob",
+        "Remove": "Remove this Mob",
+        "Empty": "No Mob kills yet."
       }
     },
     "GearSlot": {
@@ -3034,6 +3047,16 @@
       "Skill": "Skill",
       "Choose": "Choose a Skill…",
       "None": "There's no Utility Skill this crawler doesn't already have."
+    },
+    "MostUsed": {
+      "Title": "Most Used Attacks",
+      "Crawler": "Crawler",
+      "Attack": "Most Used Attack",
+      "Times": "Times",
+      "AiFavor": "AI Favor",
+      "NoAttacks": "No attacks",
+      "WithDamageEffect": "{name} (Damage Effect)",
+      "TooShort": "The fight ended before round {rounds}, so it gives no AI Favor (p.175)."
     }
   },
   "TYPES": {

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.9.0
+
+- **AI Favor for Wimpy Attacks:** When a fight ends, each crawler gains the AI Favor of the attack they used most, and a chat card shows everyone's most-used attack.
+  - Spells now have an AI Favor field like Skills, filled in for the compendium Spells and for existing copies provided AI Favor is listed in the description.
+- **Mob Kills:** Landing the killing blow on a Mob adds it to a new Mob Kills section at the bottom of the Details tab. A Boss goes in Important Things I've Killed instead.
+  - Damage from a Debuff counts for whoever put it on, so a Mob that bleeds out from Blood Trail is still your kill.
+  - Multiple crawlers stacking a Debuff that kills gives credit to the most recent person to apply said Debuff.
+  - The GM can edit the list, for example to add kills from grinding.
+- **Dead Mobs Stop Bleeding:** A Mob at 0 HB no longer takes damage from Blood Trail or any other Debuff at the end of each round.
+
 ## 0.8.11
 
 - **Skills from Trying Rules Correction:** On the Tutorial Floors, the 2-Hour Tick now gives each crawler Rank 1 in only one Skill they tried untrained that session, chosen by their player. The rest are unmarked.

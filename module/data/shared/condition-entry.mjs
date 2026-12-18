@@ -41,6 +41,10 @@ export function defineConditionsField() {
         initial: null,
       }),
       source: new fields.StringField({ required: false, blank: true, initial: "" }),
+      // Who put it on (an attacker's token or actor uuid; 0.9.0), so the
+      // damage a Debuff deals is theirs: a Mob that Blood Trail finishes is
+      // their kill (helpers/mob-kills.mjs). Blank when added by hand.
+      sourceUuid: new fields.StringField({ required: false, blank: true, initial: "" }),
       durationType: new fields.StringField({
         required: false,
         nullable: true,

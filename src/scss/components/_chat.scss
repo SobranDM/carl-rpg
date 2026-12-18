@@ -580,6 +580,31 @@
     padding-left: 1.25em;
   }
 
+  // Most Used Attacks (0.9.0, helpers/attack-tally.mjs): a row per crawler.
+  .carl-most-used {
+    width: 100%;
+    margin: 4px 0;
+    border-collapse: collapse;
+    font-size: 12px;
+
+    th,
+    td {
+      padding: 2px 4px;
+      text-align: left;
+      border-bottom: 1px solid var(--carl-border-soft);
+    }
+
+    th:nth-child(n + 3),
+    td:nth-child(n + 3) {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
   .carl-consumable-apply button {
     width: 100%;
   }

@@ -27,6 +27,14 @@
           <label class="resource-label">{{localize "CARLRPG.Spell.Cooldown"}}</label>
           <input type="text" class="carl-w-short" name="system.cooldown" value="{{system.cooldown}}" />
         </div>
+        {{!-- A wimpy attack Spell's AI Favor (p.202), as on an Attack Skill:
+              gained for using it most in a fight (helpers/attack-tally.mjs). --}}
+        {{#if isAttackFlavored}}
+        <div>
+          <label class="resource-label">{{localize "CARLRPG.Skill.AiFavor"}}</label>
+          <input type="text" class="carl-w-tiny" name="system.aiFavor" value="{{system.aiFavor}}" data-dtype="Number" />
+        </div>
+        {{/if}}
         {{!-- The extra Health Bar a Shield-type Spell grants while it's on
               (modifiers.mjs computeActiveShieldSlots); 0 for any other Spell. --}}
         <div>

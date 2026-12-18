@@ -14,6 +14,10 @@ export default class CarlRPGSpell extends CarlRPGRankedItemBase {
     schema.areaOverride = new fields.StringField({ required: false, blank: true, initial: "" });
     schema.duration = new fields.StringField({ required: false, blank: true, initial: "" });
     schema.cooldown = new fields.StringField({ required: false, blank: true, initial: "" });
+    // "Low-damage Spells grant AI Favor to you if you use such a wimpy attack
+    // for a majority of your attacks" (p.202), as a Skill's (data/skill.mjs;
+    // helpers/attack-tally.mjs). 0.9.0.
+    schema.aiFavor = new fields.NumberField({ ...requiredInteger, initial: 0, min: 0 });
 
     schema.castingKeywords = new fields.ArrayField(
       new fields.StringField({

@@ -62,6 +62,7 @@
     "range": "50 feet",
     "duration": "",
     "cooldown": "",
+    "aiFavor": 1,
     "castingKeywords": [
       "attack"
     ],
