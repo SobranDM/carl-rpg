@@ -39,6 +39,7 @@ import { ownsUuid } from "../helpers/token-resolution.mjs";
 import { damageTypeLabel } from "../helpers/damage-types.mjs";
 import { formatList } from "../helpers/lists.mjs";
 import { occupantDr } from "../helpers/vehicle-state.mjs";
+import { creditKillingBlow } from "../helpers/mob-kills.mjs";
 
 const FOOTER_TEMPLATE = "systems/carl-rpg/templates/chat/damage-footer.hbs";
 
@@ -171,20 +172,23 @@ function formatDamageDigestLine(actor, result) {
  *   p.191). The pipeline only lets Shield absorb non-magic damage, so this
  *   runs it as if magic. armorPiercing: only Anti-Piercing gear's DR applies
  *   (damage-pipeline.mjs). extraDr: DR for this hit only (the vehicle the
- *   target rides, vehicle-state.mjs occupantDr).
+ *   target rides, vehicle-state.mjs occupantDr). by: the attacker's token or
+ *   actor uuid - a crawler whose hit takes a Mob to 0 HB gets the kill
+ *   (helpers/mob-kills.mjs).
  * @returns {Promise<string[]>} GM digest lines.
  */
 export async function applyDamageToActor(
   actor,
   damageByType,
   isMagic,
-  { noShield = false, armorPiercing = false, extraDr = 0 } = {},
+  { noShield = false, armorPiercing = false, extraDr = 0, by = null } = {},
 ) {
   return (
     await applyDamageWithResult(actor, damageByType, isMagic, {
       noShield,
       armorPiercing,
       extraDr,
+      by,
     })
   ).lines;
 }
@@ -197,14 +201,15 @@ export async function applyDamageToActor(
  * @param {Actor} actor
  * @param {Record<string, number>} damageByType
  * @param {boolean} isMagic
- * @param {{noShield?: boolean, extraDr?: number, armorPiercing?: boolean}} [options]
+ * @param {{noShield?: boolean, extraDr?: number, armorPiercing?: boolean, by?: string|null}} [options]
+ *   See applyDamageToActor.
  * @returns {Promise<{lines: string[], result: object, dying: boolean}>}
  */
 export async function applyDamageWithResult(
   actor,
   damageByType,
   isMagic,
-  { noShield = false, extraDr = 0, armorPiercing = false } = {},
+  { noShield = false, extraDr = 0, armorPiercing = false, by = null } = {},
 ) {
   const lines = [];
   const result = computeDamageApplication(damageByType, actor, isMagic || noShield, {
@@ -240,11 +245,11 @@ export async function applyDamageWithResult(
     const currentShield = actor.system.shield?.value ?? 0;
     updates["system.shield.value"] = Math.max(0, currentShield - result.shieldSlotsLost);
   }
-  if (result.slotsLost > 0) {
-    const currentHb = actor.system.hb?.value ?? 0;
-    updates["system.hb.value"] = Math.max(0, currentHb - result.slotsLost);
-  }
+  const hbBefore = actor.system.hb?.value ?? 0;
+  if (result.slotsLost > 0) updates["system.hb.value"] = Math.max(0, hbBefore - result.slotsLost);
   if (Object.keys(updates).length) await actor.update(updates);
+  // The killing blow (0.9.0): a crawler's hit that took a Mob to 0 HB.
+  if (by && result.slotsLost > 0) await creditKillingBlow(by, actor, hbBefore);
   // "...or you take at least 1 HB slot damage" (Terrified, Table 11).
   if (result.slotsLost > 0) {
     const ended = await removeConditionsWithMechanic(actor, "endsOnHbLoss");
@@ -300,6 +305,7 @@ export async function onApplyDamage(event, message) {
       ...(await applyDamageToActor(actor, damageByType, isMagic, {
         armorPiercing,
         extraDr: occupantDr(actor),
+        by: message.getFlag("carl-rpg", "attackerUuid") ?? null,
       })),
     );
   }

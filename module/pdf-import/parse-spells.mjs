@@ -21,6 +21,19 @@ const STAT_ABBR = new Set(Object.values(STATS));
 
 const FIELD_RE = /^(Mana Cost|Range|Duration|Limitations|Cooldown|AI Favor):\s*(.*)$/;
 const RANK_RE = /^Rank (\d+):\s*(.*)$/;
+
+/**
+ * The AI Favor a Skill's or Spell's text prints ("AI Favor: 2", "AI Favor:
+ * 1 (only if no Damage Effect is used)", p.175), from plain text or HTML.
+ * 0 when it prints none. Also used by the 0.9.0 migration (migration.mjs).
+ * @param {string} text
+ * @returns {number}
+ */
+export function aiFavorFromText(text) {
+  const plain = String(text ?? "").replace(/<[^>]*>/g, " ");
+  const match = plain.match(/AI Favor:\s*(\d+)/i);
+  return match ? Number(match[1]) : 0;
+}
 // The tag line under the flavor text, e.g. "Attack, Necrotic, Charisma, Favored: Cleric".
 const TYPE_RE =
   /^(Attack|Passive|Interrupt|Heal|Mind Control|Area of Effect|Strength|Dexterity|Constitution|Intelligence|Charisma|Favored)\b[^.]*$/;
@@ -206,6 +219,7 @@ function toItem(rawName, page, s) {
         range: f.Range ?? "",
         duration: f.Duration ?? "",
         cooldown: f.Cooldown ?? "",
+        aiFavor: aiFavorFromText(f["AI Favor"] ? `AI Favor: ${f["AI Favor"]}` : ""),
         castingKeywords: keywords,
         favoredClasses,
         opposedStat,

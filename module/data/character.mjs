@@ -133,7 +133,19 @@ export default class CarlRPGCharacter extends CarlRPGActorBase {
     // migrateData keeps their values in a flag, as Foundry drops keys the
     // schema doesn't know.
 
+    // A Boss's killing blow adds it here, on a line of its own (0.9.0,
+    // helpers/mob-kills.mjs).
     schema.importantKills = richText();
+    // Every other Mob the crawler landed the killing blow on, a line per Mob
+    // by its actor name, counted (0.9.0, helpers/mob-kills.mjs). Only the GM
+    // edits them on the Details tab (to add grinding kills).
+    schema.mobKills = new fields.ArrayField(
+      new fields.SchemaField({
+        name: text(),
+        count: new fields.NumberField({ ...requiredInteger, initial: 1, min: 0 }),
+      }),
+      { required: true, initial: [] },
+    );
     schema.clubs = richText();
     schema.personalSpace = new fields.SchemaField({
       tier: text(),

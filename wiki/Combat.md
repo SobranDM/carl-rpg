@@ -148,6 +148,25 @@ A failed Evade in a fight gives its Injury when combat ends (p.80): a Minor Inju
 - A chat card lists each crawler's Injuries, what they do, and how to heal them.
 - Outside a fight, the Attack card has a button to add the Injury instead.
 
+## AI Favor for Wimpy Attacks
+
+Some Attack Skills and Spells have an AI Favor rating, like Pugilism's 2 (p.175). Use one more than any other attack in a fight of at least three rounds, and you gain its AI Favor when the combat ends.
+
+- A chat card lists each crawler's most-used attack, how many times they used it, and the AI Favor they gained.
+- If two attacks are tied for the most, the one with more AI Favor counts.
+- Hand-to-hand Skills only give AI Favor without a Damage Effect (p.179). Uses with one are counted on their own, as "Pugilism (Damage Effect)", and give nothing.
+- Only Attacks made during the fight count. Undoing an Attack takes it back off the count.
+- AI Favor printed on gear, like a weapon's "AI Favor: 2 when fighting Bosses", is left to the GM.
+
+## Kills
+
+The crawler whose hit takes a Mob to 0 HB gets the kill. So does the crawler who put on a Debuff, like Blood Trail, that deals the final damage.
+
+- A Mob is added to **Mob Kills** at the bottom of the Details tab, one line per Mob with a count.
+- A Boss goes in **Important Things I've Killed** instead, on a line of its own. Its Boss star and Levels still come from the GM Toolbox's Boss Kill.
+- A Pet's kills and a Mob's kills count for no one, and neither does a GM's own change to a Mob's HB.
+- Only the GM can edit the Mob Kills lines, for example to add kills from grinding.
+
 ## Cooldowns
 
 Skills, Spells, Damage Effects, gear, and Mob Attacks can have a Cooldown ("5 minutes", "Once per round", "Once per day").

@@ -293,6 +293,45 @@
       }
     }
 
+    // Mob Kills (0.9.0): a Mob's name and its count per line, in two columns
+    // across the tab; inputs and a trash icon for the GM.
+    .carl-mob-kills-box {
+      .carl-mob-kills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: $padding-md;
+        row-gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .carl-list-empty {
+        grid-column: 1 / -1;
+      }
+
+      .carl-mob-kill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .carl-mob-kill-name {
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+
+        input.carl-w-tiny {
+          flex: 0 0 auto;
+          text-align: center;
+        }
+      }
+
+      .carl-mob-kill-count {
+        flex: 0 0 auto;
+        font-weight: 700;
+      }
+    }
+
     // Pronouns, Crawler# and Potions used.
     .carl-crawler-box {
       gap: 2px;

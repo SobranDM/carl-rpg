@@ -716,6 +716,26 @@
   margin: 4px 0;
   padding-left: 1.25em;
 }
+.carl-chat-card .carl-most-used {
+  width: 100%;
+  margin: 4px 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.carl-chat-card .carl-most-used th,
+.carl-chat-card .carl-most-used td {
+  padding: 2px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--carl-border-soft);
+}
+.carl-chat-card .carl-most-used th:nth-child(n+3),
+.carl-chat-card .carl-most-used td:nth-child(n+3) {
+  text-align: center;
+  white-space: nowrap;
+}
+.carl-chat-card .carl-most-used tr:last-child td {
+  border-bottom: none;
+}
 .carl-chat-card .carl-consumable-apply button {
   width: 100%;
 }
@@ -3539,6 +3559,35 @@
 .carl-rpg .carl-details-grid .carl-kills-box input {
   flex: 0 0 auto;
   text-align: center;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-mob-kills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+  row-gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-list-empty {
+  grid-column: 1/-1;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-mob-kill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-mob-kill .carl-mob-kill-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-mob-kill input.carl-w-tiny {
+  flex: 0 0 auto;
+  text-align: center;
+}
+.carl-rpg .carl-details-grid .carl-mob-kills-box .carl-mob-kill-count {
+  flex: 0 0 auto;
+  font-weight: 700;
 }
 .carl-rpg .carl-details-grid .carl-crawler-box {
   gap: 2px;

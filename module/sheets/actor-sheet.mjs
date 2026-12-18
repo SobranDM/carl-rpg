@@ -752,26 +752,30 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
   /**
    * The Character Details tab's rich text boxes (details.hbs), in layout
    * order: Personal Space's notes sit in its own fieldset with Tier/Size.
+   * Important Kills is apart (killBoxes), at the end beside Mob Kills.
    * @param {object} context
    * @param {(html: string) => Promise<string>} enrich
    */
   async #prepareDetailsBoxes(context, enrich) {
     const sys = context.system;
     context.detailsHTML = { personalSpace: await enrich(sys.personalSpace.notes) };
-    const boxes = [
+    const build = (boxes) =>
+      Promise.all(
+        boxes.map(async (box) => ({
+          ...box,
+          name: `system.${box.field}`,
+          value: sys[box.field] ?? "",
+          html: await enrich(sys[box.field]),
+        })),
+      );
+    context.detailsBoxes = await build([
       { field: "sponsors", label: "CARLRPG.Actor.Sponsors", hint: "CARLRPG.Actor.SponsorsHint" },
       { field: "clubs", label: "CARLRPG.Actor.Clubs" },
-      { field: "importantKills", label: "CARLRPG.Actor.ImportantKills", wide: true },
       { field: "story", label: "CARLRPG.Actor.Story", wide: true },
-    ];
-    context.detailsBoxes = await Promise.all(
-      boxes.map(async (box) => ({
-        ...box,
-        name: `system.${box.field}`,
-        value: sys[box.field] ?? "",
-        html: await enrich(sys[box.field]),
-      })),
-    );
+    ]);
+    context.killBoxes = await build([
+      { field: "importantKills", label: "CARLRPG.Actor.ImportantKills", wide: true },
+    ]);
   }
 
   /**

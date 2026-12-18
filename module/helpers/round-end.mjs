@@ -21,6 +21,7 @@
  *     "Damage from Debuffs bypasses DR, but other Resistances and
  *     Immunities still apply" (p.96) - computeDamageApplication's ignoreDr.
  *     Debuff damage is treated as magical, so a Shield pool doesn't absorb it.
+ *     A Mob at 0 HB is dead, so nothing more ticks on it.
  *     - A crawler that would drop to 0 HB makes an automatic CON Stat Check
  *       vs. 10 + Floor first: "On a Success, the Debuff ends, and the
  *       crawler avoids the damage" (p.96).
@@ -64,6 +65,8 @@ import { currentFloor } from "./floor.mjs";
 import { addCombatInjuries, injuriesSection, unmarkRows } from "./combat-injuries.mjs";
 import { whileFightEnds } from "./fights.mjs";
 import { formatList } from "./lists.mjs";
+import { creditKillingBlow } from "./mob-kills.mjs";
+import { awardMostUsedAttacks } from "./attack-tally.mjs";
 
 /** An entry's own duration type (Potion Sickness's Poisoned) wins over its preset's. */
 function durationTypeOf(condition) {
@@ -72,6 +75,19 @@ function durationTypeOf(condition) {
 
 function mechanicsOf(condition) {
   return CARLRPG.debuffs[condition.key]?.mechanics ?? null;
+}
+
+/**
+ * Who put this Debuff on last: of the entries with its key (a stackable
+ * Debuff's applications, oldest first), the latest that has an applier.
+ * null when none has one (added by hand).
+ * @param {object[]} conditions
+ * @param {object} condition
+ * @returns {string|null}
+ */
+export function latestApplier(conditions, condition) {
+  const same = conditions.filter((c) => c.key === condition.key && c.sourceUuid);
+  return same.at(-1)?.sourceUuid ?? null;
 }
 
 /**
@@ -191,11 +207,15 @@ async function runActorRoundEnd(actor) {
   const dyingActive = !!dying && actor.getFlag("carl-rpg", "dyingAnnounced") !== dying.id;
   let announceDeath = false;
   let slotsLostTotal = 0;
+  // Who the Debuff that dealt the last of its HB came from (helpers/mob-kills.mjs).
+  let killerUuid = null;
 
-  // 1. Damage-dealing Debuffs.
+  // 1. Damage-dealing Debuffs - none on a Mob at 0 HB, already dead or
+  // killed by an earlier one this round.
   for (const condition of conditions) {
     const dot = mechanicsOf(condition)?.dot;
     if (!dot || removeIds.has(condition.id)) continue;
+    if (diesAtZeroHb(actor) && hb <= 0) break;
     const label = esc(conditionLabel(condition));
 
     // "Each time a Dying Crawler would take damage from any source, they
@@ -251,6 +271,10 @@ async function runActorRoundEnd(actor) {
     }
 
     const slotsLost = Math.min(result.slotsLost, hb);
+    // The tick that takes the creature to 0 is the kill of whoever put this
+    // Debuff on last (ruled 2026-12-18): a stackable one is an entry per
+    // application, so the latest of its key that has an applier.
+    if (hb > 0 && slotsLost >= hb) killerUuid = latestApplier(conditions, condition);
     hb -= slotsLost;
     slotsLostTotal += slotsLost;
     lines.push(
@@ -326,6 +350,8 @@ async function runActorRoundEnd(actor) {
     updates,
     inQueue: true,
   });
+  // A Mob a Debuff finished is the kill of whoever put that Debuff on (0.9.0).
+  if (killerUuid) await creditKillingBlow(killerUuid, actor, startHb);
 
   return { lines, gmLines, rolls, rollMeta };
 }
@@ -444,6 +470,13 @@ export async function processCombatEnd(combat) {
   const failed = [];
   const card = await whileFightEnds(combat.id, () => endCombat(combat, failed));
   if (failed.length) await unmarkRows(failed);
+  // Each crawler's most-used attack, and the AI Favor it gives (0.9.0,
+  // helpers/attack-tally.mjs) - its own card.
+  try {
+    await awardMostUsedAttacks(combat);
+  } catch (err) {
+    console.error("CarlRPG | Awarding AI Favor for the most-used attacks failed", err);
+  }
   return card;
 }
 

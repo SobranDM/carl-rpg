@@ -960,6 +960,9 @@ async function applyRowDamage(message, row, target) {
         // The vehicle the target rides (p.73) - not on a ram's share or an
         // explosion's row, which have their own rule (vehicle-ram.mjs).
         extraDr: row.role === "occupant" ? 0 : occupantDr(target.actor),
+        // A crawler's hit that takes a Mob to 0 HB is their kill (helpers/
+        // mob-kills.mjs); a Pet's, a Mob's or an explosion's is no one's.
+        by: flags.attackerUuid ?? null,
       })),
     );
   }
@@ -970,7 +973,11 @@ async function applyRowDamage(message, row, target) {
     lines.push(...(await afterRamRowApplied(message, row, target.actor, outcome.damage)));
   if (outcome.effects)
     lines.push(
-      ...(await landDebuffs(target.actor, flags.targetEffects, row, flags.damageByType)).lines,
+      ...(
+        await landDebuffs(target.actor, flags.targetEffects, row, flags.damageByType, {
+          by: flags.attackerUuid ?? null,
+        })
+      ).lines,
     );
   return noteDigest(message, row.id, lines);
 }

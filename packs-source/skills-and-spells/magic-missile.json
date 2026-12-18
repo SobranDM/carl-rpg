@@ -73,6 +73,7 @@
     "range": "Within your line of sight",
     "duration": "",
     "cooldown": "",
+    "aiFavor": 1,
     "castingKeywords": [
       "attack"
     ],

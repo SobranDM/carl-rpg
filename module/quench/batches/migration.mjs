@@ -1,4 +1,5 @@
 import {
+  AI_FAVOR_MIGRATION_ID,
   AI_TEXT_NOTICE_ID,
   announceWeaponSkill,
   applySkillSettingBoxesOn,
@@ -122,10 +123,10 @@ export default function register(quench) {
           assert.includeMembers(p.record, ["some-later-fix", HAND]);
         });
 
-        it("are 0.7.0, 0.8.0, 0.8.2, 0.8.6, 0.8.7 and 0.8.10 migrations, and a world that ran them under their old 0.6.0 ids reruns none", function () {
+        it("are 0.7.0, 0.8.0, 0.8.2, 0.8.6, 0.8.7, 0.8.10 and 0.9.0 migrations, and a world that ran them under their old 0.6.0 ids reruns none", function () {
           for (const m of MIGRATIONS) {
             assert.include(
-              ["0.7.0", "0.8.0", "0.8.2", "0.8.6", "0.8.7", "0.8.10"],
+              ["0.7.0", "0.8.0", "0.8.2", "0.8.6", "0.8.7", "0.8.10", "0.9.0"],
               m.version,
               m.id,
             );
@@ -156,6 +157,7 @@ export default function register(quench) {
             ADVANCEMENT_GATES_MIGRATION_ID,
             TATTOOS_MIGRATION_ID,
             VEHICLE_WEAPONS_MIGRATION_ID,
+            AI_FAVOR_MIGRATION_ID,
           ]);
           const p = migrationPlan({ done: oldIds, hasContent: true });
           assert.sameMembers(

@@ -39,9 +39,11 @@ export function dyingRounds(sys) {
  * whether it was added manually from the Conditions tab or automatically
  * from an Attack/Spell's targetEffects.
  * @param {string} key  Key into CONFIG.CARLRPG.debuffs, or "custom".
- * @param {{stacks?: number, source?: string, label?: string}} [options]
+ * @param {{stacks?: number, source?: string, sourceUuid?: string, label?: string}} [options]
  *   `label` overrides the debuff's default localized label (e.g. an
  *   Upgrade-authored display override); omit to use the preset's own label.
+ *   `sourceUuid`: who put it on (data/shared/condition-entry.mjs) - set only
+ *   when given.
  * @param {{inFight?: boolean}} [where]  inFight: false when the creature
  *   isn't in a started fight, so a Debuff measured in rounds runs on the
  *   clock instead.
@@ -49,7 +51,7 @@ export function dyingRounds(sys) {
  */
 export function buildConditionEntry(
   key,
-  { stacks = 1, source = "", label = "" } = {},
+  { stacks = 1, source = "", sourceUuid = "", label = "" } = {},
   { inFight = true } = {},
 ) {
   const preset = CONFIG.CARLRPG.debuffs[key];
@@ -60,6 +62,7 @@ export function buildConditionEntry(
     remaining: preset?.durationType === "rounds" ? (preset.durationValue ?? null) : null,
     source,
   };
+  if (sourceUuid) entry.sourceUuid = sourceUuid;
   // "Until the end of 10 minutes" (Shit-Faced), "...of 1 hour" (Sore as
   // Shit), "until the end of the combat or 5 minutes" (Burned...): on the
   // world clock, ended by the expiry sweep (module/helpers/expiry.mjs). A
@@ -115,7 +118,11 @@ export async function addConditionToActor(actor, key, options = {}) {
  * @param {object} sys  The actor's system data.
  * @param {object[]} list  Changed in place.
  * @param {string} key
- * @param {{stacks?: number, source?: string, label?: string}} options
+ * @param {{stacks?: number, source?: string, sourceUuid?: string, label?: string}} options
+ *   A refreshed Debuff is rebuilt from these, so its `sourceUuid` is the
+ *   latest applier's; a stackable one is an entry per application, and its
+ *   kill goes to the latest of them (round-end.mjs latestApplier; ruled
+ *   2026-12-18, docs/release-0.9.0.md).
  * @param {{inFight?: boolean}} [where]  See buildConditionEntry.
  */
 function addEntry(sys, list, key, options, where = {}) {
@@ -131,9 +138,12 @@ function addEntry(sys, list, key, options, where = {}) {
       // Refreshed (its duration, if it has one) - except Dying's countdown:
       // re-applying it must not hand back rounds already lost.
       if (!preset.mechanics?.countdown) {
+        // Put on again by no one in particular (by hand), it keeps the
+        // applier it had: the latest that has one gets its kill.
+        const sourceUuid = options.sourceUuid || list[existingIndex].sourceUuid || "";
         list[existingIndex] = buildConditionEntry(
           key,
-          { ...options, stacks: list[existingIndex].stacks },
+          { ...options, stacks: list[existingIndex].stacks, ...(sourceUuid ? { sourceUuid } : {}) },
           where,
         );
       }
@@ -149,7 +159,13 @@ function addEntry(sys, list, key, options, where = {}) {
     list.push(entry);
   }
   for (const extraKey of preset?.mechanics?.alsoApplies ?? []) {
-    addEntry(sys, list, extraKey, { source: options.source ?? "" }, where);
+    addEntry(
+      sys,
+      list,
+      extraKey,
+      { source: options.source ?? "", sourceUuid: options.sourceUuid ?? "" },
+      where,
+    );
   }
 }
 

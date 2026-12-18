@@ -45,6 +45,7 @@ import { vehicleRamAttack } from "./mob-attacks.mjs";
 import { buildAttackTargetsFooter } from "../chat/attack-targets-card.mjs";
 import { esc } from "./html.mjs";
 import { currentFloor } from "./floor.mjs";
+import { attackUseStamp } from "./attack-tally.mjs";
 
 const SCOPE = "carl-rpg";
 
@@ -185,6 +186,10 @@ async function crawlerRam(vehicle, driver, targets, { skipDialog, loc }) {
     attackerUuid: driver.uuid,
     ram: recoil.ram,
   };
+  // A crawler's ram is their Attack: it counts toward their most-used attack
+  // (helpers/attack-tally.mjs), worth no AI Favor.
+  const attackUse = attackUseStamp(driver, null, { name: loc("Ram.AttackName") });
+  if (attackUse) flags.attackUse = attackUse;
   const body = [
     `<p>${esc(loc(larger ? "Ram.LargerTarget" : "Ram.Recoil"))}</p>`,
     trained

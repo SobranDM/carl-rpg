@@ -4,8 +4,19 @@
       fixed slot lists - CarlRPGCharacter.migrateData folded them in).
       The Kills row comes first, then the Crawler section (Pronouns,
       Crawler#, Size, Popularity, Potions used);
-      Personal Space keeps Tier and Size as their own inputs. The Deity is
-      on the Benefits tab (benefits.hbs). --}}
+      Personal Space keeps Tier and Size as their own inputs. Important
+      Kills and Mob Kills come last, together. The Deity is on the Benefits
+      tab (benefits.hbs). --}}
+{{!-- One rich text box (actor-sheet.mjs #prepareDetailsBoxes). --}}
+{{#*inline "carlDetailsBox"}}
+<fieldset class="carl-details-box {{#if wide}}wide{{/if}}">
+  <legend>{{localize label}}</legend>
+  {{#if hint}}<p class="carl-hint">{{localize hint}}</p>{{/if}}
+  <prose-mirror name="{{name}}" toggled value="{{value}}" data-document-uuid="{{@root.actor.uuid}}" {{#unless @root.editable}}disabled{{/unless}}>
+    {{{html}}}
+  </prose-mirror>
+</fieldset>
+{{/inline}}
 <section class="tab scrollable {{tab.cssClass}}" data-group="primary" data-tab="description">
   <div class="carl-details-grid">
     {{!-- Kills by the crawler's name (p.17, Table 1), one row across both
@@ -105,13 +116,7 @@
     </fieldset>
 
     {{#each detailsBoxes as |box|}}
-    <fieldset class="carl-details-box {{#if box.wide}}wide{{/if}}">
-      <legend>{{localize box.label}}</legend>
-      {{#if box.hint}}<p class="carl-hint">{{localize box.hint}}</p>{{/if}}
-      <prose-mirror name="{{box.name}}" toggled value="{{box.value}}" data-document-uuid="{{@root.actor.uuid}}" {{#unless @root.editable}}disabled{{/unless}}>
-        {{{box.html}}}
-      </prose-mirror>
-    </fieldset>
+    {{> carlDetailsBox box}}
     {{/each}}
 
     {{!-- Awarded achievements (data/achievement.mjs), newest first: its
@@ -138,6 +143,46 @@
       <prose-mirror name="system.biography" toggled value="{{actor.system.biography}}" data-document-uuid="{{actor.uuid}}" {{#unless editable}}disabled{{/unless}}>
         {{{biographyHTML}}}
       </prose-mirror>
+    </fieldset>
+
+    {{!-- Important Kills, then Mob Kills, kept together at the end: a Boss's
+          killing blow adds it here (helpers/mob-kills.mjs). --}}
+    {{#each killBoxes as |box|}}
+    {{> carlDetailsBox box}}
+    {{/each}}
+
+    {{!-- Mobs this crawler landed the killing blow on, a line per Mob with
+          its count (0.9.0, helpers/mob-kills.mjs); a Boss goes in Important
+          Kills instead. Only the GM edits them (grinding kills, fixes). --}}
+    <fieldset class="carl-details-box wide carl-mob-kills-box">
+      <legend data-tooltip-text="{{localize 'CARLRPG.Actor.MobKills.Hint'}}">{{localize "CARLRPG.Actor.MobKills.Title"}}</legend>
+      <ol class="carl-mob-kills">
+        {{#each system.mobKills as |kill index|}}
+        <li class="carl-mob-kill">
+          {{#if @root.isGM}}
+          <input type="text" class="carl-mob-kill-name" name="system.mobKills.{{index}}.name" value="{{kill.name}}"
+            aria-label="{{localize 'CARLRPG.Actor.MobKills.Name'}}" />
+          <input type="text" class="carl-w-tiny" name="system.mobKills.{{index}}.count" value="{{kill.count}}" data-dtype="Number"
+            aria-label="{{localize 'CARLRPG.Actor.MobKills.Count'}}" />
+          <a class="item-control" data-action="deleteArrayItem" data-path="system.mobKills" data-index="{{index}}"
+            data-tooltip-text="{{localize 'CARLRPG.Actor.MobKills.Remove'}}">
+            <i class="fas fa-trash"></i>
+          </a>
+          {{else}}
+          <span class="carl-mob-kill-name">{{kill.name}}</span>
+          <span class="carl-mob-kill-count">{{kill.count}}</span>
+          {{/if}}
+        </li>
+        {{else}}
+        <li class="carl-hint carl-list-empty">{{localize "CARLRPG.Actor.MobKills.Empty"}}</li>
+        {{/each}}
+      </ol>
+      {{#if @root.isGM}}
+      <a class="item-control carl-add-link" data-action="addArrayItem" data-path="system.mobKills"
+        data-template="{&quot;name&quot;:&quot;&quot;,&quot;count&quot;:1}">
+        <i class="fas fa-plus"></i> {{localize "CARLRPG.Actor.MobKills.Add"}}
+      </a>
+      {{/if}}
     </fieldset>
   </div>
 </section>

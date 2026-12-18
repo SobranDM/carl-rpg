@@ -67,6 +67,7 @@ import { unlinkedTokenActors } from "./token-resolution.mjs";
 import { migrateGearSkills } from "./gear-skills.mjs";
 import { formatList } from "./lists.mjs";
 import { gateFromLimitation } from "./advancement-gate.mjs";
+import { aiFavorFromText } from "../pdf-import/parse-spells.mjs";
 
 const SCOPE = "carl-rpg";
 export const MIGRATION_SETTING = "completedMigrations";
@@ -129,6 +130,9 @@ export const TATTOOS_MIGRATION_ID = "0.8.10-tattoos";
 
 /** 0.8.10: a Vehicle's built-in weapons as `mobAttack` items (migrateVehicleWeapons). */
 export const VEHICLE_WEAPONS_MIGRATION_ID = "0.8.10-vehicle-weapons";
+
+/** 0.9.0: a Skill's or Spell's printed AI Favor in its field (migrateAiFavor). */
+export const AI_FAVOR_MIGRATION_ID = "0.9.0-ai-favor";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -2855,6 +2859,65 @@ async function migrateAdvancementGates({ fail = NO_FAIL } = {}) {
 }
 
 /* -------------------------------------------------- */
+/*  0.9.0: AI Favor in its field                      */
+/* -------------------------------------------------- */
+
+/**
+ * The update a Skill or Spell needs for 0.9.0's most-used attack AI Favor
+ * (helpers/attack-tally.mjs): the AI Favor its text prints ("AI Favor: 2"),
+ * only where the field is still 0. Spells had no field before 0.9.0.
+ * @param {Item|object} item
+ * @returns {object|null}  {_id, "system.aiFavor"}, or null.
+ */
+export function aiFavorUpdate(item) {
+  if (!["skill", "spell"].includes(item?.type) || (item.system?.aiFavor ?? 0) > 0) return null;
+  const favor = aiFavorFromText(item.system?.description);
+  return favor > 0 ? { _id: item.id, "system.aiFavor": favor } : null;
+}
+
+/**
+ * 0.9.0 gives AI Favor for a wimpy attack used most in a fight (p.175, p.202),
+ * read from a Skill's or Spell's AI Favor field. Spells had none, and an
+ * imported Skill may have it only in its text: every copy whose text prints it
+ * and whose field is 0 gets it - on world Actors, unlinked tokens' own items,
+ * the Items directory and world compendiums. The GM gets a whispered list.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+async function migrateAiFavor({ fail = NO_FAIL } = {}) {
+  let changed = 0;
+  let errors = 0;
+  const lines = [];
+  const onError = (where, err) => {
+    errors += 1;
+    fail(where, err);
+  };
+  await forEachItemHolder(
+    async (label, items, write) => {
+      try {
+        const updates = [...items].map(aiFavorUpdate).filter(Boolean);
+        if (!updates.length) return;
+        const written = await write(updates);
+        changed += written.length;
+        const names = writtenNames(items, updates, written);
+        if (!names.length) return;
+        lines.push(
+          game.i18n.format("CARLRPG.Migration.Refresh.Line", {
+            name: esc(label),
+            items: formatList(names.map(esc)),
+          }),
+        );
+      } catch (err) {
+        console.error(`carl-rpg | 0.9.0 migration: couldn't update the items of ${label}`, err);
+        onError(label, err);
+      }
+    },
+    { step: "0.9.0", onError, tokens: true },
+  );
+  if (lines.length) await whisperGmList("AiFavor", lines);
+  return { changed, errors };
+}
+
+/* -------------------------------------------------- */
 /*  0.8.10: Tattoos are not Accessories               */
 /* -------------------------------------------------- */
 
@@ -3027,6 +3090,7 @@ export const MIGRATIONS = [
   { id: ADVANCEMENT_GATES_MIGRATION_ID, version: "0.8.10", run: migrateAdvancementGates },
   { id: TATTOOS_MIGRATION_ID, version: "0.8.10", run: migrateTattoos },
   { id: VEHICLE_WEAPONS_MIGRATION_ID, version: "0.8.10", run: migrateVehicleWeapons },
+  { id: AI_FAVOR_MIGRATION_ID, version: "0.9.0", run: migrateAiFavor },
 ];
 
 /**
