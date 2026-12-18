@@ -759,8 +759,12 @@ export default function register(quench) {
         ];
         const order = (sort) => sortedMobKills(stored, sort).map((k) => k.index);
 
-        it("added: as stored, each row keeping its stored index", function () {
-          assert.deepEqual(order("added"), [0, 1, 2, 4, 3]);
+        it("added: as stored, a line with no name included", function () {
+          assert.deepEqual(order("added"), [0, 1, 2, 3, 4]);
+        });
+
+        it("name: alphabetical, case ignored, numbers in order, each row keeping its stored index", function () {
+          assert.deepEqual(order("name"), [2, 0, 4, 1, 3]);
           assert.deepEqual(sortedMobKills(stored, "name")[0], {
             name: "Bugbear",
             count: 5,
@@ -768,16 +772,20 @@ export default function register(quench) {
           });
         });
 
-        it("name: alphabetical, case ignored, numbers in order", function () {
-          assert.deepEqual(order("name"), [2, 0, 4, 1, 3]);
+        it("name: spaces the GM typed around a name don't move it", function () {
+          const typed = [{ name: "Bugbear" }, { name: " Rat" }, { name: "Aardvark " }];
+          assert.deepEqual(
+            sortedMobKills(typed, "name").map((k) => k.index),
+            [2, 0, 1],
+          );
         });
 
         it("kills: most first, then by name", function () {
           assert.deepEqual(order("count"), [2, 1, 0, 4, 3]);
         });
 
-        it("a line with no name yet stays at the bottom, and anything else is as added", function () {
-          for (const sort of ["added", "name", "count"]) assert.equal(order(sort).at(-1), 3);
+        it("sorted, a line with no name goes to the bottom; anything else is as added", function () {
+          for (const sort of ["name", "count"]) assert.equal(order(sort).at(-1), 3);
           assert.deepEqual(order("bogus"), order("added"));
           assert.deepEqual(sortedMobKills(undefined, "name"), []);
         });
@@ -827,6 +835,28 @@ export default function register(quench) {
                 Node.DOCUMENT_POSITION_FOLLOWING,
               "above the list",
             );
+          } finally {
+            await crawler.sheet.close();
+            await deleteTestActor(crawler);
+          }
+        });
+
+        it("the list reads down the left column, then the right", async function () {
+          const crawler = await createTestCharacter("mob kill columns", {
+            system: {
+              mobKills: ["Rat", "Goblin", "Bugbear", "Apeman"].map((name) => ({ name, count: 1 })),
+            },
+          });
+          try {
+            await crawler.sheet.render({ force: true });
+            await crawler.sheet.changeTab("description", "primary");
+            await clickSort(crawler.sheet, "name");
+            const rows = [...crawler.sheet.element.querySelectorAll(".carl-mob-kill")];
+            const left = (row) => Math.round(row.getBoundingClientRect().left);
+            assert.deepEqual(shownNames(crawler.sheet), ["Apeman", "Bugbear", "Goblin", "Rat"]);
+            assert.equal(left(rows[0]), left(rows[1]), "Apeman and Bugbear on the left");
+            assert.equal(left(rows[2]), left(rows[3]), "Goblin and Rat on the right");
+            assert.isAbove(left(rows[2]), left(rows[0]));
           } finally {
             await crawler.sheet.close();
             await deleteTestActor(crawler);
