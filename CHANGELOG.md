@@ -3,6 +3,8 @@
 ## 0.9.1
 
 - **Sort Mob Kills:** Buttons at the top of Mob Kills sort the list by when each Mob was added, by name, or by kills.
+- **AI Text for Pets and Vehicles:** Hovering over a Pet's or a Vehicle's token now shows its AI Text, as the novels print it: a Pet's name, species, Level, and owner, or a Vehicle's model and name.
+  - Each has a new AI Text box below its Biography for the AI's commentary.
 
 ## 0.9.0
 

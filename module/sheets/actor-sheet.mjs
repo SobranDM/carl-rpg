@@ -679,7 +679,15 @@ export class CarlRPGActorSheet extends DragDropMixin(HandlebarsApplicationMixin(
 
     const enrich = (html) => enrichDescription(html, actor, { rollData: context.rollData });
     context.biographyHTML = await enrich(actor.system.biography);
-    if (context.isMob) context.aiTextHTML = await enrich(actor.system.aiText);
+    // A Mob's AI Text box, and a Pet's or Vehicle's flavor under the lines
+    // made from its sheet (0.9.1, helpers/companion-ai-text.mjs).
+    context.hasAiText = context.isMob || context.isPet || context.isVehicle;
+    if (context.hasAiText) context.aiTextHTML = await enrich(actor.system.aiText);
+    context.aiTextHint = context.isPet
+      ? "CARLRPG.AiText.Pet.Hint"
+      : context.isVehicle
+        ? "CARLRPG.AiText.Vehicle.Hint"
+        : "";
     const descriptions = await itemDescriptions(actor.items);
     // Under a gear item's tooltip: the Spell it holds
     // (helpers/inherent-spells.mjs) and its cooldown (helpers/cooldowns.mjs).

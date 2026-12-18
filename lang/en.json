@@ -598,7 +598,7 @@
       "Badge": "AI",
       "Setting": {
         "Name": "Show AI Text on Hover",
-        "Hint": "When anyone hovers over a Mob's or a crawler's token, or an AI Tooltip map pin, show its AI Text beside it. A crawler's is what the HUD shows: their crawler number, name, kills, Level, Race and Class. AI Tooltip pins show to everyone only while this is on."
+        "Hint": "When anyone hovers over a Mob's, crawler's, Pet's, or Vehicle's token, or an AI Tooltip map pin, show its AI Text beside it. A crawler's is what the HUD shows: their crawler number, name, kills, Level, Race, and Class. A Pet's starts with its name, species, Level, and owner, and a Vehicle's with its model and name. AI Tooltip pins show to everyone only while this is on."
       },
       "Crawler": {
         "Name": "“{name}.”",
@@ -608,6 +608,18 @@
         "Class": "Class: {class}.",
         "Human": "Human",
         "NoClass": "Not yet assigned"
+      },
+      "Pet": {
+        "Header": "{name}. {species}. Level {level}.",
+        "HeaderNoSpecies": "{name}. Level {level}.",
+        "Owner": "This is a pet of Crawler {owner}.",
+        "Unbonded": "This pet is not bonded with a crawler.",
+        "Hint": "Shown when this Pet's token is hovered, under its name, species, Level, and owner."
+      },
+      "Vehicle": {
+        "Header": "{model}. {name}. Contraption.",
+        "HeaderNoModel": "{name}. Contraption.",
+        "Hint": "Shown when this Vehicle's token is hovered, under its model and name."
       }
     },
     "AiTooltip": {

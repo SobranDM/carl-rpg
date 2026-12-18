@@ -30,7 +30,7 @@ These are in **Game Settings → Configure Settings → Dungeon Crawler Carl RPG
 - **Character Creation: Backgrounds:** Allow players to choose backgrounds, roll backgrounds, or select either as per their own preference.
 - **Character Creation: Animal Crawlers:** Whether players are allowed to make an animal crawler.
 - **Post achievements to chat:** Post achievements to chat for everyone to read. Off by default.
-- **Show AI Text on Hover:** Shows AI Text when anyone hovers over a token or an AI Tooltip pin. A Mob shows its AI Text, and a crawler shows what the HUD shows in the books: their crawler number, name, kills, Level, Race, and Class. On by default.
+- **Show AI Text on Hover:** Shows AI Text when anyone hovers over a token or an AI Tooltip pin. A Mob shows its AI Text, and a crawler shows what the HUD shows in the books: their crawler number, name, kills, Level, Race, and Class. A Pet shows its name, species, Level, and owner, and a Vehicle shows its model and name, each followed by the AI Text written on its Biography tab. On by default.
 
 Each player also has their own settings to mute the achievement, Level-up, and loot box sounds.
 
