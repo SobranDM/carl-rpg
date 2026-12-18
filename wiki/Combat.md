@@ -166,6 +166,7 @@ The crawler whose hit takes a Mob to 0 HB gets the kill. So does the crawler who
 - A Boss goes in **Important Things I've Killed** instead, on a line of its own. Its Boss star and Levels still come from the GM Toolbox's Boss Kill.
 - A Pet's kills and a Mob's kills count for no one, and neither does a GM's own change to a Mob's HB.
 - Only the GM can edit the Mob Kills lines, for example to add kills from grinding.
+- Anyone looking at the sheet can sort Mob Kills by when they were added, by name, or by kills, using the buttons at the top of the list.
 
 ## Cooldowns
 

@@ -1029,7 +1029,15 @@
         "Count": "Kills",
         "Add": "Add a Mob",
         "Remove": "Remove this Mob",
-        "Empty": "No Mob kills yet."
+        "Empty": "No Mob kills yet.",
+        "Sort": {
+          "added": "Added",
+          "addedHint": "Sort in the order the Mobs were added",
+          "name": "Name",
+          "nameHint": "Sort by name",
+          "count": "Kills",
+          "countHint": "Sort by kills, most first"
+        }
       }
     },
     "GearSlot": {

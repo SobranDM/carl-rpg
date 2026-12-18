@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.9.1
+
+- **Sort Mob Kills:** Buttons at the top of Mob Kills sort the list by when each Mob was added, by name, or by kills.
+
 ## 0.9.0
 
 - **AI Favor for Wimpy Attacks:** When a fight ends, each crawler gains the AI Favor of the attack they used most, and a chat card shows everyone's most-used attack.

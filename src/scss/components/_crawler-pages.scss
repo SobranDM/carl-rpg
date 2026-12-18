@@ -294,8 +294,47 @@
     }
 
     // Mob Kills (0.9.0): a Mob's name and its count per line, in two columns
-    // across the tab; inputs and a trash icon for the GM.
+    // across the tab; inputs and a trash icon for the GM. Sort buttons
+    // (0.9.1) sit above the list, the chosen one lit.
     .carl-mob-kills-box {
+      .carl-mob-kill-sorts {
+        display: flex;
+        justify-content: flex-end;
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+
+      .carl-mob-kill-sort {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border: 1px solid color-mix(in srgb, var(--carl-text) 25%, transparent);
+        border-radius: 11px;
+        background: transparent;
+        color: var(--carl-text-muted);
+        font-size: 12px;
+        line-height: 1;
+
+        i {
+          margin-right: 4px;
+          font-size: 10px;
+        }
+
+        &.is-on {
+          border-color: var(--carl-border-soft-2);
+          background: color-mix(in srgb, var(--carl-accent-2) 22%, transparent);
+          color: var(--carl-text);
+        }
+
+        &:hover,
+        &:focus-visible {
+          border-color: var(--carl-accent);
+          box-shadow: none;
+        }
+      }
+
       .carl-mob-kills {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
