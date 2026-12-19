@@ -7,6 +7,7 @@
 
 import { cancelButton, showCarlDialog } from "../apps/carl-dialog.mjs";
 import { importBook } from "./importer.mjs";
+import { hasPauseArt, PAUSE_ART } from "./pause-art.mjs";
 import { canvasToBlob, mapImageCanvas } from "./maps.mjs";
 import { closePdfDocument, loadPdfDocument } from "./pdf-loader.mjs";
 import { checkImageQuality, LowQualityPdfError } from "./quality.mjs";
@@ -14,7 +15,7 @@ import { identifyPdf, UnknownBookError } from "./books.mjs";
 import { parseBook, readPages } from "./scan.mjs";
 import { formatList } from "../helpers/lists.mjs";
 
-const KINDS = ["gear", "spells", "mobs", "achievements"];
+const KINDS = ["gear", "spells", "mobs", "achievements", "pause"];
 // A thumbnail's longest side, in pixels.
 const THUMB_SIZE = 320;
 
@@ -66,8 +67,12 @@ export async function chooseContent(title, found, maps) {
   const kinds = KINDS.map((key) => ({
     key,
     label: game.i18n.localize(`CARLRPG.PdfImport.Kind.${key}`),
-    count: found[key].length,
-  }));
+    count: found[key]?.length ?? 0,
+    // One picture: no count beside it.
+    single: key === "pause",
+  }))
+    // Only the Core Rulebook has the Pause banner's art: no empty box for it.
+    .filter((kind) => kind.key !== "pause" || kind.count);
   return showCarlDialog({
     title: game.i18n.localize("CARLRPG.PdfImport.Title"),
     template: "systems/carl-rpg/templates/dialog/pdf-import-results.hbs",
@@ -172,6 +177,8 @@ export async function openRulebookImporter() {
         }),
     });
     const found = parseBook(pages);
+    // The Game Paused banner's Princess Donut (pause-art.mjs).
+    found.pause = hasPauseArt(book.id) ? [PAUSE_ART] : [];
     await resolveMaps(pdfDoc, pdfjs, found.maps, progress, maps);
     progress.update({ pct: 1 });
 
@@ -197,6 +204,9 @@ export async function openRulebookImporter() {
     ui.notifications.info(
       game.i18n.format("CARLRPG.PdfImport.Done", { title, summary: summarize(results) }),
     );
+    // The Pause banner's art wasn't on its page (another printing): say so.
+    if (results.pause && !results.pause.created && !results.pause.updated)
+      ui.notifications.warn("CARLRPG.PdfImport.PauseArtMissing", { localize: true });
     const skipped = skippedNotice(results);
     if (skipped) ui.notifications.warn(skipped, { permanent: true });
   } catch (err) {

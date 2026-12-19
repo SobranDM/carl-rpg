@@ -212,6 +212,10 @@
         "Body": "Characters now have a church Tier in their Deity block, and a Benefit tagged with a Tier only applies at or below it. These Characters had no Tier yet, so each was given the highest Tier among its Benefits, to keep them working. Check them on the Benefits tab:",
         "Line": "{name}: {tier}"
       },
+      "PauseArt": {
+        "Title": "New Pause Logo!",
+        "Body": "Re-import your Core Rulebook PDF to have Princess Donut supervise your breaks in all her imperious glory."
+      },
       "AiText": {
         "Title": "Mobs get AI Text",
         "Body": "Mobs have now been updated to import the message from the AI that Crawlers see when looking at a mob. It is recommended that you re-import mobs from the core rulebook or Gamemaster's Toolkit so that the mobs in your world get the appropriate text. Custom AI Text can be entered on the Notes tab."
@@ -622,6 +626,9 @@
         "Hint": "Shown when this Vehicle's token is hovered, under its model and name."
       }
     },
+    "Pause": {
+      "Text": "Paused"
+    },
     "AiTooltip": {
       "Field": "AI Tooltip",
       "Hint": "Hovering this pin shows its journal page's text as AI Text, to everyone - the page needn't be shared. Players see the tooltip, not the pin's label.",
@@ -711,7 +718,7 @@
     "PdfImport": {
       "Title": "Import Rulebook PDF",
       "Open": "Import Rulebook PDF",
-      "MenuHint": "Import your own copy of a Dungeon Crawler Carl RPG book into this world: gear, spells, mobs, achievements, and maps.",
+      "MenuHint": "Import your own copy of a Dungeon Crawler Carl RPG book into this world: gear, spells, mobs, achievements, maps, and the Core Rulebook's Princess Donut for the Game Paused banner.",
       "PickHint": "Pick your own copy of a Dungeon Crawler Carl RPG book.",
       "File": "Rulebook PDF",
       "Read": "Read PDF",
@@ -747,6 +754,7 @@
       "CheckingQuality": "Checking {title}...",
       "LowQuality": "{title} looks like the low-quality version of the PDF. The importer only supports the high-quality PDF, due to issues with the low-quality version.",
       "NoWebp": "This browser cannot save WebP images.",
+      "PauseArtMissing": "Princess Donut was not found on page 132 of this PDF, so the Game Paused banner is unchanged.",
       "Achievements": "Achievements",
       "Kind": {
         "gear": "Gear",
@@ -754,6 +762,7 @@
         "items": "Items",
         "mobs": "Mobs",
         "achievements": "Achievements",
+        "pause": "Pause Banner (Princess Donut)",
         "maps": "Maps"
       }
     },

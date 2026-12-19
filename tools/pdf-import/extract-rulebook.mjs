@@ -22,7 +22,9 @@
  *   node tools/pdf-import/extract-rulebook.mjs <rulebook.pdf> [outDir] [--maps]
  *
  * --maps also writes each map candidate's embedded image (as the importer
- * extracts it, module/pdf-import/maps.mjs) to <outDir>/maps/ as PNG.
+ * extracts it, module/pdf-import/maps.mjs) to <outDir>/maps/ as PNG, and
+ * the Core Rulebook's Pause banner art (module/pdf-import/pause-art.mjs) to
+ * <outDir>/art/.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,6 +37,7 @@ import {
   imageToRGBA,
   imageTransform,
   loadMapImage,
+  pickArtDraw,
   orientRGBA,
 } from "../../module/pdf-import/maps.mjs";
 import {
@@ -48,6 +51,7 @@ import { parseDebuffText } from "../../module/pdf-import/debuff-text.mjs";
 import { sectionFolders } from "../../module/pdf-import/sections.mjs";
 import { checkImageQuality } from "../../module/pdf-import/quality.mjs";
 import { identifyBook, readTitlePages } from "../../module/pdf-import/books.mjs";
+import { hasPauseArt, opaqueBounds, PAUSE_ART } from "../../module/pdf-import/pause-art.mjs";
 import { parseBook, readPages, slugify } from "../../module/pdf-import/scan.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -100,6 +104,37 @@ function encodePng({ width, height, data }) {
     chunk("IDAT", zlib.deflateSync(rows, { level: 6 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+/** The Pause banner's art, found and trimmed as the importer does it. */
+async function writePauseArt(pdfDoc, OPS, dir) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  const page = await pdfDoc.getPage(PAUSE_ART.page);
+  const found = await loadMapImage(page, OPS, (draws, view) => pickArtDraw(draws, view, PAUSE_ART));
+  page.cleanup();
+  if (!found) {
+    console.log(`  p${PAUSE_ART.page}: not found`);
+    return;
+  }
+  const { img, ctm } = found;
+  const t = imageTransform(ctm, img.width, img.height);
+  const upright = orientRGBA(imageToRGBA(img), img.width, img.height, t);
+  const box = opaqueBounds(upright.data, upright.width, upright.height);
+  if (!box) {
+    console.log(`  p${PAUSE_ART.page}: fully transparent`);
+    return;
+  }
+  const data = new Uint8ClampedArray(box.width * box.height * 4);
+  for (let y = 0; y < box.height; y++) {
+    const from = ((box.y + y) * upright.width + box.x) * 4;
+    data.set(upright.data.subarray(from, from + box.width * 4), y * box.width * 4);
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "pause-art.png");
+  fs.writeFileSync(file, encodePng({ width: box.width, height: box.height, data }));
+  console.log(
+    `  p${PAUSE_ART.page} ${box.width}x${box.height} (stored ${img.width}x${img.height}, kind ${img.kind}) -> ${path.basename(file)}`,
+  );
 }
 
 async function writeMaps(pdfDoc, OPS, maps, dir) {
@@ -279,6 +314,10 @@ async function main() {
   if (withMaps) {
     console.log("map images:");
     await writeMaps(pdfDoc, pdfjs.OPS, found.maps, path.join(outDir, "maps"));
+    if (hasPauseArt(known.id)) {
+      console.log("pause banner art:");
+      await writePauseArt(pdfDoc, pdfjs.OPS, path.join(outDir, "art"));
+    }
   }
   console.log(`Wrote ${outDir}`);
 }
