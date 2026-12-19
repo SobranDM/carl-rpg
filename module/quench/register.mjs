@@ -89,6 +89,7 @@ import registerSheetHeader from "./batches/sheet-header.mjs";
 import registerUntrainedShockedClock from "./batches/untrained-shocked-clock.mjs";
 import registerOpposed from "./batches/opposed.mjs";
 import registerAttacksAndKills from "./batches/attacks-and-kills.mjs";
+import registerGamePause from "./batches/game-pause.mjs";
 import { withMessageCleanup } from "./helpers.mjs";
 
 const BATCH_REGISTRARS = [
@@ -169,6 +170,7 @@ const BATCH_REGISTRARS = [
   registerStacking,
   registerAreaTemplates,
   registerAttacksAndKills,
+  registerGamePause,
 ];
 
 export function registerCarlRpgQuenchTests(quench) {

@@ -42,8 +42,17 @@ import {
   imageToRGBA,
   imageTransform,
   orientRGBA,
+  pickArtDraw,
   pickMapDraw,
 } from "../../pdf-import/maps.mjs";
+import {
+  hasPauseArt,
+  importPauseArt,
+  opaqueBounds,
+  PAUSE_ART,
+  pauseArtFilename,
+  PAUSE_ART_SETTING,
+} from "../../pdf-import/pause-art.mjs";
 import {
   imagePpis,
   judgeImageQuality,
@@ -835,6 +844,114 @@ export default function register(quench) {
         });
       });
 
+      describe("the Pause banner's art (pause-art, 0.9.2)", function () {
+        useQuenchTimeout(this);
+        const view = [0, 0, 612, 783];
+        // A page like the art's: a background bleeding off every edge, torn
+        // strips off the top and bottom, a wide picture, and the art.
+        const artPage = (artShape = [277, 262]) =>
+          imageDraws(
+            opList([
+              ["save"],
+              ["transform", [1255, 0, 0, 812, -15, -14]],
+              ["paintImageXObject", ["img_bg", 3486, 2256]],
+              ["restore"],
+              ["save"],
+              ["transform", [330, 0, 0, 203, -62, -116]],
+              ["paintImageXObject", ["img_strip", 853, 410]],
+              ["restore"],
+              ["save"],
+              ["transform", [300, 0, 0, 100, 150, 600]],
+              ["paintImageXObject", ["img_wide", 900, 300]],
+              ["restore"],
+              ["save"],
+              ["transform", [artShape[0], 0, 0, artShape[1], 139, 148]],
+              ["paintImageXObject", ["img_art", 771, 729]],
+              ["restore"],
+            ]),
+            OPS,
+          );
+
+        it("picks the picture drawn wholly on the page at her size and shape, or nothing", function () {
+          const shape = PAUSE_ART;
+          assert.equal(pickArtDraw(artPage(), view, shape)?.objId, "img_art");
+          assert.isNull(
+            pickArtDraw(artPage([277, 180]), view, shape),
+            "another shape is never taken for her",
+          );
+          const resized = imageDraws(
+            opList([
+              ["save"],
+              ["transform", [277, 0, 0, 262, 139, 148]],
+              ["paintImageXObject", ["img_art", 1542, 1458]],
+              ["restore"],
+            ]),
+            OPS,
+          );
+          assert.isNull(pickArtDraw(resized, view, shape), "nor another picture of her shape");
+          const bleeding = imageDraws(
+            opList([
+              ["save"],
+              ["transform", [277, 0, 0, 262, -20, 148]],
+              ["paintImageXObject", ["img_art", 771, 729]],
+              ["restore"],
+            ]),
+            OPS,
+          );
+          assert.isNull(pickArtDraw(bleeding, view, shape), "one cut off by the page's edge isn't");
+          assert.isTrue(hasPauseArt("core"));
+          assert.isFalse(hasPauseArt("toolkit"), "only the Core Rulebook has her");
+        });
+
+        it("saves a WebP, or a PNG where the browser can't make WebP", function () {
+          assert.equal(pauseArtFilename("image/webp"), "princess-donut-p132.webp");
+          assert.equal(pauseArtFilename("image/png"), "princess-donut-p132.png", "Safari");
+        });
+
+        it("trims the transparent margin", function () {
+          // 4x3, opaque only at (1,1) and (2,1); a faint pixel at (0,2).
+          const data = new Uint8ClampedArray(4 * 3 * 4);
+          data[(1 * 4 + 1) * 4 + 3] = 255;
+          data[(1 * 4 + 2) * 4 + 3] = 128;
+          data[(2 * 4 + 0) * 4 + 3] = 3;
+          assert.deepEqual(opaqueBounds(data, 4, 3), { x: 1, y: 1, width: 2, height: 1 });
+          assert.isNull(opaqueBounds(new Uint8ClampedArray(16), 2, 2), "nothing to keep");
+        });
+
+        it("saves nothing, and leaves the banner alone, when the page hasn't got her", async function () {
+          const before = game.settings.get("carl-rpg", PAUSE_ART_SETTING);
+          let read = 0;
+          const page = {
+            view,
+            getOperatorList: async () =>
+              opList([
+                ["save"],
+                ["transform", [1255, 0, 0, 812, -15, -14]],
+                ["paintImageXObject", ["img_bg", 3486, 2256]],
+                ["restore"],
+              ]),
+            objs: { get: () => assert.fail("no image is loaded") },
+            commonObjs: { get: () => assert.fail("no image is loaded") },
+            cleanup() {},
+          };
+          const pdfDoc = {
+            numPages: 650,
+            getPage: async (n) => {
+              read++;
+              assert.equal(n, PAUSE_ART.page);
+              return page;
+            },
+          };
+          assert.deepEqual(await importPauseArt(pdfDoc, OPS, "core"), { created: 0, updated: 0 });
+          assert.deepEqual(await importPauseArt(pdfDoc, OPS, "toolkit"), {
+            created: 0,
+            updated: 0,
+          });
+          assert.equal(read, 1, "the Toolkit isn't read for her");
+          assert.equal(game.settings.get("carl-rpg", PAUSE_ART_SETTING), before);
+        });
+      });
+
       describe("structured Debuffs (debuff-text)", function () {
         const mob = (text) => parseDebuffText(text, { context: "mob" });
         const summary = (r) => r.effects.map((e) => `${e.trigger}:${e.debuffKey}`);
@@ -1446,7 +1563,23 @@ export default function register(quench) {
           );
           for (const m of maps) URL.revokeObjectURL(m.thumb);
           assert.isFalse(Object.values(choice.map ?? {}).some(Boolean), "no maps chosen");
+          assert.notProperty(choice.kind ?? {}, "pause", "no Pause banner box without her");
           assert.isTrue(choice.kind?.gear, "the content choice is untouched");
+        });
+
+        it("offers the Pause banner, checked, when the book has her", async function () {
+          const found = { gear: [], spells: [], mobs: [{}], achievements: [], pause: [PAUSE_ART] };
+          const choice = await withDialog(
+            () => chooseContent("Quench Test Book", found, []),
+            async (dialog) => {
+              const box = dialog.element.querySelector('input[name="kind.pause"]');
+              assert.exists(box);
+              assert.isTrue(box.checked);
+              pressDialog(dialog, "import");
+            },
+            "carl-pdf-import-dialog",
+          );
+          assert.isTrue(choice.kind?.pause);
         });
 
         it("keeps every map thumbnail made before a later page fails, so each can be revoked", async function () {
