@@ -120,6 +120,41 @@ export function pickMapDraw(draws, view) {
 }
 
 /**
+ * A piece of art on the page (the Pause banner's, pause-art.mjs): of the
+ * images drawn wholly on the page - not a full-page background or a strip
+ * bleeding off its edge - the largest stored at `width` x `height` pixels
+ * and drawn in that shape (`tolerance` either way). Null when none is, so
+ * nothing else is ever taken for it.
+ * @param {object[]} draws  From imageDraws.
+ * @param {number[]} view   The page's view box.
+ * @param {{width: number, height: number, tolerance?: number}} stored
+ */
+export function pickArtDraw(draws, view, { width, height, tolerance = 0.03 }) {
+  const aspect = width / height;
+  const [vx0, vy0, vx1, vy1] = view;
+  const fits = draws
+    .map((draw) => {
+      const clipped = drawRect(draw.ctm, view);
+      const whole = drawRect(draw.ctm, [-Infinity, -Infinity, Infinity, Infinity]);
+      const w = whole[2] - whole[0];
+      const h = whole[3] - whole[1];
+      const onPage = clipped.every((v, i) => Math.abs(v - whole[i]) < 0.5);
+      return { ...draw, rect: clipped, onPage, area: w * h, aspect: h ? w / h : 0 };
+    })
+    .filter(
+      (d) =>
+        d.onPage &&
+        d.pixelWidth === width &&
+        d.pixelHeight === height &&
+        d.area > 0 &&
+        d.area < (vx1 - vx0) * (vy1 - vy0) &&
+        Math.abs(d.aspect / aspect - 1) <= tolerance,
+    )
+    .sort((a, b) => b.area - a.area);
+  return fits[0] ?? null;
+}
+
+/**
  * How to draw a stored image upright: its own pixels (row 0 at the top)
  * mapped onto an output of `width` x `height` as the page shows them -
  * flipped or turned by quarter turns, and scaled down to fit `maxPixels`.
@@ -230,12 +265,14 @@ export function orientRGBA(rgba, width, height, { width: outW, height: outH, mat
  * The page's map image as pdf.js decoded it, and how the page draws it.
  * @param {object} page  pdf.js page.
  * @param {object} OPS   pdf.js OPS table.
+ * @param {(draws: object[], view: number[]) => object|null} [choose]  Which
+ *   draw: the map (pickMapDraw) unless told otherwise.
  * @returns {Promise<{img: object, ctm: number[], rect: number[]}|null>}  img:
  *   {width, height} and either `bitmap` (an ImageBitmap, in browsers) or
  *   `kind` and `data` (see imageToRGBA).
  */
-export async function loadMapImage(page, OPS) {
-  const pick = pickMapDraw(imageDraws(await page.getOperatorList(), OPS), page.view);
+export async function loadMapImage(page, OPS, choose = pickMapDraw) {
+  const pick = choose(imageDraws(await page.getOperatorList(), OPS), page.view);
   if (!pick) return null;
   let img = pick.inline;
   if (pick.objId) {
@@ -260,11 +297,12 @@ export async function loadMapImage(page, OPS) {
  * The page's map, upright, on a canvas (browser only).
  * @param {object} page  pdf.js page.
  * @param {object} OPS   pdf.js OPS table.
- * @param {{maxPixels?: number}} [options]  The longest side (a thumbnail's).
+ * @param {{maxPixels?: number, choose?: Function}} [options]  The longest
+ *   side (a thumbnail's); which draw (loadMapImage).
  * @returns {Promise<HTMLCanvasElement|null>}
  */
-export async function mapImageCanvas(page, OPS, { maxPixels = MAX_PIXELS } = {}) {
-  const found = await loadMapImage(page, OPS);
+export async function mapImageCanvas(page, OPS, { maxPixels = MAX_PIXELS, choose } = {}) {
+  const found = await loadMapImage(page, OPS, choose);
   if (!found) return null;
   const { img, ctm } = found;
   let source = img.bitmap;
@@ -312,11 +350,12 @@ async function ensureDirectory(target) {
 }
 
 /**
- * Save a rendered map under carl-rpg/<bookSlug>/maps/ in the Data folder.
+ * Save a rendered map under carl-rpg/<bookSlug>/maps/ in the Data folder
+ * (or another of the book's folders: `art` for the Pause banner's).
  * @returns {Promise<string|null>} The saved file's path.
  */
-export async function uploadMap(blob, bookSlug, filename) {
-  const dir = await ensureDirectory(`${UPLOAD_ROOT}/${bookSlug}/maps`);
+export async function uploadMap(blob, bookSlug, filename, folder = "maps") {
+  const dir = await ensureDirectory(`${UPLOAD_ROOT}/${bookSlug}/${folder}`);
   const file = new File([blob], filename, { type: blob.type || "image/webp" });
   const response = await getFilePickerClass().upload("data", dir, file, {}, { notify: false });
   return response?.path ?? null;

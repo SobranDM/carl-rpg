@@ -68,6 +68,7 @@ import { migrateGearSkills } from "./gear-skills.mjs";
 import { formatList } from "./lists.mjs";
 import { gateFromLimitation } from "./advancement-gate.mjs";
 import { aiFavorFromText } from "../pdf-import/parse-spells.mjs";
+import { PAUSE_ART_SETTING } from "../pdf-import/pause-art.mjs";
 
 const SCOPE = "carl-rpg";
 export const MIGRATION_SETTING = "completedMigrations";
@@ -133,6 +134,9 @@ export const VEHICLE_WEAPONS_MIGRATION_ID = "0.8.10-vehicle-weapons";
 
 /** 0.9.0: a Skill's or Spell's printed AI Favor in its field (migrateAiFavor). */
 export const AI_FAVOR_MIGRATION_ID = "0.9.0-ai-favor";
+
+/** 0.9.2: a card in chat about the new Game Paused banner (announcePauseArt). */
+export const PAUSE_ART_NOTICE_ID = "0.9.2-pause-art-notice";
 
 /** 0.7.0: Skills' Needs no weapon / No Damage Effects / Commands pets boxes, gear's Hand-to-Hand Debuffs (migrateSkillSettingBoxes). */
 export const SKILL_SETTING_BOXES_ID = "0.7.0-skill-setting-boxes";
@@ -2345,6 +2349,22 @@ export async function announceAiText() {
   return { changed: 0, errors: 0 };
 }
 
+/**
+ * 0.9.2: the Game Paused banner can be Princess Donut, saved from the GM's
+ * own Core Rulebook by the import (pdf-import/pause-art.mjs) - nothing of the
+ * book ships with the system - so a card in chat says to import it again.
+ * None where the art is already saved. Nothing in the world changes.
+ * @returns {Promise<{changed: number, errors: number}>}
+ */
+export async function announcePauseArt() {
+  if (game.settings.get(SCOPE, PAUSE_ART_SETTING)) return { changed: 0, errors: 0 };
+  await createNoticeMessage({
+    title: game.i18n.localize("CARLRPG.Migration.PauseArt.Title"),
+    body: game.i18n.localize("CARLRPG.Migration.PauseArt.Body"),
+  });
+  return { changed: 0, errors: 0 };
+}
+
 /** One compendium: unlocked for the run, locked again after. */
 /**
  * The Hand-to-Hand box in one compendium, unlocked for the run and locked
@@ -3091,6 +3111,7 @@ export const MIGRATIONS = [
   { id: TATTOOS_MIGRATION_ID, version: "0.8.10", run: migrateTattoos },
   { id: VEHICLE_WEAPONS_MIGRATION_ID, version: "0.8.10", run: migrateVehicleWeapons },
   { id: AI_FAVOR_MIGRATION_ID, version: "0.9.0", run: migrateAiFavor },
+  { id: PAUSE_ART_NOTICE_ID, version: "0.9.2", run: announcePauseArt },
 ];
 
 /**

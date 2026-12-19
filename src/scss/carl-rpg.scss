@@ -33,6 +33,7 @@
 @use "components/floor-clock";
 @use "components/settings-info";
 @use "components/area";
+@use "components/game-pause";
 
 /* Styles limited to carl-rpg sheets */
 .carl-rpg {
@@ -66,6 +67,9 @@
   @include settings-info.styles;
   @include area.styles;
 }
+
+/* The Game Paused banner (module/apps/game-pause.mjs). */
+@include game-pause.styles;
 
 /* A Mob's or crawler's AI Text beside its hovered token
    (module/apps/ai-text-tooltip.mjs): Foundry's tooltip, "AI" in its upper

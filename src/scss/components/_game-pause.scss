@@ -1,0 +1,89 @@
+@use "../utils/typography" as *;
+@use "sass:math";
+
+// The Game Paused banner once the Core Rulebook's art is imported
+// (module/apps/game-pause.mjs): Princess Donut on her pillow with "Paused" on
+// a purple pill across her chest, the two growing and shrinking slowly
+// together. No spin, and no band across the screen behind it. Without the
+// art, Foundry's banner is untouched: none of this applies.
+//
+// The words are what's centred: the pill's middle is the middle of the
+// screen, and she is moved so her chest is under it. Everything is a share
+// of her picture, so it holds at any size, and the pulse grows from the
+// words, so they stay put.
+
+// Her chest in the saved art (pdf-import/pause-art.mjs: page 132's picture,
+// trimmed to 636 x 622): under the butterfly charm, between it and her paws.
+$chest-x: math.div(384, 636) * 100%;
+$chest-y: math.div(400, 622) * 100%;
+
+@mixin styles {
+  #pause.carl-pause-banner {
+    // Her height: smaller on short screens.
+    --carl-pause-size: clamp(180px, 32vh, 300px);
+    top: calc(50vh - var(--carl-pause-size) / 2);
+    height: auto;
+    // A <figure>: no browser margin pushing her off the middle.
+    margin: 0;
+    background: none;
+
+    // Foundry's own faint pulse is on the whole banner; ours is hers.
+    &.paused {
+      animation: none;
+    }
+
+    .carl-pause {
+      position: relative;
+      // Her chest, not her picture's middle, on the banner's middle.
+      translate: (50% - $chest-x) (50% - $chest-y);
+      transform-origin: $chest-x $chest-y;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+      animation: carl-pause-pulse 4s ease-in-out infinite;
+    }
+
+    .carl-pause img {
+      display: block;
+      width: auto;
+      height: var(--carl-pause-size);
+    }
+
+    .carl-pause figcaption {
+      position: absolute;
+      left: $chest-x;
+      top: $chest-y;
+      translate: -50% -50%;
+      margin: 0;
+      // Letter spacing trails the last letter: the same again on the left.
+      padding: 0.23em 0.73em 0.23em calc(0.73em + 0.32em);
+      border: 1px solid rgba(214, 190, 240, 0.45);
+      border-radius: 999px;
+      background: rgba(60, 22, 80, 0.62);
+      font-family: $font-primary;
+      font-size: calc(var(--carl-pause-size) * 0.0733);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: #efe4fa;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .carl-pause {
+        animation: none;
+      }
+    }
+  }
+
+  @keyframes carl-pause-pulse {
+    0%,
+    100% {
+      scale: 1;
+    }
+
+    50% {
+      scale: 1.06;
+    }
+  }
+}

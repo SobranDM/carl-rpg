@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.9.2
+
+- **Princess Donut Pauses the Game:** Importing the Core Rulebook can now make the Game Paused banner Princess Donut on her pillow, pulsing slowly, instead of Foundry's spinning icon.
+  - Worlds that already imported the book can import it again with only Pause Banner checked.
+
 ## 0.9.1
 
 - **Sort Mob Kills:** Buttons at the top of Mob Kills sort the list by when each Mob was added, by name, or by kills.

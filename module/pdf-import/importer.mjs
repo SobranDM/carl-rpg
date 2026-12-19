@@ -5,7 +5,8 @@
  * and Spells (Items, in a Gear and a Spells folder), achievements (one
  * Journal Entry) - grouped in a sidebar folder
  * named after the book. Maps stay world Scenes, in a Scenes folder named
- * after the book, so they're ready to play.
+ * after the book, so they're ready to play. The Core Rulebook's Princess
+ * Donut becomes the Game Paused banner (pause-art.mjs).
  *
  * A book is known by its fixed id (books.mjs: "core", "toolkit"), read from
  * its title page; its compendiums, folders and flags carry that id. Stored
@@ -27,6 +28,7 @@
 import { buildMatcher, MATCH_TYPES, matchKind, SYSTEM_PACKS, TIERS } from "./compendium-match.mjs";
 import { importStamp, importState, textSinceImport } from "./fingerprint.mjs";
 import { canvasToBlob, mapImageCanvas, mapSceneData, uploadMap } from "./maps.mjs";
+import { importPauseArt } from "./pause-art.mjs";
 import { getPdfJs } from "./pdf-loader.mjs";
 import { bookIdOf } from "./books.mjs";
 import { slugify } from "./scan.mjs";
@@ -569,7 +571,7 @@ async function importMaps(folder, maps, { pdfDoc, book, onProgress }) {
  * @param {string} options.book       The book's id (books.mjs BOOKS, or a test's own).
  * @param {string} options.title      Book title (compendium and folder name).
  * @param {object} options.found      From scan.mjs parseBook, maps already resolved.
- * @param {string[]} options.kinds    Which of gear/spells/mobs/achievements to import.
+ * @param {string[]} options.kinds    Which of gear/spells/mobs/achievements/pause to import.
  * @param {object[]} options.maps     Chosen maps: {page, name, image}.
  * @param {object} options.pdfDoc
  * @param {(message: string, pct: number) => void} [options.onProgress]
@@ -633,6 +635,11 @@ export async function importBook({ book, title, found, kinds, maps, pdfDoc, onPr
         ours: (doc) => bookOfFlag(doc.getFlag(SCOPE, FLAG)) === book,
       });
     });
+  }
+  if (kinds.includes("pause") && found.pause?.length) {
+    step("pause");
+    const { OPS } = await getPdfJs();
+    results.pause = await importPauseArt(pdfDoc, OPS, book);
   }
   if (maps.length) {
     const label = game.i18n.localize("CARLRPG.PdfImport.Kind.maps");

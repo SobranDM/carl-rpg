@@ -23,6 +23,8 @@ import OpeningSessionApp from "./apps/opening-session.mjs";
 import { registerSoundHooks, registerSoundSettings } from "./helpers/sounds.mjs";
 import { registerFloorClockSettings } from "./helpers/floor-clock.mjs";
 import FloorClockHud from "./apps/floor-clock-hud.mjs";
+import CarlRPGGamePause from "./apps/game-pause.mjs";
+import { registerPauseArtSetting } from "./pdf-import/pause-art.mjs";
 import {
   registerAiTextTooltipHooks,
   registerAiTextTooltipSetting,
@@ -236,6 +238,10 @@ Hooks.once("init", function () {
   // setting, and the tracker that shows and advances it.
   registerPhaseSettings();
   CONFIG.ui.combat = CarlRPGCombatTracker;
+  // Game Paused: Princess Donut on her pillow, pulsing, once the Core
+  // Rulebook is imported (apps/game-pause.mjs).
+  registerPauseArtSetting();
+  CONFIG.ui.pause = CarlRPGGamePause;
   // The Reaction card, posted out of Declaration and resolved by Lock Results.
   Object.assign(reactionHandlers, { startReaction, lockResults, finishResolution, retireReaction });
   // Undoing a spent Action (helpers/action-undo.mjs).

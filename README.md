@@ -97,6 +97,8 @@ can import them from the system's settings, under **Import Rulebook PDF**:
 - **Achievements,** into the Achievements compendium, in a folder per book.
 - **Maps** as gridless Scenes. Map images are saved to
   `carl-rpg/<book>/maps/` in your Foundry Data folder.
+- **Princess Donut** from the Core Rulebook, for the Game Paused banner.
+  The image is saved to `carl-rpg/core/art/`.
 
 Each book gets its own GM-only compendiums. Importing a book again updates
 what you haven't edited and leaves your changes alone. The low-quality (LQ)

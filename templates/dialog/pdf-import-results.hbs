@@ -5,7 +5,7 @@
     {{#each kinds as |kind|}}
     <label class="carl-pdf-import-kind">
       <input type="checkbox" name="kind.{{kind.key}}" {{#if kind.count}}checked{{else}}disabled{{/if}} />
-      {{kind.label}} ({{kind.count}})
+      {{kind.label}}{{#unless kind.single}} ({{kind.count}}){{/unless}}
     </label>
     {{/each}}
   </fieldset>

@@ -14,6 +14,7 @@ What you get:
 - **Mobs,** with their Attacks, Debuffs, and AI Text, organized by Floor and then by Neighborhood or Quest.
 - **Achievements,** into the Achievements compendium, in a folder per book. This populates the [Achievements](Loot-Boxes-and-Achievements#achievements) interface.
 - **Maps** import as gridless Scenes; select only the images you want. Map images are saved to `carl-rpg/<book>/maps/` in your Foundry Data folder.
+- **Pause Banner (Princess Donut),** from the core rulebook only. The Game Paused banner becomes Princess Donut on her pillow, pulsing slowly. The image is saved to `carl-rpg/core/art/`. Without it, the banner is Foundry's own.
 
 Good to know:
 
